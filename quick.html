@@ -65,7 +65,7 @@ tr.in td{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-11-28c";
+  var MINE = "2026-11-28d";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -77,7 +77,7 @@ tr.in td{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-11-28c"></script>
+<script src="leagues.js?v=2026-11-28d"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="defense.html">Defense Streamer</a><a href="power.html">Power Rankings</a><a href="weekly.html">Weekly Rankings</a><a href="analysis.html">League Analysis</a><a href="trade.html">Trade Calculator</a><a href="odds.html" aria-current="page">Playoff Odds</a></div></nav>
@@ -89,7 +89,7 @@ tr.in td{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
 
   <section class="panel" aria-label="Settings">
     <div class="row" style="margin-bottom:14px">
-      <div class="grow"><label class="f" for="leagueId">Sleeper league ID (optional)</label><input id="leagueId" type="text" inputmode="numeric" autocomplete="off" placeholder="e.g. 1326964109681385472"></div>
+      <div class="grow"><label class="f" for="leagueId">Sleeper league ID (optional)</label><input id="leagueId" type="text" inputmode="numeric" autocomplete="off" placeholder="e.g. 1234567890123456789"></div>
       <button id="load" class="primary" type="button">Load from Sleeper</button>
     </div>
     <div class="grid">
@@ -212,8 +212,8 @@ if (typeof document !== "undefined") {
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
   let teams = [], schedule = null, timer = null;
-  const defaults = [["McGukin", 9, 4, 0, 1620], ["Garrett", 8, 5, 0, 1590], ["Fed", 8, 5, 0, 1540], ["Camran", 7, 6, 0, 1520], ["Miller", 7, 6, 0, 1500], ["Overstreet", 7, 6, 0, 1480],
-    ["Oliver", 6, 7, 0, 1470], ["Spencer", 6, 7, 0, 1450], ["Grant", 6, 7, 0, 1430], ["Riley", 5, 8, 0, 1410], ["Keafen", 4, 9, 0, 1380], ["Fearn", 3, 10, 0, 1330]];
+  const defaults = [["Gridiron Grinders", 9, 4, 0, 1620], ["Waiver Wire Warriors", 8, 5, 0, 1590], ["Bench Mob", 8, 5, 0, 1540], ["Fourth and Long", 7, 6, 0, 1520], ["Taco Tuesday", 7, 6, 0, 1500], ["The Commissioners", 7, 6, 0, 1480],
+    ["Hail Mary Hopefuls", 6, 7, 0, 1470], ["Sunday Funday", 6, 7, 0, 1450], ["Red Zone Rebels", 6, 7, 0, 1430], ["Victory Formation", 5, 8, 0, 1410], ["Blitz Brigade", 4, 9, 0, 1380], ["Two-Minute Drill", 3, 10, 0, 1330]];
 
   function fillSelect(sel, from, to, val) { sel.innerHTML = ""; for (let i = from; i <= to; i++) { const o = document.createElement("option"); o.value = o.textContent = i; sel.appendChild(o); } sel.value = Math.min(Math.max(val, from), to); }
   function refreshSpotSelects() {

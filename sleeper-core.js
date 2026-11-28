@@ -763,7 +763,7 @@
       }
     }
     for (const t of NFL) { const p = { player_id: t, first_name: t, last_name: "Defense", full_name: `${t} Defense`, position: "DEF", fantasy_positions: ["DEF"], team: t, _mu: 6 + gauss() * 1.6 }; players[t] = p; plist.push(p); }
-    const NAMES = ["Joyless Murderball", "KingNjigbas", "The Third Reichard", "Wolf of Ballstreet", "Bijan Mustard", "Tua Legit", "Chubb Club", "Kittle Me This", "Lamb Chops", "Puka Shells", "Waddle Waddle", "Hurts Donut"];
+    const NAMES = ["Gridiron Grinders", "Waiver Wire Warriors", "Bench Mob", "Fourth and Long", "Taco Tuesday", "The Commissioners", "Hail Mary Hopefuls", "Sunday Funday", "Red Zone Rebels", "Victory Formation", "Blitz Brigade", "Two-Minute Drill"];
     const slots = ["QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "FLEX", "K", "DEF", "BN", "BN", "BN", "BN", "BN", "BN"];
     const byPos = (pos) => plist.filter((p) => p.position === pos).sort((a, b) => b._mu - a._mu);
     const need = { QB: 2, RB: 5, WR: 5, TE: 2, K: 1, DEF: 1 };
