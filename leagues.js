@@ -63,7 +63,7 @@
   function setDefault(id) { ls.set(K.def, id || null); if (id) ls.set(K.last, id); }
   const label = (l) => `${l.name}${l.teams ? ` · ${l.teams} teams` : ""}`;
 
-  // "https://sleeper.com/leagues/1326964109681385472/team" or " 1326964109681385472 " -> "1326964109681385472"
+  // "https://sleeper.com/leagues/1234567890123456789/team" or " 1234567890123456789 " -> "1234567890123456789"
   function leagueIdFrom(text) {
     const t = String(text || "").trim();
     const m = /leagues?\/(\d{6,})/i.exec(t) || /(\d{6,})/.exec(t);

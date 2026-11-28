@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Old Balls playoff odds - Sleeper Monte Carlo (v4).
+"""Sleeper Tools playoff odds - Sleeper Monte Carlo (v4).
 
 League rule (editable by flag): every seed is filled either by record
 (points-for tiebreak) or by points-for, in seed order. --seed-rule RRRRRRP
@@ -1682,8 +1682,9 @@ def _backtest(args):
 def _fake_api_factory(seed=11, weeks_played=10, live=False):
     """Sleeper-shaped fake league: 12 teams, byes, free agents, injuries."""
     rng = random.Random(seed)
-    names = ["McGukin", "Garrett", "Fed", "Camran", "Miller", "Overstreet", "Oliver", "Spencer",
-             "Grant", "Riley", "Keafen", "Fearn"]
+    names = ["Gridiron Grinders", "Waiver Wire Warriors", "Bench Mob", "Fourth and Long", "Taco Tuesday",
+             "The Commissioners", "Hail Mary Hopefuls", "Sunday Funday", "Red Zone Rebels", "Victory Formation",
+             "Blitz Brigade", "Two-Minute Drill"]
     skill = [9, 7, 2, 2, 4, 0, -1, -3, -5, -5, -6, -5]
     layout = ["QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "FLEX", "K", "DEF", "BN", "BN", "BN", "BN", "BN"]
     nfl = ["AAA", "BBB", "CCC", "DDD", "EEE", "FFF", "GGG", "HHH"]
@@ -1710,7 +1711,7 @@ def _fake_api_factory(seed=11, weeks_played=10, live=False):
         for _ in range(cnt):
             make(pos, base_pts[pos] * 0.55 + rng.uniform(-2, 3), "FA")
     star = max(rosters[0]["players"], key=lambda p: players[p]["_pts"])
-    players[star].update(injury_status="Out", full_name="McGukin-STAR")
+    players[star].update(injury_status="Out", full_name="Star Player")
     q = max(rosters[4]["players"], key=lambda p: players[p]["_pts"])
     players[q].update(injury_status="Questionable")
 
@@ -1731,7 +1732,7 @@ def _fake_api_factory(seed=11, weeks_played=10, live=False):
         i = r["roster_id"]
         r["settings"] = {"wins": wins[i], "losses": weeks_played - wins[i], "ties": 0,
                          "fpts": int(pf[i]), "fpts_decimal": int((pf[i] % 1) * 100)}
-    league = {"name": "Old Balls (demo)", "season": "2026", "roster_positions": layout,
+    league = {"name": "Sample league (demo)", "season": "2026", "roster_positions": layout,
               "scoring_settings": {"rec": 1.0}, "settings": {"playoff_week_start": 15, "playoff_teams": 7}}
     users = [{"user_id": f"u{t}", "display_name": names[t]} for t in range(12)]
 
@@ -1911,7 +1912,7 @@ def _selftest():
 
 # --------------------------------------------------------------------------- #
 def parse_args(argv=None):
-    p = argparse.ArgumentParser(description="Old Balls playoff odds (Sleeper Monte Carlo v4)")
+    p = argparse.ArgumentParser(description="Sleeper Tools playoff odds (Sleeper Monte Carlo v4)")
     p.add_argument("--league-id", default=DEFAULT_LEAGUE_ID)
     p.add_argument("--simulations", type=int, default=10000)
     p.add_argument("--seed", type=int, default=20261118)
@@ -1934,7 +1935,7 @@ def parse_args(argv=None):
     p.add_argument("--power", action="store_true", help="power rankings instead of playoff odds")
     p.add_argument("--power-weights", default="50,30,20", help="record,points-for,roster (default 50,30,20)")
     p.add_argument("--power-weeks", type=int, default=4, help="roster score looks this many weeks ahead")
-    p.add_argument("--power-output", default="old_balls_power_rankings.csv")
+    p.add_argument("--power-output", default="power_rankings.csv")
     p.add_argument("--power-log", default="power_rankings_log.csv")
     p.add_argument("--week-final", action="store_true",
                    help="use after Monday night: the current week is over, treat every point scored as final")
@@ -1959,7 +1960,7 @@ def parse_args(argv=None):
     p.add_argument("--roster-csv", help="CSV/TSV of Team,Roster score (same numbers as your sheet)")
     p.add_argument("--refresh-players", action="store_true")
     p.add_argument("--cache-dir", default=".sleeper_cache")
-    p.add_argument("--output", default="old_balls_playoff_odds.csv")
+    p.add_argument("--output", default="playoff_odds.csv")
     p.add_argument("--log", default="playoff_odds_log.csv")
     p.add_argument("--no-log", action="store_true")
     p.add_argument("--detail", action="store_true", help="add Record, PF, Proj W columns before the odds")
