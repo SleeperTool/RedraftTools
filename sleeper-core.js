@@ -653,7 +653,8 @@
   }
 
   // seasons: subset of loadLeagueHistory().seasons. One row per manager.
-  function analyzeSeasons(seasons) {
+  // opts.only: Set of manager keys to keep (e.g. current members); ranks are among the kept rows.
+  function analyzeSeasons(seasons, opts = {}) {
     const acc = {};
     const order = seasons.slice().sort((a, b) => +a.season - +b.season);      // oldest first: newest name wins
     for (const s of order) {
@@ -693,10 +694,11 @@
       }
     }
     const pct = (w, l, t) => (w + l + t ? (w + 0.5 * t) / (w + l + t) : 0);
-    const rows = Object.values(acc).filter((a) => a.seasons.size).map((a) => ({ ...a, seasons: a.seasons.size,
+    const rows = Object.values(acc).filter((a) => a.seasons.size && (!opts.only || opts.only.has(a.key))).map((a) => ({ ...a, seasons: a.seasons.size,
       h2hPct: pct(a.w, a.l, a.t), medPct: pct(a.mw, a.ml, a.mt),
       cw: a.w + a.mw, cl: a.l + a.ml, ct: a.t + a.mt, combPct: pct(a.w + a.mw, a.l + a.ml, a.t + a.mt),
-      allPct: pct(a.aw, a.al, a.at), luck: a.w + 0.5 * a.t - a.xw }));
+      allPct: pct(a.aw, a.al, a.at), luck: a.w + 0.5 * a.t - a.xw,
+      medLuck: a.w + 0.5 * a.t - (a.mw + 0.5 * a.mt) }));     // real wins minus wins vs the median
     const h2hOrder = rows.slice().sort((a, b) => b.h2hPct - a.h2hPct || b.pf - a.pf);
     h2hOrder.forEach((r, i) => { r.h2hRank = i + 1; });
     const median = rows.slice().sort((a, b) => b.combPct - a.combPct || b.pf - a.pf);

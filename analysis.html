@@ -52,6 +52,8 @@ th button.sort .arr{opacity:0;font-size:10px}th button.sort:hover .arr{opacity:.
 th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacity:1}
 @media(max-width:700px){th button.sort{gap:1px}th:not([aria-sort]) button.sort .arr{display:none}}
 .controls{display:grid;gap:12px;grid-template-columns:minmax(0,320px)}
+.chk{display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:600;font-size:15px;min-height:44px;cursor:pointer;flex-wrap:wrap}
+.chk[hidden]{display:none}.st .sm{display:none}.chk input{width:22px;height:22px;accent-color:var(--accent);margin:0}.chk .hint{margin:0;font-weight:500}
 h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
 .lead{color:var(--muted);font-size:14px;margin:0 0 12px;max-width:80ch}
 .st td.tm{text-align:left;white-space:normal;font-weight:600;min-width:140px}
@@ -63,13 +65,13 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
 .lk.pos{color:#1f8a4c;font-weight:600}.lk.neg{color:#c0392b;font-weight:600}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .mv.up,:root:not([data-theme="light"]) .lk.pos{color:#4fd18b}:root:not([data-theme="light"]) .mv.dn,:root:not([data-theme="light"]) .lk.neg{color:#ff8a7a}}
 :root[data-theme="dark"] .mv.up,:root[data-theme="dark"] .lk.pos{color:#4fd18b}:root[data-theme="dark"] .mv.dn,:root[data-theme="dark"] .lk.neg{color:#ff8a7a}
-@media(max-width:700px){.st td,.st th{padding:8px 4px}.st th{font-size:11px;letter-spacing:.02em}.st .hide-sm{display:none}.st td.tm{min-width:96px;font-size:15px}.st td.big{font-size:18px}.st td:first-child{white-space:nowrap}.mv{margin-left:2px}}
+@media(max-width:700px){.st td,.st th{padding:8px 4px}.st th{font-size:11px;letter-spacing:.02em}.st .hide-sm{display:none}.st td.tm{min-width:84px;font-size:14px}.st td.big{font-size:16px}.st td{font-size:14px}.st .lg{display:none}.st .sm{display:inline}.st td:first-child{white-space:nowrap}.mv{margin-left:2px}}
 </style>
 <script>
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-11-28b";
+  var MINE = "2026-11-28c";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -81,7 +83,7 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-11-28b"></script>
+<script src="leagues.js?v=2026-11-28c"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="defense.html">Defense Streamer</a><a href="power.html">Power Rankings</a><a href="weekly.html">Weekly Rankings</a><a href="analysis.html" aria-current="page">League Analysis</a><a href="trade.html">Trade Calculator</a><a href="odds.html">Playoff Odds</a></div></nav>
@@ -103,11 +105,12 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
   <div id="app" hidden>
     <section class="panel" aria-label="Season">
       <div class="controls"><div><label class="f" for="season">Season</label><select id="season"></select></div></div>
+      <label class="chk" id="activeBox"><input id="activeOnly" type="checkbox"> Current members only <span class="hint" id="activeHint"></span></label>
       <p class="hint" id="seasonNote"></p>
     </section>
     <section class="panel" aria-labelledby="medH">
       <h2 id="medH">Median Scoring Standings</h2>
-      <p class="lead">Every week each team plays its real opponent and also the league median. Score above the median is a second win, below it is a second loss. The arrow shows the change from the real head-to-head standings.</p>
+      <p class="lead">Every week each team plays its real opponent and also the league median. Score above the median is a second win, below it is a second loss. The arrow shows the change from the real head-to-head standings. Luck is real wins minus wins against the median: positive means a team has won more games than its scoring earned.</p>
       <div class="scroll"><table class="st"><thead id="medHead"></thead><tbody id="medList"></tbody></table></div>
     </section>
     <section class="panel" aria-labelledby="allH">
@@ -118,11 +121,11 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
   </div>
   <section class="panel explain">
     <div><b>Which weeks count.</b> Finished regular-season weeks only. Playoff weeks and the week in progress are left out. Ties with the median (exactly the median score) count as a tie.</div>
-    <div><b>Seasons.</b> Past seasons come from Sleeper's link between each season's league and the one before it. If your league was recreated instead of renewed in Sleeper, older seasons won't appear. <b>All time</b> adds up every season by manager, so a manager keeps their history even if their team name or roster slot changed. The name shown is their latest team name.</div>
+    <div><b>Seasons.</b> Past seasons come from Sleeper's link between each season's league and the one before it. If your league was recreated instead of renewed in Sleeper, older seasons won't appear. <b>Current members only</b> (on by default, shown for past seasons and All time) hides managers who aren't in the league this season, and ranks everyone else among themselves. <b>All time</b> adds up every season by manager, so a manager keeps their history even if their team name or roster slot changed. The name shown is their latest team name.</div>
     <div><b>Sorting.</b> Tap any column header to sort that table, and tap again to flip the order. Tap # to go back to the standings.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-11-28b"></script>
+<script src="sleeper-core.js?v=2026-11-28c"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -140,8 +143,8 @@ function teamCell(r, allTime) {
 }
 /* sortable columns: each table remembers its own sort. # goes back to the standings order. */
 const SORTS = {
-  med: { key: "rank", dir: 1, def: { rank: 1, name: 1, comb: -1, h2h: -1, med: -1, pf: -1 },
-    val: { rank: (r) => r.medRank, name: (r) => r.name.toLowerCase(), comb: (r) => r.combPct, h2h: (r) => r.h2hPct, med: (r) => r.medPct, pf: (r) => r.pf } },
+  med: { key: "rank", dir: 1, def: { rank: 1, name: 1, comb: -1, h2h: -1, med: -1, luck: -1, pf: -1 },
+    val: { rank: (r) => r.medRank, name: (r) => r.name.toLowerCase(), comb: (r) => r.combPct, h2h: (r) => r.h2hPct, med: (r) => r.medPct, luck: (r) => r.medLuck, pf: (r) => r.pf } },
   all: { key: "rank", dir: 1, def: { rank: 1, name: 1, all: -1, h2h: -1, xw: -1, luck: -1 },
     val: { rank: (r) => r.allRank, name: (r) => r.name.toLowerCase(), all: (r) => r.allPct, h2h: (r) => r.h2hPct, xw: (r) => r.xw, luck: (r) => r.luck } },
 };
@@ -153,10 +156,20 @@ function sortTh(t, label, key, cls = "", title = "") {
   const S = SORTS[t], on = S.key === key;
   return `<th${cls ? ` class="${cls}"` : ""}${on ? ` aria-sort="${S.dir > 0 ? "ascending" : "descending"}"` : ""}><button type="button" class="sort" data-t="${t}" data-sort="${key}"${title ? ` title="${esc(title)}"` : ""}>${label}<span class="arr" aria-hidden="true">${on ? (S.dir > 0 ? "▲" : "▼") : S.def[key] > 0 ? "▲" : "▼"}</span></button></th>`;
 }
+const luckTd = (lk) => `<td class="lk ${lk > 0.25 ? "pos" : lk < -0.25 ? "neg" : ""}">${Math.abs(lk) < 0.05 ? "" : lk > 0 ? "+" : "−"}${Math.abs(lk).toFixed(1)}</td>`;
+// managers on the current season's rosters
+const activeKeys = () => new Set(H.seasons[0].teams.map((t) => t.key));
+let activeOnly = store.get("anActive") !== "0";          // on unless turned off
 function draw() {
   const v = $("season").value, allTime = v === "all";
   const sel = allTime ? H.seasons : H.seasons.filter((s) => s.season === v);
-  const A = SleeperCore.analyzeSeasons(sel);
+  const isCurrent = !allTime && sel[0] && sel[0].current;
+  const act = activeKeys();
+  const formerCount = new Set(sel.flatMap((s) => s.teams.map((t) => t.key)).filter((k) => !act.has(k))).size;
+  $("activeBox").hidden = isCurrent || !formerCount;           // nothing to hide in the current season
+  $("activeOnly").checked = activeOnly;
+  $("activeHint").textContent = formerCount ? `(${activeOnly ? "hiding" : "showing"} ${formerCount} former member${formerCount === 1 ? "" : "s"})` : "";
+  const A = SleeperCore.analyzeSeasons(sel, activeOnly && !isCurrent ? { only: act } : {});
   const s0 = sel[0];
   const parts = [];
   if (!A.weeks) parts.push(allTime ? "No finished weeks yet." : `No finished regular-season weeks in ${v} yet.`);
@@ -167,20 +180,20 @@ function draw() {
   const empty = (cols) => `<tr><td colspan="${cols}" style="text-align:center;color:var(--muted);padding:20px">No finished weeks to show.</td></tr>`;
 
   $("medHead").innerHTML = `<tr>${sortTh("med", "#", "rank", "", "Sort by standings")}${sortTh("med", "Team", "name")}${sortTh("med", "Record", "comb", "", "Record with median games added")}` +
-    `<th class="hide-sm">Win %</th>${sortTh("med", "H2H", "h2h", "hide-sm", "Real head-to-head record")}${sortTh("med", "vs Med.", "med", "", "Record against the weekly median")}${sortTh("med", "Points for", "pf", "hide-sm")}</tr>`;
+    `<th class="hide-sm">Win %</th>${sortTh("med", "H2H", "h2h", "hide-sm", "Real head-to-head record")}${sortTh("med", `<span class="lg">Med. win %</span><span class="sm">Med %</span>`, "med", "", "Win rate against the weekly median")}` +
+    `${sortTh("med", "Luck", "luck", "", "Real wins minus wins against the median")}${sortTh("med", "Points for", "pf", "hide-sm")}</tr>`;
   $("medList").innerHTML = A.weeks ? sorted(A.median, "med").map((r) => {
     const d = r.h2hRank - r.medRank;
     const mv = d > 0 ? `<span class="mv up" title="Up ${d} from H2H standings">▲${d}</span>` : d < 0 ? `<span class="mv dn" title="Down ${-d} from H2H standings">▼${-d}</span>` : "";
     return `<tr><td>${r.medRank}${mv}</td>${teamCell(r, allTime)}<td class="big">${rec(r.cw, r.cl, r.ct)}</td><td class="hide-sm">${pct(r.combPct)}</td>
-      <td class="hide-sm mut">${rec(r.w, r.l, r.t)}</td><td>${rec(r.mw, r.ml, r.mt)}</td><td class="hide-sm">${n1(r.pf)}</td></tr>`;
+      <td class="hide-sm mut">${rec(r.w, r.l, r.t)}</td><td title="${rec(r.mw, r.ml, r.mt)} vs the median">${pct(r.medPct)}</td>${luckTd(r.medLuck)}<td class="hide-sm">${n1(r.pf)}</td></tr>`;
   }).join("") : empty(7);
 
   $("allHead").innerHTML = `<tr>${sortTh("all", "#", "rank", "", "Sort by standings")}${sortTh("all", "Team", "name")}${sortTh("all", "All-play", "all")}<th>Win %</th>` +
     `${sortTh("all", "H2H", "h2h", "hide-sm", "Real head-to-head record")}${sortTh("all", "Exp. wins", "xw", "hide-sm", "All-play win rate times games played")}${sortTh("all", "Luck", "luck", "", "Real wins minus expected wins")}</tr>`;
   $("allList").innerHTML = A.weeks ? sorted(A.allPlay, "all").map((r) => {
-    const lk = r.luck, cls = lk > 0.25 ? "pos" : lk < -0.25 ? "neg" : "";
     return `<tr><td>${r.allRank}</td>${teamCell(r, allTime)}<td class="big">${rec(r.aw, r.al, r.at)}</td><td>${pct(r.allPct)}</td>
-      <td class="hide-sm mut">${rec(r.w, r.l, r.t)}</td><td class="hide-sm">${r.xw.toFixed(1)}</td><td class="lk ${cls}">${lk >= 0 ? "+" : "−"}${Math.abs(lk).toFixed(1)}</td></tr>`;
+      <td class="hide-sm mut">${rec(r.w, r.l, r.t)}</td><td class="hide-sm">${r.xw.toFixed(1)}</td>${luckTd(r.luck)}</tr>`;
   }).join("") : empty(7);
 }
 function start(sample) {
@@ -210,6 +223,7 @@ async function go(sample) {
   } finally { $("run").disabled = $("demo").disabled = false; }
 }
 $("season").addEventListener("change", draw);
+$("activeOnly").addEventListener("change", () => { activeOnly = $("activeOnly").checked; store.set("anActive", activeOnly ? "1" : "0"); draw(); });
 document.addEventListener("click", (e) => {
   const b = e.target.closest("th button.sort"); if (!b || !H) return;
   const S = SORTS[b.dataset.t], k = b.dataset.sort;
