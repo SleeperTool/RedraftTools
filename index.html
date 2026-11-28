@@ -29,11 +29,17 @@ button:disabled{opacity:.6;cursor:progress}:focus-visible{outline:3px solid var(
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .msg.err{background:#3d1a16;color:#f5b3aa}}
 :root[data-theme="dark"] .msg.err{background:#3d1a16;color:#f5b3aa}
 footer{color:var(--muted);font-size:13px}
-</style><script>
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.theme{display:inline-flex;border:1px solid var(--line);border-radius:99px;padding:3px;background:var(--surface);flex:0 0 auto}
+.theme button{min-height:38px;border:0;border-radius:99px;background:transparent;padding:6px 16px;font-weight:600;color:var(--muted)}
+.theme button[aria-checked="true"]{background:var(--accent);color:var(--accent-ink)}
+</style>
+<script src="leagues.js?v=2026-11-28e"></script>
+<script>
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-11-28d";
+  var MINE = "2026-11-28e";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -46,7 +52,8 @@ footer{color:var(--muted);font-size:13px}
 })();
 </script>
 </head><body><div class="wrap">
-<header><h1>Sleeper Tools</h1><p class="lede">Fantasy football tools that use your own league's scoring and settings. Enter a Sleeper league ID and go.</p></header>
+<header class="top"><div><h1>Sleeper Tools</h1><p class="lede">Fantasy football tools that use your own league's scoring and settings. Enter a Sleeper league ID and go.</p></div>
+<div class="theme" role="radiogroup" aria-label="Appearance"><button type="button" role="radio" data-theme-pick="light">Light</button><button type="button" role="radio" data-theme-pick="dark">Dark</button></div></header>
 <section class="panel" aria-label="Your Sleeper leagues">
 <h2>Your leagues</h2>
 <p class="hint">Enter your Sleeper username to load all your leagues. Pick a default and every tool opens with it. On each page you can switch to any of your leagues or still type a league ID by hand.</p>
@@ -66,7 +73,6 @@ footer{color:var(--muted);font-size:13px}
 </section>
 <footer>Not affiliated with Sleeper or the NFL. Data comes from Sleeper's public feeds.</footer>
 </div>
-<script src="leagues.js?v=2026-11-28d"></script>
 <script>
 (function () {
   const L = window.SleeperLeagues, $ = (id) => document.getElementById(id);
@@ -95,6 +101,16 @@ footer{color:var(--muted);font-size:13px}
   $("defLeague").addEventListener("change", () => { L.setDefault($("defLeague").value); msg("ok", "Default league saved. Every tool will open with it."); });
   $("forget").addEventListener("click", () => { L.clear(); $("username").value = ""; draw(); msg("ok", "Your leagues were removed from this browser."); });
   draw();
+  // light / dark: saved here, applied on every page by leagues.js
+  function drawTheme() {
+    const cur = L.resolvedTheme();
+    document.querySelectorAll("[data-theme-pick]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.themePick === cur)));
+  }
+  document.querySelector(".theme").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-theme-pick]"); if (!b) return;
+    L.setTheme(b.dataset.themePick); drawTheme();
+  });
+  drawTheme();
 })();
 </script>
 </body></html>

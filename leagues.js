@@ -14,6 +14,21 @@
     set(k, v) { try { if (v === null || v === undefined) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} },
     json(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } },
   };
+  // light / dark choice from the home page (unset = follow the device). Runs in <head>, before the page draws.
+  const THEME_KEY = "theme";
+  function applyTheme(t) {
+    const el = document.documentElement;
+    if (t === "light" || t === "dark") el.dataset.theme = t; else delete el.dataset.theme;
+  }
+  function getTheme() { const t = ls.get(THEME_KEY); return t === "light" || t === "dark" ? t : null; }
+  function setTheme(t) { ls.set(THEME_KEY, t === "light" || t === "dark" ? t : null); applyTheme(t); }
+  function resolvedTheme() {
+    return getTheme() || (typeof matchMedia !== "undefined" && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  }
+  if (typeof document !== "undefined") {
+    applyTheme(getTheme());
+    addEventListener("storage", (e) => { if (e.key === THEME_KEY) applyTheme(getTheme()); });
+  }
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
   async function getJson(url) {
@@ -141,5 +156,5 @@
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", attach);
     else attach();
   }
-  root.SleeperLeagues = { fetchUserLeagues, save, clear, getUser, getLeagues, getDefault, setDefault, label, leagueIdFrom, progress };
+  root.SleeperLeagues = { fetchUserLeagues, save, clear, getUser, getLeagues, getDefault, setDefault, label, leagueIdFrom, progress, getTheme, setTheme, resolvedTheme };
 })(typeof self !== "undefined" ? self : this);

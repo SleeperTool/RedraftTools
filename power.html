@@ -55,6 +55,7 @@ tr.in td{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
 .tile .mv{font-size:12px;font-weight:600;margin-top:4px;display:flex;align-items:center;gap:2px;color:var(--muted)}
 .mv.up{color:#1f8a4c}.mv.down{color:#c0392b}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .mv.up{color:#4fd18b}:root:not([data-theme="light"]) .mv.down{color:#ff8a7a}}
+:root[data-theme="dark"] .mv.up{color:#4fd18b}:root[data-theme="dark"] .mv.down{color:#ff8a7a}
 .tile .nm{font-family:var(--display);font-size:26px;font-weight:700;line-height:1.05;overflow-wrap:break-word}
 .tile .sub2{font-size:14px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
 .tile .sc{margin-left:auto;text-align:right}
@@ -173,7 +174,7 @@ td .pill{display:inline-block;font-size:12px;font-weight:600;color:#fff;padding:
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-11-28d";
+  var MINE = "2026-11-28e";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -185,7 +186,7 @@ td .pill{display:inline-block;font-size:12px;font-weight:600;color:#fff;padding:
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-11-28d"></script>
+<script src="leagues.js?v=2026-11-28e"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="defense.html">Defense Streamer</a><a href="power.html" aria-current="page">Power Rankings</a><a href="weekly.html">Weekly Rankings</a><a href="analysis.html">League Analysis</a><a href="trade.html">Trade Calculator</a><a href="odds.html">Playoff Odds</a></div></nav>
@@ -239,7 +240,7 @@ td .pill{display:inline-block;font-size:12px;font-weight:600;color:#fff;padding:
   <div class="band" id="tierDlgBand"><span id="tierDlgTitle"></span><button type="button" id="tierDlgClose" aria-label="Close">×</button></div>
   <div class="body"><div class="range" id="tierDlgRange"></div><p class="desc" id="tierDlgDesc"></p><p class="who" id="tierDlgWho"></p></div>
 </dialog>
-<script src="sleeper-core.js?v=2026-11-28d"></script>
+<script src="sleeper-core.js?v=2026-11-28e"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -346,7 +347,7 @@ function drawHistory(b, rows) {
 // one color per team, in this week's ranking order (light, dark)
 const TEAM_COLORS = [["#257de0", "#4a9af0"], ["#f47230", "#f2813f"], ["#00b894", "#1cc9a4"], ["#e0a000", "#e8b020"], ["#e0559a", "#ee6fab"], ["#008a17", "#2fbf45"],
   ["#6a4ce2", "#9887ef"], ["#ec4647", "#f06a6b"], ["#8d5a2b", "#c08552"], ["#00838f", "#26b3c0"], ["#7d8a0e", "#b5c234"], ["#5a6b7b", "#a3b1bd"]];
-const darkUi = () => matchMedia("(prefers-color-scheme: dark)").matches && document.documentElement.dataset.theme !== "light" && !window.matchMedia("print").matches;
+const darkUi = () => { const t = document.documentElement.dataset.theme; return (t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)) && !window.matchMedia("print").matches; };
 function teamColor(rid, forPrint) {
   const i = H.order.indexOf(rid);
   const pair = TEAM_COLORS[i % TEAM_COLORS.length];
