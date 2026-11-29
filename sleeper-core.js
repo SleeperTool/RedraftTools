@@ -572,7 +572,7 @@
       const t = owner[pid];
       const act = result && o.points[o.week] ? o.points[o.week][pid] : null;
       rows.push({ pid, pos, name: inf.full_name || [inf.first_name, inf.last_name].filter(Boolean).join(" ") || pid, nfl: inf.team || "",
-        opp: opp[pid] || "", injury: inf.injury_status || "", proj: p, seasonAvg, recentAvg, form: formAvg, games: games.length, score, playing,
+        opp: opp[pid] || "", injury: inf.injury_status || "", proj: p, seasonAvg, recentAvg, form: formAvg, games: games.length, hist: games, score, playing,
         status: playing ? "on" : nfl && teamPlays.size > 20 && !teamPlays.has(nfl) ? "bye" : "out",
         ownerRid: t ? t.rid : null, ownerName: t ? t.name : "", actual: act ? act.pts : result === "final" ? 0 : null });
     }
@@ -590,6 +590,47 @@
       rows.filter((r) => r.actual !== null).slice().sort((a, c) => c.actual - a.actual).forEach((r) => { r.actualRank = fin[r.pos] = (fin[r.pos] || 0) + 1; });
     }
     return { rows, result, form, recentN, histTo, projWeight: pw };
+  }
+
+  /* ---------------- start or sit: who scores the most this week ----------------
+     Each player's week is modeled as normal(score, sd), floored at 0, where score is his weekly-ranking
+     score (projection / average blend) and sd is how much his own scoring has swung this season, pulled
+     toward a typical swing for his position when he has few games. Win chance = share of simulated weeks
+     in which he outscores the others (fixed seed, so the same picks always give the same answer). */
+  const SS_SIMS = 20000, SS_PRIOR_GAMES = 4;
+  function startSitOdds(players, seed = 20261129) {
+    const z90 = 1.2816;
+    const info = players.map((p) => {
+      const mu = Math.max(0, num(p.score));
+      if (mu <= 0) return { mu: 0, sd: 0 };
+      const h = (p.hist || []).map(num);
+      const typical = Math.max(3, (p.pos === "QB" ? 0.35 : 0.5) * mu);
+      let sd = typical;
+      if (h.length >= 2) {
+        const m = mean(h), v = h.reduce((a, x) => a + (x - m) ** 2, 0) / (h.length - 1);
+        const n = h.length - 1;
+        sd = Math.sqrt((n * v + SS_PRIOR_GAMES * typical * typical) / (n + SS_PRIOR_GAMES));
+      }
+      return { mu, sd };
+    });
+    const wins = players.map(() => 0);
+    let a = seed >>> 0;
+    const rnd = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const gauss = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+    if (players.length) {
+      const draw = new Array(players.length);
+      for (let s = 0; s < SS_SIMS; s++) {
+        let best = -1, top = [];
+        for (let i = 0; i < players.length; i++) {
+          const x = info[i].mu > 0 ? Math.max(0, info[i].mu + info[i].sd * gauss()) : 0;
+          draw[i] = x;
+          if (x > best + 1e-9) { best = x; top = [i]; } else if (Math.abs(x - best) <= 1e-9) top.push(i);
+        }
+        for (const i of top) wins[i] += 1 / top.length;
+      }
+    }
+    return players.map((p, i) => ({ chance: players.length ? wins[i] / SS_SIMS : 0, mean: info[i].mu, sd: info[i].sd,
+      low: Math.max(0, info[i].mu - z90 * info[i].sd), high: info[i].mu + z90 * info[i].sd }));
   }
 
   /* ---------------- league analysis: median and all-play standings, every season ----------------
@@ -896,7 +937,7 @@
   }
 
   const api = { API, POSITIONS, SLOT_ACCEPTS, TIERS, liveNet, makeSampleNet, loadLeague, computeValues, bestLineup,
-    lineupStrength, rosterValue, powerRankings, loadWeekRows, weekPoints, weeklyRankings, loadLeagueHistory, analyzeSeasons, computeDynasty, ageFactor, powerHistory, powerScores, standingsThrough, evaluateTrade, projPoints, tierFor, zscores,
+    lineupStrength, rosterValue, powerRankings, loadWeekRows, weekPoints, weeklyRankings, loadLeagueHistory, analyzeSeasons, startSitOdds, computeDynasty, ageFactor, powerHistory, powerScores, standingsThrough, evaluateTrade, projPoints, tierFor, zscores,
     settings: { BENCH_CREDIT, BENCH_COUNT, DONE_WEIGHT, FULL_GAMES, BYE_CREDIT, WAIVER_RANK, STAR_POWER, STREAM_DISCOUNT, ROSTER_WEEKS, QUESTIONABLE, DOUBTFUL, WEEKLY_PROJ, RECENT_GAMES } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SleeperCore = api;

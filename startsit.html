@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Start or Sit | Sleeper Tools</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2f4;--surface:#fff;--surface-2:#f6f8f9;--ink:#0f2230;--muted:#5b6f7c;--line:#d6dee3;--accent:#0d6b4d;--accent-ink:#fff;--accent-soft:#dff1ea;--warn-bg:#fff4d6;--warn-ink:#6b4a00;--bad-bg:#fde4e1;--bad-ink:#7a1d12;--display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;--body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c171f;--surface:#14232d;--surface-2:#192c38;--ink:#e8f0f4;--muted:#93a8b5;--line:#28404f;--accent:#3ec99a;--accent-ink:#06231a;--accent-soft:#123a2e;--warn-bg:#3a2f10;--warn-ink:#f2d78a;--bad-bg:#3d1a16;--bad-ink:#f5b3aa;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0c171f;--surface:#14232d;--surface-2:#192c38;--ink:#e8f0f4;--muted:#93a8b5;--line:#28404f;--accent:#3ec99a;--accent-ink:#06231a;--accent-soft:#123a2e;--warn-bg:#3a2f10;--warn-ink:#f2d78a;--bad-bg:#3d1a16;--bad-ink:#f5b3aa;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 var(--body)}
+.sitenav{background:var(--surface);border-bottom:1px solid var(--line)}
+.sitenav .in{max-width:1180px;margin:0 auto;padding:0 16px;display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.sitenav a{color:var(--ink);text-decoration:none;padding:12px;font-weight:600;font-size:15px;min-height:44px;display:inline-flex;align-items:center;border-bottom:3px solid transparent}
+.sitenav a.brand{font-family:var(--display);font-size:24px;margin-right:8px;color:var(--accent)}
+.sitenav a[aria-current="page"]{border-bottom-color:var(--accent)}
+@media all{.sitenav .in{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-right:28px;
+  -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+  .sitenav .in::-webkit-scrollbar{display:none}.sitenav a{flex:0 0 auto;padding:12px 10px;font-size:14px}.sitenav a.brand{font-size:20px;margin-right:2px}}
+.sitenav a.soon{color:var(--muted);font-weight:500;pointer-events:none}
+.sitenav a.soon::after{content:"soon";font-size:11px;margin-left:6px;padding:1px 6px;border-radius:99px;border:1px solid var(--line)}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 40px;display:flex;flex-direction:column;gap:16px}
+h1{font-family:var(--display);font-size:40px;line-height:1;margin:0;text-wrap:balance}
+.sub{color:var(--muted);margin:6px 0 0;max-width:64ch}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.row .grow{flex:2 1 260px}.row .sm{flex:1 1 130px}
+label.f{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+input[type=text],select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--surface-2);color:var(--ink);font:inherit}
+button{font:inherit;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);padding:8px 16px;cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-family:var(--display);font-size:22px;letter-spacing:.03em;font-weight:600;padding:6px 32px}
+button:disabled{opacity:.6;cursor:progress}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.hint{color:var(--muted);font-size:13px;margin:6px 0 0}
+.banner{border-radius:8px;padding:10px 12px;font-size:14px;margin-bottom:8px}
+.banner.error{background:var(--bad-bg);color:var(--bad-ink)}
+.banner.note{background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.banner.sample{background:var(--warn-bg);color:var(--warn-ink)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{text-align:right;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:8px 10px;font-weight:600;white-space:nowrap}
+th:nth-child(1),th:nth-child(2),td:nth-child(1),td:nth-child(2){text-align:left}
+td{padding:9px 10px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+td.tm{font-weight:600}
+td.last{font-family:var(--display);font-size:24px;font-weight:700;color:var(--accent)}
+tr.in td{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
+.explain{font-size:14px;color:var(--muted);display:flex;flex-direction:column;gap:6px}.explain b{color:var(--ink)}
+.controls{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:700px){.controls{grid-template-columns:1fr 1fr}.controls .wide{grid-column:1/-1}}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 12px}
+.tabs button{min-height:40px;padding:4px 16px;font-weight:700;font-family:var(--display);font-size:20px;letter-spacing:.03em}
+.tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.pos{display:inline-block;min-width:30px;text-align:center;font-size:11px;font-weight:700;border-radius:4px;padding:2px 4px;margin-right:6px;color:#fff;vertical-align:1px}
+.pos.QB{background:#c2410c}.pos.RB{background:#0f766e}.pos.WR{background:#1d4ed8}.pos.TE{background:#7c3aed}
+.inj{font-size:11px;font-weight:700;color:var(--bad-ink);background:var(--bad-bg);border-radius:4px;padding:1px 5px;margin-left:4px}
+.inj.q{color:var(--warn-ink);background:var(--warn-bg)}
+.rk td.pn{white-space:normal;text-align:left;font-weight:600;min-width:150px}
+.rk td.pn small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.rk td.own{text-align:left;white-space:normal;min-width:110px;font-size:14px}
+.rk th.own{text-align:left}
+.rk td.own.fa{color:var(--muted);font-style:italic}
+.rk td.sc{font-family:var(--display);font-size:22px;font-weight:700;color:var(--accent)}
+.rk td.res small{display:block;color:var(--muted);font-size:12px}
+.rk tr.mine td{background:color-mix(in srgb,var(--accent-soft) 55%,transparent)}
+.rk tr.off td{color:var(--muted)}
+.rk tr.off td.sc{color:var(--muted);font-size:14px;font-family:var(--body)}
+.rk td.n0{color:var(--muted)}
+.own-sm{display:none}
+@media(max-width:700px){.rk th.own,.rk td.own{display:none}.own-sm{display:block;color:var(--ink);opacity:.8}.rk td,.rk th{padding:8px 4px}.rk th{font-size:11px;letter-spacing:.03em}
+  .rk td.pn{min-width:0;font-size:15px}.rk td.sc{font-size:19px}.rk .pos{display:none}.rk td:first-child{padding-left:0}
+  .tabs button{padding:4px 12px;font-size:18px;flex:1 1 0}.panel.rkp{padding:12px 10px}}
+.more{display:flex;justify-content:center;margin-top:12px}
+th button.sort{background:none;border:0;padding:4px 0;min-height:32px;font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:3px}
+th button.sort .arr{opacity:0;font-size:10px}th button.sort:hover .arr{opacity:.45}
+th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacity:1}
+@media(max-width:700px){th button.sort{gap:1px}th:not([aria-sort]) button.sort .arr{display:none}}
+.mix{display:grid;grid-template-columns:1fr 1fr auto;gap:12px 20px;align-items:end;margin-top:14px}
+@media(max-width:700px){.mix{grid-template-columns:1fr}.mix button{justify-self:start}}
+.sl{display:grid;grid-template-columns:1fr 52px;align-items:center;column-gap:10px}.sl label{grid-column:1/-1}
+.sl input[type=range]{width:100%;min-height:36px;accent-color:var(--accent)}
+.sl output{font-family:var(--display);font-size:24px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+
+/* start or sit */
+.ss-viz{--s1:#257de0;--s2:#f47230;--s3:#00b894;--empty:var(--line)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .ss-viz{--s1:#338ced;--s2:#e76624;--s3:#00a888}}
+:root[data-theme="dark"] .ss-viz{--s1:#338ced;--s2:#e76624;--s3:#00a888}
+.ss-opts{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:700px){.ss-opts{grid-template-columns:1fr 1fr}.ss-opts .wide{grid-column:1/-1}}
+.switch{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;cursor:pointer;margin-top:12px;flex-wrap:wrap}
+.switch input{appearance:none;-webkit-appearance:none;width:46px;height:26px;border-radius:99px;background:var(--line);position:relative;cursor:pointer;margin:0;transition:background .2s;flex:0 0 auto}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .2s}
+.switch input:checked{background:var(--accent)}.switch input:checked::after{left:23px}
+.switch small{font-weight:500;color:var(--muted);font-size:13px}
+.two-col{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.two-col{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
+h2{font-family:var(--display);font-size:26px;margin:0 0 8px}
+h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:14px 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;min-height:40px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--c,var(--accent));background:var(--surface-2);color:var(--ink);border-radius:99px;padding:3px 4px 3px 10px;font-size:14px;font-weight:600;min-height:36px}
+.chip i{width:10px;height:10px;border-radius:50%;background:var(--c);display:inline-block}
+.chip button{min-height:28px;width:28px;padding:0;border-radius:50%;border:0;background:transparent;font-size:18px;line-height:1;color:var(--muted)}
+.chips .empty{color:var(--muted);font-size:14px}
+.plist{border:1px solid var(--line);border-radius:8px;max-height:340px;overflow:auto}
+.prow{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:6px 10px;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;text-align:left;cursor:pointer;color:var(--ink)}
+.prow:first-child{border-top:0}
+.prow:hover:not(:disabled){background:var(--surface-2)}
+.prow[aria-pressed="true"]{background:color-mix(in srgb,var(--accent-soft) 70%,transparent)}
+.prow:disabled{opacity:.45;cursor:not-allowed}
+.prow .nm{flex:1 1 auto;min-width:0;font-weight:600}
+.prow .nm small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.prow .val{font-family:var(--display);font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.prow .ck{width:22px;height:22px;border-radius:6px;border:2px solid var(--line);display:inline-flex;align-items:center;justify-content:center;font-size:14px;flex:0 0 auto}
+.prow[aria-pressed="true"] .ck{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.rule{font-size:13px;color:var(--muted);margin:8px 0 0}
+.result{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.donut{width:220px;height:220px;max-width:100%}
+.donut circle.seg{fill:none;stroke-width:30;transition:stroke-dasharray .5s ease,stroke-dashoffset .5s ease;cursor:pointer}
+.donut circle.track{fill:none;stroke:var(--empty);stroke-width:30}
+.donut text{pointer-events:none}.donut .big{font-family:var(--display);font-size:46px;font-weight:700;fill:var(--ink)}
+.donut .lab{font-size:13px;fill:var(--muted)}
+@media(prefers-reduced-motion:reduce){.donut circle.seg{transition:none}}
+.verdict{font-family:var(--display);font-size:28px;font-weight:700;line-height:1.15;max-width:30ch;text-wrap:balance}
+.verdict.muted{color:var(--muted);font-size:22px}
+.legend{display:flex;flex-direction:column;gap:6px;width:100%;max-width:420px}
+.legend .li{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);text-align:left}
+.legend .li.hot{background:var(--surface-2)}
+.legend .sw{width:14px;height:14px;border-radius:4px;background:var(--c);flex:0 0 auto}
+.legend .nm{flex:1 1 auto;font-weight:600}
+.legend .pc{font-family:var(--display);font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.tag{font-size:11px;font-weight:700;letter-spacing:.05em;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+.tag.start{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.cmp td.pn{text-align:left;white-space:normal;font-weight:600}
+.cmp td.pn small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.cmp td.sc{font-family:var(--display);font-size:20px;font-weight:700;color:var(--accent)}
+.cmp .sw{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:6px}
+@media(max-width:700px){.cmp .hide-sm{display:none}.cmp td,.cmp th{padding:8px 5px}}
+.search{margin-top:6px;width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--surface-2);color:var(--ink);font:inherit}
+</style>
+<script>
+/* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
+   copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
+(function () {
+  var MINE = "2026-11-29b";
+  try {
+    fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
+      if (!v || !v.version || v.version === MINE) return;
+      var u = new URL(location.href);
+      if (u.searchParams.get("v") === v.version) return;          // already tried: don't loop
+      u.searchParams.set("v", v.version);
+      location.replace(u.toString());
+    }).catch(function () {});
+  } catch (e) {}
+})();
+</script>
+<script src="leagues.js?v=2026-11-29b"></script>
+</head>
+<body>
+<nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="defense.html">Defense Streamer</a><a href="power.html">Power Rankings</a><a href="weekly.html">Weekly Rankings</a><a href="startsit.html" aria-current="page">Start or Sit</a><a href="analysis.html">League Analysis</a><a href="trade.html">Trade Calculator</a><a href="odds.html">Playoff Odds</a></div></nav>
+<div class="wrap">
+  <header>
+    <h1>Start or Sit</h1>
+    <p class="sub">Compare up to 3 players from your roster or free agents and see who the model would start this week.</p>
+  </header>
+  <section class="panel" aria-label="League">
+    <div class="row">
+      <div class="grow"><label class="f" for="leagueId">Sleeper league ID</label><input id="leagueId" type="text" inputmode="numeric" autocomplete="off" placeholder="e.g. 1326964109681385472"></div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button id="run" class="primary" type="button">Load league</button>
+      <button id="demo" type="button">Use sample data</button>
+    </div>
+  </section>
+  <section id="status" aria-live="polite"></section>
+  <div id="app" class="ss-viz" hidden>
+    <section class="panel" aria-label="Options">
+      <div class="ss-opts">
+        <div class="wide"><label class="f" for="team">Your team</label><select id="team"></select></div>
+        <div><label class="f" for="week">Week</label><select id="week"></select></div>
+        <div><label class="f" for="form">Average</label><select id="form"><option value="season">Season average</option><option value="recent">Last 3 games</option></select></div>
+      </div>
+      <div class="mix" role="group" aria-label="Score weights">
+        <div class="sl"><label class="f" for="wProj">Projection</label><input id="wProj" type="range" min="0" max="100" step="5"><output id="oProj" for="wProj"></output></div>
+        <div class="sl"><label class="f" for="wAvg" id="avgLab">Average</label><input id="wAvg" type="range" min="0" max="100" step="5"><output id="oAvg" for="wAvg"></output></div>
+        <button id="resetW" type="button">Reset to 75 / 25</button>
+      </div>
+      <p class="hint">The two sliders always add up to 100%, and they're shared with Weekly Rankings.</p>
+      <label class="switch"><input id="sflex" type="checkbox" role="switch"> Superflex <small id="sflexNote">QBs can be compared with RB, WR and TE</small></label>
+    </section>
+    <div class="two-col">
+      <section class="panel" aria-labelledby="pickH">
+        <h2 id="pickH">Pick players <span id="pickCount" class="hint" style="font-family:var(--body);font-size:14px"></span></h2>
+        <div class="chips" id="chips"></div>
+        <p class="rule" id="rule"></p>
+        <h3>Your roster</h3>
+        <div class="plist" id="roster"></div>
+        <h3>Free agents</h3>
+        <input id="faSearch" class="search" type="search" placeholder="Search free agents by name, team or position" autocomplete="off" aria-label="Search free agents">
+        <div class="plist" id="fa" style="margin-top:8px"></div>
+      </section>
+      <section class="panel" aria-labelledby="recH">
+        <h2 id="recH">Recommendation</h2>
+        <div class="result">
+          <svg class="donut" viewBox="0 0 220 220" role="img" aria-labelledby="verdict" id="donut">
+            <g transform="rotate(-90 110 110)">
+              <circle class="track" cx="110" cy="110" r="80"></circle>
+              <circle class="seg" data-slot="0" cx="110" cy="110" r="80" style="stroke:var(--s1)"><title></title></circle>
+              <circle class="seg" data-slot="1" cx="110" cy="110" r="80" style="stroke:var(--s2)"><title></title></circle>
+              <circle class="seg" data-slot="2" cx="110" cy="110" r="80" style="stroke:var(--s3)"><title></title></circle>
+            </g>
+            <text class="big" id="cBig" x="110" y="116" text-anchor="middle">--</text>
+            <text class="lab" id="cLab" x="110" y="142" text-anchor="middle">Pick 2 or 3 players</text>
+          </svg>
+          <div class="verdict muted" id="verdict" aria-live="polite">Pick 2 or 3 players to compare</div>
+          <p class="hint" id="why" style="margin:-4px 0 0"></p>
+          <div class="legend" id="legend"></div>
+        </div>
+        <div class="scroll" style="margin-top:14px"><table class="cmp"><thead id="cmpHead"></thead><tbody id="cmpBody"></tbody></table></div>
+      </section>
+    </div>
+  </div>
+  <section class="panel explain">
+    <div><b>Confidence.</b> Each player's score is the same blend as Weekly Rankings: Sleeper's projection for the week and his average (season or last 3 games), mixed by the sliders and scored with your league's settings. The model then plays the week out 20,000 times. Each time, every player scores his blended number plus or minus how much his own scoring has swung this season. Players with only a few games lean on a typical swing for their position. Confidence is the share of those weeks in which he outscores the others you picked. Players on bye or ruled out score 0.</div>
+    <div><b>Range</b> is the middle 80% of his simulated weeks: 1 week in 10 he scores below the low end, and 1 in 10 above the high end.</div>
+    <div><b>Who can be compared.</b> QBs compare with QBs, and RB, WR and TE compare with each other. Turn on Superflex to compare QBs with anyone. It starts on if your league has a superflex spot.</div>
+  </section>
+</div>
+<script src="sleeper-core.js?v=2026-11-29b"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+const saved = store.get("oddsLeague"); if (saved) $("leagueId").value = saved;
+function status(kind, text) { $("status").innerHTML = text ? `<div class="banner ${kind}">${esc(text)}</div>` : ""; }
+
+const MAX = 3, DEF_PROJ = 75, SLOT_C = ["var(--s1)", "var(--s2)", "var(--s3)"];
+let projPct = parseInt(store.get("wkProjW"), 10);
+if (!(projPct >= 0 && projPct <= 100)) projPct = DEF_PROJ;
+let B = null, NET = null, POINTS = {}, DONE = 0, PROJ = {}, R = null, notes = [];
+const S = { form: store.get("wkForm") === "recent" ? "recent" : "season", week: 1, team: null, sflex: false, picks: [], slot: {}, q: "" };
+const byPid = () => Object.fromEntries((R ? R.rows : []).map((r) => [r.pid, r]));
+
+function injBadge(st) {
+  if (!st) return "";
+  const q = /quest/i.test(st);
+  const short = { Questionable: "Q", Doubtful: "D", Out: "OUT", IR: "IR", PUP: "PUP", Sus: "SUS" }[st] || st.toUpperCase().slice(0, 4);
+  return `<span class="inj${q ? " q" : ""}" title="${esc(st)}">${esc(short)}</span>`;
+}
+const f1 = (x) => (x === null || x === undefined ? "--" : x.toFixed(1));
+const group = (pos) => (S.sflex ? "ALL" : pos === "QB" ? "QB" : "FLEX");
+// why a player can't be picked right now ("" = he can)
+function blocked(r) {
+  if (S.picks.includes(r.pid)) return "";
+  if (S.picks.length >= MAX) return "You can compare up to 3 players. Remove one first.";
+  const first = byPid()[S.picks[0]];
+  if (first && group(first.pos) !== group(r.pos)) return first.pos === "QB" ? "QBs only compare with QBs. Turn on Superflex to mix." : "RB, WR and TE can't be compared with a QB. Turn on Superflex to mix.";
+  return "";
+}
+function tags(r) {
+  const bits = [r.nfl ? (r.opp ? `${r.nfl} vs ${r.opp}` : r.nfl) : "", r.playing ? "" : r.status === "bye" ? "BYE" : "OUT"];
+  return bits.filter(Boolean).join(" · ");
+}
+function prow(r) {
+  const why = blocked(r), on = S.picks.includes(r.pid);
+  return `<button type="button" class="prow" data-pid="${esc(r.pid)}" aria-pressed="${on}"${why ? ` disabled title="${esc(why)}"` : ""}>
+    <span class="ck" aria-hidden="true">${on ? "✓" : ""}</span><span class="pos ${r.pos}">${r.pos}</span>
+    <span class="nm">${esc(r.name)}${injBadge(r.injury)}<small>${esc(tags(r))}</small></span><span class="val" title="Score">${r.playing ? f1(r.score) : "0.0"}</span></button>`;
+}
+function drawPickers() {
+  const rows = R.rows;
+  const mine = rows.filter((r) => r.ownerRid === S.team).sort((a, b) => "QBRBWRTE".indexOf(a.pos) - "QBRBWRTE".indexOf(b.pos) || b.score - a.score);
+  $("roster").innerHTML = mine.map(prow).join("") || `<p class="hint" style="padding:10px;margin:0">No QB, RB, WR or TE on this roster.</p>`;
+  const q = S.q.trim().toLowerCase();
+  let fa = rows.filter((r) => !r.ownerRid && r.playing);
+  if (q) fa = fa.filter((r) => `${r.name} ${r.nfl} ${r.pos}`.toLowerCase().includes(q));
+  fa.sort((a, b) => (blocked(a) ? 1 : 0) - (blocked(b) ? 1 : 0) || b.score - a.score);
+  const picked = rows.filter((r) => !r.ownerRid && S.picks.includes(r.pid) && !fa.includes(r));
+  fa = picked.concat(fa).slice(0, q ? 25 : 10);
+  $("fa").innerHTML = fa.map(prow).join("") || `<p class="hint" style="padding:10px;margin:0">No free agents match "${esc(S.q)}".</p>`;
+  const P = byPid();
+  $("chips").innerHTML = S.picks.length ? S.picks.map((pid) => {
+    const r = P[pid] || { name: pid };
+    return `<span class="chip" style="--c:${SLOT_C[S.slot[pid]]}"><i></i>${esc(r.name)}<button type="button" data-rm="${esc(pid)}" aria-label="Remove ${esc(r.name)}">×</button></span>`;
+  }).join("") : `<span class="empty">Tap players below to compare them.</span>`;
+  $("pickCount").textContent = `(${S.picks.length} of ${MAX})`;
+  const first = P[S.picks[0]];
+  $("rule").textContent = S.sflex ? "Superflex is on: any QB, RB, WR or TE can be compared." : first ? (first.pos === "QB" ? "Comparing QBs. Turn on Superflex to add other positions." : "Comparing RB, WR and TE. Turn on Superflex to add a QB.") : "QBs compare with QBs; RB, WR and TE compare with each other.";
+}
+const CIRC = 2 * Math.PI * 80, GAP = 3;
+let hover = null;
+function drawResult() {
+  const P = byPid();
+  const picks = S.picks.map((pid) => P[pid]).filter(Boolean);
+  const odds = SleeperCore.startSitOdds(picks);
+  const segs = document.querySelectorAll("#donut circle.seg");
+  // slices in pick order, each in its player's own color
+  let off = 0;
+  const live = picks.length >= 2;
+  segs.forEach((c) => { c.style.strokeDasharray = `0 ${CIRC}`; c.style.strokeDashoffset = `${-off}`; c.querySelector("title").textContent = ""; c.dataset.pid = ""; });
+  if (live) picks.forEach((r, i) => {
+    const c = segs[S.slot[r.pid]], len = odds[i].chance * CIRC;
+    const shown = odds.filter((o) => o.chance > 0).length > 1 ? Math.max(0, len - GAP) : len;
+    c.style.strokeDasharray = `${shown} ${CIRC}`; c.style.strokeDashoffset = `${-off}`;
+    c.querySelector("title").textContent = `${r.name}: ${(odds[i].chance * 100).toFixed(0)}% chance to score the most`;
+    c.dataset.pid = r.pid;
+    off += len;
+  });
+  const order = picks.map((r, i) => ({ r, o: odds[i] })).sort((a, b) => b.o.chance - a.o.chance);
+  const v = $("verdict");
+  if (!live) {
+    v.className = "verdict muted";
+    v.textContent = picks.length ? "Pick at least one more player to compare" : "Pick 2 or 3 players to compare";
+    $("cBig").textContent = "--"; $("cLab").textContent = picks.length ? "Pick one more" : "Pick 2 or 3 players";
+  } else {
+    const top = order[0], second = order[1];
+    v.className = "verdict";
+    if (top.o.chance <= 0) v.textContent = "None of these players is expected to play this week";
+    else if (top.o.chance - second.o.chance < 0.02) v.textContent = `Model sees a coin flip between ${top.r.name} and ${second.r.name}`;
+    else v.textContent = `Model recommends with ${Math.round(top.o.chance * 100)}% confidence start ${top.r.name}`;
+    const h = hover && order.find((x) => x.r.pid === hover);
+    const show = h || top;
+    $("cBig").textContent = `${Math.round(show.o.chance * 100)}%`;
+    $("cLab").textContent = h ? h.r.name.split(" ").slice(-1)[0] : "confidence";
+  }
+  const outs = picks.filter((r) => !r.playing);
+  $("why").textContent = outs.map((r) => `${r.name} is ${r.status === "bye" ? "on bye" : "projected not to play"} in week ${S.week}.`).join(" ");
+  $("legend").innerHTML = live ? order.map(({ r, o }, k) => `<div class="li${hover === r.pid ? " hot" : ""}" data-pid="${esc(r.pid)}" style="--c:${SLOT_C[S.slot[r.pid]]}"><span class="sw"></span><span class="nm">${esc(r.name)}</span>` +
+    `<span class="tag${k === 0 && o.chance > 0 ? " start" : ""}">${k === 0 && o.chance > 0 ? "START" : "SIT"}</span><span class="pc">${Math.round(o.chance * 100)}%</span></div>`).join("") : "";
+  const formHead = S.form === "recent" ? "Last 3" : "Avg";
+  $("cmpHead").innerHTML = picks.length ? `<tr><th>Player</th><th title="Sleeper projection for the week">Proj</th><th class="hide-sm">${formHead}</th><th title="${projPct}% projection + ${100 - projPct}% ${formHead.toLowerCase()}">Score</th><th title="Middle 80% of simulated weeks">Range</th><th>Win %</th></tr>` : "";
+  $("cmpBody").innerHTML = picks.map((r, i) => `<tr><td class="pn"><span class="sw" style="--c:${SLOT_C[S.slot[r.pid]]}"></span>${esc(r.name)}${injBadge(r.injury)}<small>${esc([r.pos, tags(r), r.ownerName || "Free agent"].filter(Boolean).join(" · "))}</small></td>` +
+    `<td>${r.playing ? f1(r.proj) : "0.0"}</td><td class="hide-sm">${f1(r.form)}</td><td class="sc">${r.playing ? f1(r.score) : "0.0"}</td>` +
+    `<td>${r.playing ? `${odds[i].low.toFixed(0)}–${odds[i].high.toFixed(0)}` : "--"}</td><td>${live ? Math.round(odds[i].chance * 100) + "%" : "--"}</td></tr>`).join("");
+}
+function drawAll() { drawPickers(); drawResult(); }
+function toggle(pid) {
+  const i = S.picks.indexOf(pid);
+  if (i >= 0) { S.picks.splice(i, 1); delete S.slot[pid]; }
+  else {
+    const r = byPid()[pid]; if (!r || blocked(r)) return;
+    const used = new Set(Object.values(S.slot));
+    S.slot[pid] = [0, 1, 2].find((k) => !used.has(k));
+    S.picks.push(pid);
+  }
+  drawAll();
+}
+async function compute() {
+  const w = S.week;
+  if (!(w in PROJ)) {
+    SleeperLeagues.progress(`Getting Sleeper projections for week ${w}…`);
+    PROJ[w] = B.proj[w] || (await SleeperCore.loadWeekRows(NET, B.season, w));
+  }
+  if (!PROJ[w]) { status("error", `Sleeper projections for week ${w} could not be loaded. Try again or pick another week.`); return; }
+  status(notes.length ? (notes[0].startsWith("Sample") ? "sample" : "note") : "", notes.join(" "));
+  R = SleeperCore.weeklyRankings(B, { week: w, projRows: PROJ[w], points: POINTS, done: DONE, form: S.form, projWeight: projPct / 100 });
+  drawAll();
+}
+function drawWeights() {
+  $("wProj").value = projPct; $("wAvg").value = 100 - projPct;
+  $("oProj").textContent = projPct + "%"; $("oAvg").textContent = 100 - projPct + "%";
+  $("avgLab").textContent = S.form === "recent" ? "Last 3 games" : "Season average";
+  $("resetW").disabled = projPct === DEF_PROJ;
+}
+function setWeights(p) {
+  projPct = Math.min(100, Math.max(0, Math.round(p / 5) * 5));
+  store.set("wkProjW", String(projPct)); drawWeights();
+  if (R) compute();
+}
+function myTeam() {
+  const user = SleeperLeagues.getUser();
+  const t = user && B.teams.find((x) => String(x.ownerId) === String(user.id));
+  const remembered = B.teams.find((x) => String(x.rid) === store.get("wkMine"));
+  return (t || remembered || B.teams[0]).rid;
+}
+function start(sample) {
+  $("app").hidden = false;
+  const last = B.lastWeek;
+  S.week = Math.min(Math.max(1, B.cw), last);
+  $("week").innerHTML = Array.from({ length: last }, (_, i) => i + 1).map((w) =>
+    `<option value="${w}"${w === S.week ? " selected" : ""}>Week ${w}${w === B.cw ? " (now)" : w > B.regEnd ? " (playoffs)" : ""}</option>`).join("");
+  $("form").value = S.form;
+  S.team = myTeam();
+  $("team").innerHTML = B.teams.map((t) => `<option value="${t.rid}"${t.rid === S.team ? " selected" : ""}>${esc(t.name)}</option>`).join("");
+  S.sflex = (B.league.roster_positions || []).some((p) => String(p).toUpperCase() === "SUPER_FLEX");
+  $("sflex").checked = S.sflex;
+  S.picks = []; S.slot = {}; S.q = ""; $("faSearch").value = "";
+  notes = B.notes.filter((n) => !/rest of the season|Projections were missing/i.test(n));
+  if (sample) notes.unshift("Sample data. These are made-up teams and players so you can try it. Enter your league ID and press Load league for your real league.");
+  return compute();
+}
+async function go(sample) {
+  const id = $("leagueId").value.trim();
+  if (!sample && !/^\d{6,}$/.test(id)) { status("error", "Enter your Sleeper league ID (a long number), then press Load league."); return; }
+  if (!sample) store.set("oddsLeague", id);
+  $("run").disabled = $("demo").disabled = true;
+  let steps = 5;
+  try {
+    NET = sample ? SleeperCore.makeSampleNet() : SleeperCore.liveNet;
+    B = await SleeperCore.loadLeague(NET, sample ? "sample" : id, (t, i, n) => { steps = n + 1; SleeperLeagues.progress(t, i, steps); });
+    PROJ = {}; POINTS = {};
+    DONE = Math.min(B.cw - 1, B.lastWeek);
+    SleeperLeagues.progress("Reading every week's player stats…", steps, steps);
+    const weeks = Array.from({ length: Math.min(B.cw, B.lastWeek) }, (_, i) => i + 1);
+    const rows = await Promise.all(weeks.map((w) => SleeperCore.loadWeekRows(NET, B.season, w, "stats")));
+    weeks.forEach((w, i) => { POINTS[w] = SleeperCore.weekPoints(B, rows[i], w); });
+    if (!rows[weeks.length - 1] && B.cw <= B.lastWeek) delete POINTS[B.cw];
+    await start(sample);
+  } catch (e) {
+    const msg = String(e && e.message || e);
+    status("error", /fetch|network|abort/i.test(msg) ? "Could not reach Sleeper. Check the league ID and your connection, then try again." : msg);
+  } finally { $("run").disabled = $("demo").disabled = false; }
+}
+document.addEventListener("click", (e) => {
+  const rm = e.target.closest("[data-rm]"); if (rm) { toggle(rm.dataset.rm); return; }
+  const row = e.target.closest(".prow"); if (row && !row.disabled) toggle(row.dataset.pid);
+});
+// hovering a slice or legend row shows that player's number in the middle
+const setHover = (pid) => { if (hover === pid) return; hover = pid || null; if (R) drawResult(); };
+$("donut").addEventListener("pointerover", (e) => { const c = e.target.closest("circle.seg"); setHover(c && c.dataset.pid); });
+$("donut").addEventListener("pointerleave", () => setHover(null));
+$("legend").addEventListener("pointerover", (e) => { const li = e.target.closest(".li"); setHover(li && li.dataset.pid); });
+$("legend").addEventListener("pointerleave", () => setHover(null));
+$("team").addEventListener("change", () => { S.team = +$("team").value; store.set("wkMine", String(S.team)); S.picks = S.picks.filter((pid) => { const r = byPid()[pid]; return r && !r.ownerRid; }); S.slot = Object.fromEntries(S.picks.map((p) => [p, S.slot[p]])); drawAll(); });
+$("week").addEventListener("change", () => { S.week = +$("week").value; compute(); });
+$("form").addEventListener("change", () => { S.form = $("form").value; store.set("wkForm", S.form); drawWeights(); compute(); });
+$("sflex").addEventListener("change", () => {
+  S.sflex = $("sflex").checked;
+  if (!S.sflex && S.picks.length) {           // keep the first pick's group, drop the rest
+    const P = byPid(), g = group(P[S.picks[0]].pos), before = S.picks.length;
+    S.picks = S.picks.filter((pid) => group(P[pid].pos) === g);
+    for (const pid of Object.keys(S.slot)) if (!S.picks.includes(pid)) delete S.slot[pid];
+    if (S.picks.length < before) status("note", "Superflex is off, so players who can't be compared with your first pick were removed.");
+  }
+  drawAll();
+});
+$("faSearch").addEventListener("input", () => { S.q = $("faSearch").value; drawPickers(); });
+$("wProj").addEventListener("input", () => setWeights(+$("wProj").value));
+$("wAvg").addEventListener("input", () => setWeights(100 - +$("wAvg").value));
+$("resetW").addEventListener("click", () => setWeights(DEF_PROJ));
+drawWeights();
+$("run").addEventListener("click", () => go(false));
+$("demo").addEventListener("click", () => go(true));
+$("leagueId").addEventListener("keydown", (e) => { if (e.key === "Enter") go(false); });
+</script>
+</body>
+</html>
