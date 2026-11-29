@@ -574,7 +574,8 @@
       rows.push({ pid, pos, name: inf.full_name || [inf.first_name, inf.last_name].filter(Boolean).join(" ") || pid, nfl: inf.team || "",
         opp: opp[pid] || "", injury: inf.injury_status || "", proj: p, seasonAvg, recentAvg, form: formAvg, games: games.length, hist: games, score, playing,
         status: playing ? "on" : nfl && teamPlays.size > 20 && !teamPlays.has(nfl) ? "bye" : "out",
-        ownerRid: t ? t.rid : null, ownerName: t ? t.name : "", actual: act ? act.pts : result === "final" ? 0 : null });
+        ownerRid: t ? t.rid : null, ownerName: t ? t.name : "", actual: act ? act.pts : result === "final" ? 0 : null,
+        played: result === "final" || !!(result === "live" && act && act.played) });   // his game this week is over
     }
     rows.sort((a, c) => c.score - a.score || c.proj - a.proj);
     const cnt = {};

@@ -142,7 +142,7 @@ h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-11-29b";
+  var MINE = "2026-11-29c";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -154,7 +154,7 @@ h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-11-29b"></script>
+<script src="leagues.js?v=2026-11-29c"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="defense.html">Defense Streamer</a><a href="power.html">Power Rankings</a><a href="weekly.html">Weekly Rankings</a><a href="startsit.html" aria-current="page">Start or Sit</a><a href="analysis.html">League Analysis</a><a href="trade.html">Trade Calculator</a><a href="odds.html">Playoff Odds</a></div></nav>
@@ -223,10 +223,11 @@ h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
   <section class="panel explain">
     <div><b>Confidence.</b> Each player's score is the same blend as Weekly Rankings: Sleeper's projection for the week and his average (season or last 3 games), mixed by the sliders and scored with your league's settings. The model then plays the week out 20,000 times. Each time, every player scores his blended number plus or minus how much his own scoring has swung this season. Players with only a few games lean on a typical swing for their position. Confidence is the share of those weeks in which he outscores the others you picked. Players on bye or ruled out score 0.</div>
     <div><b>Range</b> is the middle 80% of his simulated weeks: 1 week in 10 he scores below the low end, and 1 in 10 above the high end.</div>
+    <div><b>Who's listed.</b> Only players with a game still to play: anyone projected 0 (bye, out or injured) or whose game this week is already over is left off, and the roster list says how many are hidden. Weeks start at this week, since past games are decided.</div>
     <div><b>Who can be compared.</b> QBs compare with QBs, and RB, WR and TE compare with each other. Turn on Superflex to compare QBs with anyone. It starts on if your league has a superflex spot.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-11-29b"></script>
+<script src="sleeper-core.js?v=2026-11-29c"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -248,6 +249,8 @@ function injBadge(st) {
   return `<span class="inj${q ? " q" : ""}" title="${esc(st)}">${esc(short)}</span>`;
 }
 const f1 = (x) => (x === null || x === undefined ? "--" : x.toFixed(1));
+// only players with a game still to play: projected above 0 and not already played this week
+const usable = (r) => r.playing && !r.played;
 const group = (pos) => (S.sflex ? "ALL" : pos === "QB" ? "QB" : "FLEX");
 // why a player can't be picked right now ("" = he can)
 function blocked(r) {
@@ -269,10 +272,15 @@ function prow(r) {
 }
 function drawPickers() {
   const rows = R.rows;
-  const mine = rows.filter((r) => r.ownerRid === S.team).sort((a, b) => "QBRBWRTE".indexOf(a.pos) - "QBRBWRTE".indexOf(b.pos) || b.score - a.score);
-  $("roster").innerHTML = mine.map(prow).join("") || `<p class="hint" style="padding:10px;margin:0">No QB, RB, WR or TE on this roster.</p>`;
+  const all = rows.filter((r) => r.ownerRid === S.team);
+  const mine = all.filter(usable).sort((a, b) => "QBRBWRTE".indexOf(a.pos) - "QBRBWRTE".indexOf(b.pos) || b.score - a.score);
+  const gone = all.filter((r) => !usable(r));
+  const nBye = gone.filter((r) => !r.played && r.status === "bye").length, nOut = gone.filter((r) => !r.played && r.status !== "bye").length, nDone = gone.filter((r) => r.played).length;
+  const hid = [nDone ? `${nDone} already played` : "", nBye ? `${nBye} on bye` : "", nOut ? `${nOut} projected 0` : ""].filter(Boolean);
+  $("roster").innerHTML = (mine.map(prow).join("") || `<p class="hint" style="padding:10px;margin:0">${all.length ? "Nobody on this roster has a game left to play this week." : "No QB, RB, WR or TE on this roster."}</p>`) +
+    (hid.length ? `<p class="hint" style="padding:8px 10px;margin:0;border-top:1px solid var(--line)">Hidden: ${hid.join(", ")}.</p>` : "");
   const q = S.q.trim().toLowerCase();
-  let fa = rows.filter((r) => !r.ownerRid && r.playing);
+  let fa = rows.filter((r) => !r.ownerRid && usable(r));
   if (q) fa = fa.filter((r) => `${r.name} ${r.nfl} ${r.pos}`.toLowerCase().includes(q));
   fa.sort((a, b) => (blocked(a) ? 1 : 0) - (blocked(b) ? 1 : 0) || b.score - a.score);
   const picked = rows.filter((r) => !r.ownerRid && S.picks.includes(r.pid) && !fa.includes(r));
@@ -354,6 +362,12 @@ async function compute() {
   if (!PROJ[w]) { status("error", `Sleeper projections for week ${w} could not be loaded. Try again or pick another week.`); return; }
   status(notes.length ? (notes[0].startsWith("Sample") ? "sample" : "note") : "", notes.join(" "));
   R = SleeperCore.weeklyRankings(B, { week: w, projRows: PROJ[w], points: POINTS, done: DONE, form: S.form, projWeight: projPct / 100 });
+  const P = byPid(), dropped = S.picks.filter((pid) => !P[pid] || !usable(P[pid]));
+  if (dropped.length) {
+    S.picks = S.picks.filter((pid) => !dropped.includes(pid));
+    for (const pid of dropped) delete S.slot[pid];
+    status("note", `Removed ${dropped.map((pid) => (P[pid] ? P[pid].name : pid)).join(" and ")}: no game left to play in week ${w}.`);
+  }
   drawAll();
 }
 function drawWeights() {
@@ -377,7 +391,8 @@ function start(sample) {
   $("app").hidden = false;
   const last = B.lastWeek;
   S.week = Math.min(Math.max(1, B.cw), last);
-  $("week").innerHTML = Array.from({ length: last }, (_, i) => i + 1).map((w) =>
+  const first = Math.min(S.week, last);
+  $("week").innerHTML = Array.from({ length: last - first + 1 }, (_, i) => first + i).map((w) =>
     `<option value="${w}"${w === S.week ? " selected" : ""}>Week ${w}${w === B.cw ? " (now)" : w > B.regEnd ? " (playoffs)" : ""}</option>`).join("");
   $("form").value = S.form;
   S.team = myTeam();
