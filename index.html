@@ -34,12 +34,12 @@ footer{color:var(--muted);font-size:13px}
 .theme button{min-height:38px;border:0;border-radius:99px;background:transparent;padding:6px 16px;font-weight:600;color:var(--muted)}
 .theme button[aria-checked="true"]{background:var(--accent);color:var(--accent-ink)}
 </style>
-<script src="leagues.js?v=2026-11-28e"></script>
+<script src="leagues.js?v=2026-11-29b"></script>
 <script>
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-11-28e";
+  var MINE = "2026-11-29b";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -67,6 +67,7 @@ footer{color:var(--muted);font-size:13px}
 <a class="card" href="defense.html"><span class="tag">Live</span><h2>Defense Streamer</h2><p>Ranks every defense for the next three weeks using your league's defense scoring.</p></a>
 <a class="card" href="power.html"><span class="tag">Live</span><h2>Power Rankings</h2><p>Ranks League based on Record, Points For, and Roster Strength</p></a>
 <a class="card" href="weekly.html"><span class="tag">New</span><h2>Weekly Rankings</h2><p>QB, RB , WR, TE and Flex rankings based on your league settings and season averages</p></a>
+<a class="card" href="startsit.html"><span class="tag">New</span><h2>Start or Sit</h2><p>Compare up to 3 players from your roster or free agents, with a live confidence pick.</p></a>
 <a class="card" href="analysis.html"><span class="tag">New</span><h2>League Analysis</h2><p>Median Scoring Standings and All Play Standings</p></a>
 <a class="card" href="trade.html"><span class="tag">Live</span><h2>Trade Calculator</h2><p>Pick two teams and build a trade. A live bar shows if it's even, lopsided or a fleecing.</p></a>
 <a class="card" href="odds.html"><span class="tag">Live</span><h2>Playoff Odds</h2><p>Full simulation with lineups, injuries and byes. Enter your league ID and press Run.</p></a>
