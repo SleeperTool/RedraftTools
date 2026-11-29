@@ -92,7 +92,7 @@ th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacit
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-11-29g";
+  var MINE = "2026-11-29h";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -104,7 +104,7 @@ th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacit
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-11-29g"></script>
+<script src="leagues.js?v=2026-11-29h"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="defense.html">Defense Streamer</a><a href="power.html">Power Rankings</a><a href="weekly.html" aria-current="page">Weekly Rankings</a><a href="startsit.html">Start or Sit</a><a href="analysis.html">League Analysis</a><a href="trade.html">Trade Calculator</a><a href="odds.html">Playoff Odds</a></div></nav>
@@ -153,7 +153,7 @@ th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacit
     <div><b>Sorting.</b> Tap any column header to sort by it, and tap again to flip the order. Tap # to go back to the rankings.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-11-29g"></script>
+<script src="sleeper-core.js?v=2026-11-29h"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -320,7 +320,7 @@ $("show").addEventListener("change", () => {
   drawList();
 });
 /* weather: current week only, lowers scores before ranking */
-let SCHED = {}, WXW = {};
+let SCHED = {}, WXW = {}, KICK = {};
 const wxLoading = {};
 S.wx = store.get("ssWeather") !== "0";
 function scoreAdj(r) {
@@ -336,6 +336,7 @@ function rank() {
 async function ensureWeather(w) {
   if (w !== B.cw || WXW[w] || wxLoading[w] || !SCHED[w]) return;
   wxLoading[w] = true;
+  KICK[w] = await SleeperCore.addKickoffs(NET, SCHED, B.season, w).catch(() => 0);    // real kickoff times from ESPN
   WXW[w] = await SleeperCore.weekWeather(NET, SCHED[w]); wxLoading[w] = false;
   if (S.week === w && PROJ[w]) { rank(); drawList(); drawWxNote(); }
 }
@@ -346,7 +347,7 @@ function drawWxNote() {
   else if (S.week !== B.cw) t = `Weather only counts for the current week (week ${B.cw}): forecasts don't reach further ahead`;
   else if (!games) t = "Sleeper's NFL schedule couldn't be loaded, so no weather this week";
   else if (!info) t = "Getting the National Weather Service forecast…";
-  else { const fc = Object.values(info).filter((x) => x.kind === "forecast").length; t = fc ? `National Weather Service forecast for ${fc} outdoor game${fc === 1 ? "" : "s"} · domes never count` : "No outdoor forecasts for this week"; }
+  else { const fc = Object.values(info).filter((x) => x.kind === "forecast").length; t = fc ? `National Weather Service forecast for ${fc} outdoor game${fc === 1 ? "" : "s"} at ${KICK[S.week] ? "ESPN kickoff times" : "the worst 4 hours of game day (kickoff times unavailable)"} · domes never count` : "No outdoor forecasts for this week"; }
   $("wxNote").textContent = t;
 }
 $("wxOn").addEventListener("change", () => { S.wx = $("wxOn").checked; store.set("ssWeather", S.wx ? "1" : "0"); if (S.wx && B) ensureWeather(S.week); drawWxNote(); if (R) { rank(); drawList(); } });

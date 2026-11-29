@@ -731,6 +731,36 @@
     }
     return out;
   }
+  /* Kickoff times, venues and indoor / neutral-site flags from ESPN's public scoreboard (free, no key, works
+     from the browser). Sleeper's schedule only has dates. Adds { kickoff, espn } to the week's games in `sched`
+     (and adds games Sleeper's schedule is missing). Returns how many games got a kickoff time. */
+  const ESPN_ABBR = { WSH: "WAS", JAC: "JAX", LA: "LAR", OAK: "LV", SD: "LAC" };
+  async function addKickoffs(net, sched, season, week) {
+    let d;
+    try { d = await net.fetchJson(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=${season}&seasontype=2&week=${week}`); }
+    catch (e) { return 0; }
+    sched[week] = sched[week] || {};
+    let n = 0;
+    for (const e of (d && d.events) || []) {
+      const c = (e.competitions || [])[0];
+      if (!c) continue;
+      const side = {};
+      for (const x of c.competitors || []) { const a = String((x.team && x.team.abbreviation) || "").toUpperCase(); side[x.homeAway] = ESPN_ABBR[a] || a; }
+      if (!side.home || !side.away) continue;
+      const t = Date.parse(e.date || c.date || "");
+      const v = c.venue || {}, addr = v.address || {};
+      const espn = { venue: v.fullName || "", city: addr.city || "", country: addr.country || "", indoor: v.indoor === true, neutral: !!c.neutralSite };
+      let g = sched[week][side.home];
+      if (!g || g.away !== side.away) {                 // missing from Sleeper's schedule (or listed differently)
+        g = { home: side.home, away: side.away, date: Number.isFinite(t) ? new Date(t).toISOString().slice(0, 10) : null, kickoff: null, week, season: String(season), venue: "", neutral: false };
+        sched[week][side.home] = g; sched[week][side.away] = g;
+      }
+      if (Number.isFinite(t)) { g.kickoff = t; n++; }
+      g.espn = espn;
+    }
+    return n;
+  }
+
   /* Games not at the home team's stadium. The NWS only covers the US, and the schedule lists a "home" team
      even abroad, so these get no weather. Update each spring when the NFL announces the season's
      international games: [week, team, team, venue]. */
@@ -749,6 +779,9 @@
   };
   // -> venue text if this game is abroad or at a neutral site, else ""
   function awayFromHome(game) {
+    const x = game.espn;
+    if (x && x.country && !/^(usa|united states)$/i.test(x.country)) return [x.venue, x.city].filter(Boolean).join(", ") || x.country;
+    if (x && x.neutral) return x.venue || "a neutral site";
     const list = INTERNATIONAL[game.season] || [];
     const hit = list.find(([w, a, b]) => w === game.week && [a, b].includes(game.home) && [a, b].includes(game.away));
     if (hit) return hit[3];
@@ -796,6 +829,7 @@
     if (!st) return { kind: "none", note: "Stadium unknown" };
     const [name, lat, lon, roof] = st;
     if (roof !== "open") return { kind: "indoor", note: roof === "dome" ? "Dome" : "Retractable roof", stadium: name };
+    if (game.espn && game.espn.indoor) return { kind: "indoor", note: "Indoors", stadium: name };   // trust ESPN only when it says indoor
     const hours = gameHours(game);
     if (!hours.length) return { kind: "none", note: "Game date unknown", stadium: name };
     if (hours[0] > now + 7 * 864e5) return { kind: "none", note: "Forecast not out yet", stadium: name };
@@ -1156,6 +1190,15 @@
         if ((m = /api\.weather\.gov\/points\/([-\d.]+),([-\d.]+)/.exec(url))) return { properties: { forecastGridData: `https://api.weather.gov/gridpoints/SAMPLE/${m[1]},${m[2]}` } };
         if ((m = /api\.weather\.gov\/gridpoints\/SAMPLE\/([-\d.]+),([-\d.]+)/.exec(url))) return sampleGrid(+m[1], +m[2]);
         if (/\/schedule\/nfl\/regular\/2026/.test(url)) return nflSchedule;
+        if ((m = /site\.api\.espn\.com\/.*[?&]week=(\d+)/.exec(url))) {
+          const w = +m[1], slots = ["18:00", "18:00", "18:00", "18:00", "18:00", "18:00", "21:05", "21:25", "21:25", "21:25"];
+          return { events: nflSchedule.filter((g) => g.week === w).map((g, i) => {
+            const day = new Date(g.date + "T00:00:00Z"), late = i >= slots.length;
+            const iso = late ? new Date(day.getTime() + 864e5).toISOString().slice(0, 10) + "T01:20Z" : `${g.date}T${slots[i]}Z`;
+            return { date: iso, competitions: [{ neutralSite: false, venue: { fullName: (STADIUMS[g.home] || [""])[0], address: { country: "USA" }, indoor: (STADIUMS[g.home] || [])[3] === "dome" },
+              competitors: [{ homeAway: "home", team: { abbreviation: g.home === "WAS" ? "WSH" : g.home } }, { homeAway: "away", team: { abbreviation: g.away === "WAS" ? "WSH" : g.away } }] }] };
+          }) };
+        }
         if ((m = /\/league\/(sample20\d\d)(\/.*)?$/.exec(url))) {
           const P = past[m[1]], rest = m[2] || "";
           if (!P) return null;
@@ -1184,7 +1227,7 @@
   }
 
   const api = { API, POSITIONS, SLOT_ACCEPTS, TIERS, liveNet, makeSampleNet, loadLeague, computeValues, bestLineup,
-    lineupStrength, rosterValue, powerRankings, loadWeekRows, weekPoints, weeklyRankings, loadLeagueHistory, analyzeSeasons, startSitOdds, STADIUMS, WX, INTERNATIONAL, weatherPenalty, loadSchedule, gameWeather, gameHours, awayFromHome, weekWeather, teamWeather, computeDynasty, ageFactor, powerHistory, powerScores, standingsThrough, evaluateTrade, projPoints, tierFor, zscores,
+    lineupStrength, rosterValue, powerRankings, loadWeekRows, weekPoints, weeklyRankings, loadLeagueHistory, analyzeSeasons, startSitOdds, STADIUMS, WX, INTERNATIONAL, weatherPenalty, loadSchedule, gameWeather, gameHours, awayFromHome, weekWeather, teamWeather, addKickoffs, computeDynasty, ageFactor, powerHistory, powerScores, standingsThrough, evaluateTrade, projPoints, tierFor, zscores,
     settings: { BENCH_CREDIT, BENCH_COUNT, DONE_WEIGHT, FULL_GAMES, BYE_CREDIT, WAIVER_RANK, STAR_POWER, STREAM_DISCOUNT, ROSTER_WEEKS, QUESTIONABLE, DOUBTFUL, WEEKLY_PROJ, RECENT_GAMES } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SleeperCore = api;
