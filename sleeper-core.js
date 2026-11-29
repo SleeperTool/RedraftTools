@@ -821,7 +821,13 @@
   }
   const kmh = (layer, x) => (layer && /km_h/.test(layer.uom || "") ? x * 0.621371 : layer && /m_s/.test(layer.uom || "") ? x * 2.23694 : x);
   /* One game's weather. -> { kind: "indoor"|"forecast"|"none", note, stadium, sum } */
-  const pointCache = {};
+  // stadium -> forecast-grid lookups, cached per data source (the sample's fake weather service must never
+  // leak into a real league's lookups), failures not cached; one retry, since the weather service hiccups
+  const pointCaches = new WeakMap();
+  async function nwsJson(net, url) {
+    try { return await net.fetchJson(url); }
+    catch (e) { await new Promise((r) => setTimeout(r, 600)); return net.fetchJson(url); }
+  }
   async function gameWeather(net, game, now = Date.now()) {
     const abroad = awayFromHome(game);
     if (abroad) return { kind: "none", note: `Played at ${abroad}: no forecast`, international: true };
@@ -836,11 +842,13 @@
     if (hours[hours.length - 1] < now - 3 * 3600e3) return { kind: "none", note: "Game played", stadium: name };
     try {
       const key = `${lat},${lon}`;
-      if (!pointCache[key]) pointCache[key] = net.fetchJson(`https://api.weather.gov/points/${lat.toFixed(4)},${lon.toFixed(4)}`);
-      const pt = await pointCache[key];
+      if (!pointCaches.has(net)) pointCaches.set(net, {});
+      const cache = pointCaches.get(net);
+      if (!cache[key]) cache[key] = nwsJson(net, `https://api.weather.gov/points/${lat.toFixed(4)},${lon.toFixed(4)}`).catch((e) => { delete cache[key]; throw e; });
+      const pt = await cache[key];
       const url = pt && pt.properties && pt.properties.forecastGridData;
       if (!url) throw new Error("no grid");
-      const g = (await net.fetchJson(url)).properties || {};
+      const g = (await nwsJson(net, url)).properties || {};
       // weather over one 4-hour game window
       const summarize = (block) => {
         const wind = [], gust = [], temp = [];
