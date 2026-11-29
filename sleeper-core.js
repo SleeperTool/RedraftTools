@@ -577,6 +577,11 @@
         ownerRid: t ? t.rid : null, ownerName: t ? t.name : "", actual: act ? act.pts : result === "final" ? 0 : null,
         played: result === "final" || !!(result === "live" && act && act.played) });   // his game this week is over
     }
+    // optional per-player multiplier (weather): keeps the raw score and re-ranks on the adjusted one
+    if (typeof o.scoreAdj === "function") for (const r of rows) {
+      const m = r.playing ? o.scoreAdj(r) : null;
+      if (m && m.factor !== 1) { r.rawScore = r.score; r.score *= m.factor; r.adj = m; }
+    }
     rows.sort((a, c) => c.score - a.score || c.proj - a.proj);
     const cnt = {};
     let flex = 0;
@@ -672,18 +677,20 @@
     TEN: ["Nissan Stadium", 36.1665, -86.7713, "open", "America/Chicago"],
     WAS: ["Northwest Stadium", 38.9077, -76.8645, "open", "America/New_York"],
   };
-  // Penalty per factor as [QB, WR/TE, RB] fractions; factors add up to the cap.
+  // Effect per factor as [QB, WR/TE, RB, DEF] fractions; factors add up to the cap.
+  // QB / WR / TE / RB are penalties (scores go down); DEF is a bonus (bad weather helps defenses).
   const WX = {
-    wind: [[28, [0.22, 0.19, 0.03]], [23, [0.15, 0.13, 0.02]], [18, [0.09, 0.08, 0.01]], [12, [0.04, 0.03, 0]]],   // mph, worst first
-    lightRain: [0.02, 0.02, 0.01], heavyRain: [0.06, 0.06, 0.03],
-    lightSnow: [0.03, 0.03, 0.01], heavySnow: [0.08, 0.07, 0.04],
-    cold: [0.02, 0.02, 0],
-    cap: [0.25, 0.22, 0.05],
+    wind: [[28, [0.22, 0.19, 0.03, 0.16]], [23, [0.15, 0.13, 0.02, 0.12]], [18, [0.09, 0.08, 0.01, 0.07]], [12, [0.04, 0.03, 0, 0.03]]],   // mph, worst first
+    lightRain: [0.02, 0.02, 0.01, 0.02], heavyRain: [0.06, 0.06, 0.03, 0.05],
+    lightSnow: [0.03, 0.03, 0.01, 0.03], heavySnow: [0.08, 0.07, 0.04, 0.07],
+    cold: [0.02, 0.02, 0, 0.02],
+    cap: [0.25, 0.22, 0.05, 0.20],
     // thresholds over a ~4-hour game: inches of rain / snow, °F
     rainLight: 0.05, rainHeavy: 0.30, snowLight: 0.2, snowHeavy: 1.5, coldF: 20, gustOver: 10,
   };
-  const wxCol = (pos) => (pos === "QB" ? 0 : pos === "RB" ? 2 : 1);
+  const wxCol = (pos) => (pos === "QB" ? 0 : pos === "RB" ? 2 : pos === "DEF" ? 3 : 1);
   // summary: { wind, gust, rainIn, snowIn, tempF } -> { pct (0-1), parts: [label...] } for one position
+  // (a penalty for QB/RB/WR/TE, a bonus for DEF: the caller decides the sign)
   function weatherPenalty(sum, pos) {
     if (!sum) return { pct: 0, parts: [] };
     const c = wxCol(pos), parts = [];
@@ -717,11 +724,44 @@
         if (Number.isFinite(t)) { kickoff = t; break; }
       }
       const date = g.date ? String(g.date).slice(0, 10) : kickoff ? new Date(kickoff).toISOString().slice(0, 10) : null;
-      const game = { home, away, date, kickoff };
+      const venue = g.venue || g.location || g.stadium || g.site || "";
+      const game = { home, away, date, kickoff, week, season: String(season), venue: typeof venue === "string" ? venue : "", neutral: !!(g.neutral || g.neutral_site || g.is_neutral) };
       out[week] = out[week] || {};
       out[week][home] = game; out[week][away] = game;
     }
     return out;
+  }
+  /* Games not at the home team's stadium. The NWS only covers the US, and the schedule lists a "home" team
+     even abroad, so these get no weather. Update each spring when the NFL announces the season's
+     international games: [week, team, team, venue]. */
+  const INTERNATIONAL = {
+    2026: [
+      [1, "SF", "LAR", "Melbourne Cricket Ground, Melbourne"],
+      [3, "BAL", "DAL", "Maracanã, Rio de Janeiro"],
+      [4, "IND", "WAS", "Tottenham Hotspur Stadium, London"],
+      [5, "PHI", "JAX", "Tottenham Hotspur Stadium, London"],
+      [6, "JAX", "HOU", "Wembley Stadium, London"],
+      [7, "PIT", "NO", "Stade de France, Paris"],
+      [9, "CIN", "ATL", "Santiago Bernabéu, Madrid"],
+      [11, "MIN", "SF", "Estadio Banorte, Mexico City"],
+      // Munich (week 10) is left out: sources disagreed on the teams and date
+    ],
+  };
+  // -> venue text if this game is abroad or at a neutral site, else ""
+  function awayFromHome(game) {
+    const list = INTERNATIONAL[game.season] || [];
+    const hit = list.find(([w, a, b]) => w === game.week && [a, b].includes(game.home) && [a, b].includes(game.away));
+    if (hit) return hit[3];
+    if (game.neutral) return game.venue || "a neutral site";
+    if (game.venue && STADIUMS[game.home] && !game.venue.toLowerCase().includes(STADIUMS[game.home][0].toLowerCase().split(" ")[0])) {
+      if (/london|wembley|tottenham|munich|frankfurt|berlin|madrid|paris|mexico|s[ãa]o paulo|rio|melbourne|dublin/i.test(game.venue)) return game.venue;
+    }
+    if (game.kickoff) {                         // a Sunday kickoff before 11 AM Eastern only happens overseas
+      const et = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", hourCycle: "h23" }).formatToParts(new Date(game.kickoff));
+      const wd = (et.find((x) => x.type === "weekday") || {}).value, hr = +((et.find((x) => x.type === "hour") || {}).value);
+      if (wd === "Sun" && hr < 11) return "an international game (early kickoff)";
+    }
+    return "";
   }
   // hours (UTC ms) in the game window: 4 hours from kickoff, or 1–11 PM Eastern on game day when the time is unknown
   function gameHours(game) {
@@ -750,6 +790,8 @@
   /* One game's weather. -> { kind: "indoor"|"forecast"|"none", note, stadium, sum } */
   const pointCache = {};
   async function gameWeather(net, game, now = Date.now()) {
+    const abroad = awayFromHome(game);
+    if (abroad) return { kind: "none", note: `Played at ${abroad}: no forecast`, international: true };
     const st = STADIUMS[game.home];
     if (!st) return { kind: "none", note: "Stadium unknown" };
     const [name, lat, lon, roof] = st;
@@ -783,6 +825,18 @@
     } catch (e) {
       return { kind: "none", note: "Forecast unavailable", stadium: name };
     }
+  }
+
+  // every game of one week -> { HOME_TEAM: weather info }
+  async function weekWeather(net, schedWeek) {
+    const games = [...new Set(Object.values(schedWeek || {}))], out = {};
+    await Promise.all(games.map(async (g) => { out[g.home] = await gameWeather(net, g); }));
+    return out;
+  }
+  // a team's game and its weather from weekWeather() -> { game, info }
+  function teamWeather(schedWeek, wxWeek, team) {
+    const game = schedWeek && schedWeek[String(team || "").toUpperCase()];
+    return { game, info: game && wxWeek ? wxWeek[game.home] : null };
   }
 
   /* ---------------- league analysis: median and all-play standings, every season ----------------
@@ -1071,6 +1125,7 @@
     const PROFILES = [[38, 55, 0.2, 9, -6], [36, 48, 0, 0, 2], [20, 28, 0, 3, -11], [14, 22, 3.5, 0, 9], [30, 40, 1.2, 0, 4]];
     const WX_SAMPLE = {};
     nflSchedule.filter((g) => g.week === cw && STADIUMS[g.home] && STADIUMS[g.home][3] === "open").slice(0, PROFILES.length).forEach((g, i) => { WX_SAMPLE[g.home] = PROFILES[i]; });
+    ["BUF", "CHI", "GB", "CLE", "PIT", "KC", "NE", "DEN"].forEach((t, i) => { if (!WX_SAMPLE[t]) WX_SAMPLE[t] = PROFILES[i % PROFILES.length]; });
     const sampleGrid = (lat, lon) => {
       const here = Object.keys(STADIUMS).filter((t) => Math.abs(STADIUMS[t][1] - lat) < 1e-3 && Math.abs(STADIUMS[t][2] - lon) < 1e-3);
       const team = here.find((t) => WX_SAMPLE[t]) || here[0];                  // shared stadiums (MetLife, SoFi)
@@ -1113,7 +1168,7 @@
   }
 
   const api = { API, POSITIONS, SLOT_ACCEPTS, TIERS, liveNet, makeSampleNet, loadLeague, computeValues, bestLineup,
-    lineupStrength, rosterValue, powerRankings, loadWeekRows, weekPoints, weeklyRankings, loadLeagueHistory, analyzeSeasons, startSitOdds, STADIUMS, WX, weatherPenalty, loadSchedule, gameWeather, gameHours, computeDynasty, ageFactor, powerHistory, powerScores, standingsThrough, evaluateTrade, projPoints, tierFor, zscores,
+    lineupStrength, rosterValue, powerRankings, loadWeekRows, weekPoints, weeklyRankings, loadLeagueHistory, analyzeSeasons, startSitOdds, STADIUMS, WX, INTERNATIONAL, weatherPenalty, loadSchedule, gameWeather, gameHours, awayFromHome, weekWeather, teamWeather, computeDynasty, ageFactor, powerHistory, powerScores, standingsThrough, evaluateTrade, projPoints, tierFor, zscores,
     settings: { BENCH_CREDIT, BENCH_COUNT, DONE_WEIGHT, FULL_GAMES, BYE_CREDIT, WAIVER_RANK, STAR_POWER, STREAM_DISCOUNT, ROSTER_WEEKS, QUESTIONABLE, DOUBTFUL, WEEKLY_PROJ, RECENT_GAMES } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SleeperCore = api;
