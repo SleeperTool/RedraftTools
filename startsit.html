@@ -135,14 +135,18 @@ h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
 .cmp td.pn small{display:block;font-weight:500;color:var(--muted);font-size:12px}
 .cmp td.sc{font-family:var(--display);font-size:20px;font-weight:700;color:var(--accent)}
 .cmp .sw{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:6px}
-@media(max-width:700px){.cmp .hide-sm{display:none}.cmp td,.cmp th{padding:8px 5px}}
+@media(max-width:700px){.cmp td.sc s{display:none}.cmp .hide-sm{display:none}.cmp td,.cmp th{padding:8px 5px}}
+.wxb{display:inline-block;font-size:11px;font-weight:700;border-radius:4px;padding:1px 6px;margin-left:4px;background:var(--warn-bg);color:var(--warn-ink);vertical-align:1px}
+.wxb.calm{background:var(--surface-2);color:var(--muted);border:1px solid var(--line);font-weight:600}
+.cmp td.wx{text-align:left;white-space:normal;font-size:13px;min-width:110px}
+.cmp td.sc s{color:var(--muted);font-family:var(--body);font-size:12px;font-weight:500;margin-right:4px}
 .search{margin-top:6px;width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--surface-2);color:var(--ink);font:inherit}
 </style>
 <script>
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-11-29c";
+  var MINE = "2026-11-29d";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -154,7 +158,7 @@ h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-11-29c"></script>
+<script src="leagues.js?v=2026-11-29d"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="defense.html">Defense Streamer</a><a href="power.html">Power Rankings</a><a href="weekly.html">Weekly Rankings</a><a href="startsit.html" aria-current="page">Start or Sit</a><a href="analysis.html">League Analysis</a><a href="trade.html">Trade Calculator</a><a href="odds.html">Playoff Odds</a></div></nav>
@@ -187,6 +191,7 @@ h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
       </div>
       <p class="hint">The two sliders always add up to 100%, and they're shared with Weekly Rankings.</p>
       <label class="switch"><input id="sflex" type="checkbox" role="switch"> Superflex <small id="sflexNote">QBs can be compared with RB, WR and TE</small></label>
+      <label class="switch" style="margin-top:4px"><input id="wxOn" type="checkbox" role="switch"> Weather <small id="wxNote">Wind, rain, snow and cold lower QB, WR and TE scores, and RBs a little</small></label>
     </section>
     <div class="two-col">
       <section class="panel" aria-labelledby="pickH">
@@ -223,11 +228,12 @@ h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
   <section class="panel explain">
     <div><b>Confidence.</b> Each player's score is the same blend as Weekly Rankings: Sleeper's projection for the week and his average (season or last 3 games), mixed by the sliders and scored with your league's settings. The model then plays the week out 20,000 times. Each time, every player scores his blended number plus or minus how much his own scoring has swung this season. Players with only a few games lean on a typical swing for their position. Confidence is the share of those weeks in which he outscores the others you picked. Players on bye or ruled out score 0.</div>
     <div><b>Range</b> is the middle 80% of his simulated weeks: 1 week in 10 he scores below the low end, and 1 in 10 above the high end.</div>
+    <div><b>Weather.</b> For games outdoors, the National Weather Service forecast for the stadium around kickoff lowers scores. If Sleeper doesn't give a kickoff time, it uses 1–11 PM Eastern on game day. Wind matters most: 12–17 mph costs a QB 4%, 18–22 mph 9%, 23–27 mph 15% and 28+ mph 22% (WR/TE slightly less, RBs 0–3%). Strong gusts count when they're 10+ mph above the steady wind. Rain costs 2% (heavy rain 6%), snow 3% (heavy snow 8%) and below 20°F 2%, with RBs losing 1–4% to rain and snow. Penalties add up to at most 25% for QBs, 22% for WR/TE and 5% for RBs. Domes and retractable roofs never count. Forecasts only reach about 7 days ahead and cover US stadiums only. Sleeper's projections may already include some weather, so you can turn this off to compare.</div>
     <div><b>Who's listed.</b> Only players with a game still to play: anyone projected 0 (bye, out or injured) or whose game this week is already over is left off, and the roster list says how many are hidden. Weeks start at this week, since past games are decided.</div>
     <div><b>Who can be compared.</b> QBs compare with QBs, and RB, WR and TE compare with each other. Turn on Superflex to compare QBs with anyone. It starts on if your league has a superflex spot.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-11-29c"></script>
+<script src="sleeper-core.js?v=2026-11-29d"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -240,6 +246,57 @@ let projPct = parseInt(store.get("wkProjW"), 10);
 if (!(projPct >= 0 && projPct <= 100)) projPct = DEF_PROJ;
 let B = null, NET = null, POINTS = {}, DONE = 0, PROJ = {}, R = null, notes = [];
 const S = { form: store.get("wkForm") === "recent" ? "recent" : "season", week: 1, team: null, sflex: false, picks: [], slot: {}, q: "" };
+let SCHED = {}, WXW = {};                     // NFL schedule; weather per week per home team
+S.wx = store.get("ssWeather") !== "0";       // weather on unless turned off
+// a player's game and its weather this week -> { game, info, pen: {pct, parts} }
+function wxFor(r) {
+  const game = SCHED[S.week] && SCHED[S.week][String(r.nfl || "").toUpperCase()];
+  const info = game && WXW[S.week] && WXW[S.week][game.home];
+  const pen = S.wx && info && info.kind === "forecast" ? SleeperCore.weatherPenalty(info.sum, r.pos) : { pct: 0, parts: [] };
+  return { game, info, pen };
+}
+// the row the model uses: score lowered by the weather penalty
+function adj(r) { const p = wxFor(r).pen.pct; return p > 0 && r.playing ? { ...r, score: r.score * (1 - p), rawScore: r.score, wxPct: p } : r; }
+function wxBadge(r) {
+  if (!S.wx || !r.playing) return "";
+  const { info, pen } = wxFor(r);
+  if (pen.pct > 0) return `<span class="wxb" title="${esc(pen.parts.join(", "))}">−${Math.round(pen.pct * 100)}%</span>`;
+  return "";
+}
+function wxText(r) {
+  if (!r.playing) return "--";
+  const { game, info, pen } = wxFor(r);
+  if (!S.wx) return "Off";
+  if (!game) return "No game found";
+  if (!info) return "Loading…";
+  if (info.kind !== "forecast") return info.note;
+  if (pen.pct > 0) return `${pen.parts.map((x) => x[0].toUpperCase() + x.slice(1)).join(", ")} · −${Math.round(pen.pct * 100)}%`;
+  return `No impact (${Math.round(info.sum.wind)} mph${info.sum.tempF !== null ? `, ${Math.round(info.sum.tempF)}°F` : ""})`;
+}
+// fetch the forecast for every game this week (domes skip the network), then redraw
+const wxLoading = {};
+async function ensureWeather(w) {
+  if (WXW[w] || wxLoading[w] || !SCHED[w]) return;
+  wxLoading[w] = true;
+  const games = [...new Set(Object.values(SCHED[w]))];
+  const out = {};
+  await Promise.all(games.map(async (g) => { out[g.home] = await SleeperCore.gameWeather(NET, g); }));
+  WXW[w] = out; wxLoading[w] = false;
+  if (S.week === w && R) { drawAll(); drawWxNote(); }
+}
+function drawWxNote() {
+  const games = SCHED[S.week] ? [...new Set(Object.values(SCHED[S.week]))] : [];
+  const info = WXW[S.week];
+  let t;
+  if (!S.wx) t = "Off: scores ignore the weather";
+  else if (!games.length) t = "Sleeper's NFL schedule couldn't be loaded, so no weather this week";
+  else if (!info) t = "Getting the National Weather Service forecast…";
+  else {
+    const vals = Object.values(info), fc = vals.filter((x) => x.kind === "forecast").length, early = vals.some((x) => x.note === "Forecast not out yet");
+    t = fc ? `National Weather Service forecast for ${fc} outdoor game${fc === 1 ? "" : "s"} · domes never count` : early ? `Forecasts only reach about 7 days ahead, so week ${S.week} has no weather yet` : "No outdoor forecasts for this week";
+  }
+  $("wxNote").textContent = t;
+}
 const byPid = () => Object.fromEntries((R ? R.rows : []).map((r) => [r.pid, r]));
 
 function injBadge(st) {
@@ -268,12 +325,12 @@ function prow(r) {
   const why = blocked(r), on = S.picks.includes(r.pid);
   return `<button type="button" class="prow" data-pid="${esc(r.pid)}" aria-pressed="${on}"${why ? ` disabled title="${esc(why)}"` : ""}>
     <span class="ck" aria-hidden="true">${on ? "✓" : ""}</span><span class="pos ${r.pos}">${r.pos}</span>
-    <span class="nm">${esc(r.name)}${injBadge(r.injury)}<small>${esc(tags(r))}</small></span><span class="val" title="Score">${r.playing ? f1(r.score) : "0.0"}</span></button>`;
+    <span class="nm">${esc(r.name)}${injBadge(r.injury)}${wxBadge(r)}<small>${esc(tags(r))}</small></span><span class="val" title="Score${adj(r).wxPct ? " after weather" : ""}">${r.playing ? f1(adj(r).score) : "0.0"}</span></button>`;
 }
 function drawPickers() {
   const rows = R.rows;
   const all = rows.filter((r) => r.ownerRid === S.team);
-  const mine = all.filter(usable).sort((a, b) => "QBRBWRTE".indexOf(a.pos) - "QBRBWRTE".indexOf(b.pos) || b.score - a.score);
+  const mine = all.filter(usable).sort((a, b) => "QBRBWRTE".indexOf(a.pos) - "QBRBWRTE".indexOf(b.pos) || adj(b).score - adj(a).score);
   const gone = all.filter((r) => !usable(r));
   const nBye = gone.filter((r) => !r.played && r.status === "bye").length, nOut = gone.filter((r) => !r.played && r.status !== "bye").length, nDone = gone.filter((r) => r.played).length;
   const hid = [nDone ? `${nDone} already played` : "", nBye ? `${nBye} on bye` : "", nOut ? `${nOut} projected 0` : ""].filter(Boolean);
@@ -282,7 +339,7 @@ function drawPickers() {
   const q = S.q.trim().toLowerCase();
   let fa = rows.filter((r) => !r.ownerRid && usable(r));
   if (q) fa = fa.filter((r) => `${r.name} ${r.nfl} ${r.pos}`.toLowerCase().includes(q));
-  fa.sort((a, b) => (blocked(a) ? 1 : 0) - (blocked(b) ? 1 : 0) || b.score - a.score);
+  fa.sort((a, b) => (blocked(a) ? 1 : 0) - (blocked(b) ? 1 : 0) || adj(b).score - adj(a).score);
   const picked = rows.filter((r) => !r.ownerRid && S.picks.includes(r.pid) && !fa.includes(r));
   fa = picked.concat(fa).slice(0, q ? 25 : 10);
   $("fa").innerHTML = fa.map(prow).join("") || `<p class="hint" style="padding:10px;margin:0">No free agents match "${esc(S.q)}".</p>`;
@@ -299,7 +356,7 @@ const CIRC = 2 * Math.PI * 80, GAP = 3;
 let hover = null;
 function drawResult() {
   const P = byPid();
-  const picks = S.picks.map((pid) => P[pid]).filter(Boolean);
+  const picks = S.picks.map((pid) => P[pid]).filter(Boolean).map(adj);
   const odds = SleeperCore.startSitOdds(picks);
   const segs = document.querySelectorAll("#donut circle.seg");
   // slices in pick order, each in its player's own color
@@ -336,10 +393,10 @@ function drawResult() {
   $("legend").innerHTML = live ? order.map(({ r, o }, k) => `<div class="li${hover === r.pid ? " hot" : ""}" data-pid="${esc(r.pid)}" style="--c:${SLOT_C[S.slot[r.pid]]}"><span class="sw"></span><span class="nm">${esc(r.name)}</span>` +
     `<span class="tag${k === 0 && o.chance > 0 ? " start" : ""}">${k === 0 && o.chance > 0 ? "START" : "SIT"}</span><span class="pc">${Math.round(o.chance * 100)}%</span></div>`).join("") : "";
   const formHead = S.form === "recent" ? "Last 3" : "Avg";
-  $("cmpHead").innerHTML = picks.length ? `<tr><th>Player</th><th title="Sleeper projection for the week">Proj</th><th class="hide-sm">${formHead}</th><th title="${projPct}% projection + ${100 - projPct}% ${formHead.toLowerCase()}">Score</th><th title="Middle 80% of simulated weeks">Range</th><th>Win %</th></tr>` : "";
-  $("cmpBody").innerHTML = picks.map((r, i) => `<tr><td class="pn"><span class="sw" style="--c:${SLOT_C[S.slot[r.pid]]}"></span>${esc(r.name)}${injBadge(r.injury)}<small>${esc([r.pos, tags(r), r.ownerName || "Free agent"].filter(Boolean).join(" · "))}</small></td>` +
-    `<td>${r.playing ? f1(r.proj) : "0.0"}</td><td class="hide-sm">${f1(r.form)}</td><td class="sc">${r.playing ? f1(r.score) : "0.0"}</td>` +
-    `<td>${r.playing ? `${odds[i].low.toFixed(0)}–${odds[i].high.toFixed(0)}` : "--"}</td><td>${live ? Math.round(odds[i].chance * 100) + "%" : "--"}</td></tr>`).join("");
+  $("cmpHead").innerHTML = picks.length ? `<tr><th>Player</th><th title="Sleeper projection for the week">Proj</th><th class="hide-sm">${formHead}</th><th title="${projPct}% projection + ${100 - projPct}% ${formHead.toLowerCase()}">Score</th><th title="Middle 80% of simulated weeks">Range</th><th class="hide-sm" style="text-align:left">Weather</th><th>Win %</th></tr>` : "";
+  $("cmpBody").innerHTML = picks.map((r, i) => `<tr><td class="pn"><span class="sw" style="--c:${SLOT_C[S.slot[r.pid]]}"></span>${esc(r.name)}${injBadge(r.injury)}<small>${esc([r.pos, tags(r), r.ownerName || "Free agent"].filter(Boolean).join(" · "))}<span class="own-sm"><br>${esc(wxText(r))}</span></small></td>` +
+    `<td>${r.playing ? f1(r.proj) : "0.0"}</td><td class="hide-sm">${f1(r.form)}</td><td class="sc"${r.wxPct ? ` title="${f1(r.rawScore)} before weather"` : ""}>${r.wxPct ? `<s>${f1(r.rawScore)}</s>` : ""}${r.playing ? f1(r.score) : "0.0"}</td>` +
+    `<td>${r.playing ? `${odds[i].low.toFixed(0)}–${odds[i].high.toFixed(0)}` : "--"}</td><td class="wx hide-sm">${esc(wxText(r))}</td><td>${live ? Math.round(odds[i].chance * 100) + "%" : "--"}</td></tr>`).join("");
 }
 function drawAll() { drawPickers(); drawResult(); }
 function toggle(pid) {
@@ -362,6 +419,8 @@ async function compute() {
   if (!PROJ[w]) { status("error", `Sleeper projections for week ${w} could not be loaded. Try again or pick another week.`); return; }
   status(notes.length ? (notes[0].startsWith("Sample") ? "sample" : "note") : "", notes.join(" "));
   R = SleeperCore.weeklyRankings(B, { week: w, projRows: PROJ[w], points: POINTS, done: DONE, form: S.form, projWeight: projPct / 100 });
+  if (S.wx) ensureWeather(w);
+  drawWxNote();
   const P = byPid(), dropped = S.picks.filter((pid) => !P[pid] || !usable(P[pid]));
   if (dropped.length) {
     S.picks = S.picks.filter((pid) => !dropped.includes(pid));
@@ -399,6 +458,7 @@ function start(sample) {
   $("team").innerHTML = B.teams.map((t) => `<option value="${t.rid}"${t.rid === S.team ? " selected" : ""}>${esc(t.name)}</option>`).join("");
   S.sflex = (B.league.roster_positions || []).some((p) => String(p).toUpperCase() === "SUPER_FLEX");
   $("sflex").checked = S.sflex;
+  $("wxOn").checked = S.wx;
   S.picks = []; S.slot = {}; S.q = ""; $("faSearch").value = "";
   notes = B.notes.filter((n) => !/rest of the season|Projections were missing/i.test(n));
   if (sample) notes.unshift("Sample data. These are made-up teams and players so you can try it. Enter your league ID and press Load league for your real league.");
@@ -417,7 +477,9 @@ async function go(sample) {
     DONE = Math.min(B.cw - 1, B.lastWeek);
     SleeperLeagues.progress("Reading every week's player stats…", steps, steps);
     const weeks = Array.from({ length: Math.min(B.cw, B.lastWeek) }, (_, i) => i + 1);
-    const rows = await Promise.all(weeks.map((w) => SleeperCore.loadWeekRows(NET, B.season, w, "stats")));
+    const [rows, sched] = await Promise.all([Promise.all(weeks.map((w) => SleeperCore.loadWeekRows(NET, B.season, w, "stats"))),
+      SleeperCore.loadSchedule(NET, B.season).catch(() => ({}))]);
+    SCHED = sched || {}; WXW = {};
     weeks.forEach((w, i) => { POINTS[w] = SleeperCore.weekPoints(B, rows[i], w); });
     if (!rows[weeks.length - 1] && B.cw <= B.lastWeek) delete POINTS[B.cw];
     await start(sample);
@@ -439,6 +501,7 @@ $("legend").addEventListener("pointerleave", () => setHover(null));
 $("team").addEventListener("change", () => { S.team = +$("team").value; store.set("wkMine", String(S.team)); S.picks = S.picks.filter((pid) => { const r = byPid()[pid]; return r && !r.ownerRid; }); S.slot = Object.fromEntries(S.picks.map((p) => [p, S.slot[p]])); drawAll(); });
 $("week").addEventListener("change", () => { S.week = +$("week").value; compute(); });
 $("form").addEventListener("change", () => { S.form = $("form").value; store.set("wkForm", S.form); drawWeights(); compute(); });
+$("wxOn").addEventListener("change", () => { S.wx = $("wxOn").checked; store.set("ssWeather", S.wx ? "1" : "0"); if (S.wx) ensureWeather(S.week); drawWxNote(); if (R) drawAll(); });
 $("sflex").addEventListener("change", () => {
   S.sflex = $("sflex").checked;
   if (!S.sflex && S.picks.length) {           // keep the first pick's group, drop the rest
