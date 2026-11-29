@@ -99,6 +99,7 @@ td.score { font-family: var(--display); font-size: 22px; font-weight: 700; text-
 .wxb { display: inline-block; font-family: var(--body); font-size: 11px; font-weight: 700; border-radius: 4px; padding: 1px 5px; margin-right: 6px; vertical-align: 3px; background: var(--accent-soft); color: var(--accent); }
 .pill { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); color: var(--muted); max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 .pill.free { background: var(--accent-soft); color: var(--accent); border-color: transparent; font-weight: 600; }
+.pill.gone { font-style: italic; }
 tr.top td { background: color-mix(in srgb, var(--accent-soft) 55%, transparent); }
 .explain { font-size: 14px; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
 .explain b { color: var(--ink); }
@@ -119,7 +120,7 @@ tr.top td { background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-11-29j";
+  var MINE = "2026-11-29k";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -131,7 +132,7 @@ tr.top td { background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-11-29j"></script>
+<script src="leagues.js?v=2026-11-29k"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="defense.html" aria-current="page">Defense Streamer</a><a href="weekly.html">Weekly Rankings</a><a href="startsit.html">Start or Sit</a><a href="trade.html">Trade Calculator</a><a href="odds.html">Playoff Odds</a><a href="power.html">Power Rankings</a><a href="analysis.html">League Analysis</a></div></nav>
@@ -190,11 +191,12 @@ tr.top td { background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
     <div><b>How the score works.</b> Each defense's score is the points we expect it to score in your league that week. It mixes the three weights above: how generous the opponent's offense has been, how good the defense itself is, and Sleeper's projection.</div>
     <div>The first two come from every completed game this season, scored with your league's own defense settings. The model estimates defense quality and offense generosity together, so a defense is not credited for facing weak offenses. Early in the season the estimates are pulled toward average.</div>
     <div><b>Weather boost</b> (current week only, on the first board). For outdoor games, the National Weather Service forecast around kickoff raises defense scores, since bad weather means fewer points and more mistakes. Wind 12–17 mph adds 3%, 18–22 mph 7%, 23–27 mph 12% and 28+ mph 16%. Rain adds 2% (heavy rain 5%), snow 3% (heavy snow 7%) and below 20°F 2%, up to +20% in all. Both defenses in a game get the same boost. Domes, retractable roofs and international games never count. A green badge shows each boost. Forecasts don't reach further ahead, so later weeks are unchanged.</div>
+    <div><b>Free or Unavailable.</b> On this week's board, an unowned defense shows <b>Unavailable</b> once its game has kicked off (ESPN kickoff times, checked every minute), since Sleeper locks it until next week.</div>
     <div>It does not see Vegas lines or the opponent's quarterback news. Use it to build a shortlist, then check those for your top picks.</div>
   </section>
 </div>
 
-<script src="sleeper-core.js?v=2026-11-29j"></script>
+<script src="sleeper-core.js?v=2026-11-29k"></script>
 <script>
 /* ====================== CORE START (no DOM in here) ====================== */
 const ALIAS = { JAC: "JAX", WSH: "WAS", LA: "LAR", OAK: "LV", SD: "LAC", STL: "LAR" };
@@ -542,14 +544,16 @@ if (typeof document !== "undefined") {
     $("boards").innerHTML = order.map(({ wi }) => res.boards[wi]).map((bd, k) => {
       const wi = order[k].wi;
       const body = bd.slice(0, n).map((it, i) => `<tr class="${i < 3 ? "top" : ""}"><td class="team"><span class="rk">${i + 1}.</span><span class="tm">${esc(it.row.team)}</span><span class="vs">v ${esc(it.cell.opp)}</span></td>` +
-        `<td class="score"${it.cell.wx ? ` title="${it.cell.base.toFixed(1)} before weather: ${esc(it.cell.wx.parts.join(", "))}"` : ""}>${it.cell.wx ? `<span class="wxb">+${Math.round(it.cell.wx.pct * 100)}%</span>` : ""}${it.cell.val.toFixed(1)}</td><td><span class="pill ${it.row.owner ? "" : "free"}" title="${esc(it.row.owner || "Free")}">${esc(it.row.owner || "Free")}</span></td></tr>`).join("");
+        `<td class="score"${it.cell.wx ? ` title="${it.cell.base.toFixed(1)} before weather: ${esc(it.cell.wx.parts.join(", "))}"` : ""}>${it.cell.wx ? `<span class="wxb">+${Math.round(it.cell.wx.pct * 100)}%</span>` : ""}${it.cell.val.toFixed(1)}</td><td>${it.row.owner ? `<span class="pill" title="${esc(it.row.owner)}">${esc(it.row.owner)}</span>` : wi === 0 && lockedDef(it.row.team) ? `<span class="pill gone" title="Game has kicked off: can't be picked up this week">Unavailable</span>` : `<span class="pill free" title="Free">Free</span>`}</td></tr>`).join("");
       const np = res.noProj && res.noProj.includes(res.weeksAhead[wi]) ? `<small class="np" title="Sleeper has no projections for this week yet, so it uses the history model only">history model only</small>` : "";
       return `<div class="panel board"><h3>Week ${res.weeksAhead[wi]}${wi === 0 ? "<small>this week</small>" : ""}${np}</h3><div style="overflow-x:auto"><table><thead><tr><th>Rank</th><th class="num">Score</th><th>Avail</th></tr></thead><tbody>${body || '<tr><td colspan="3" class="tiny">No defenses to show.</td></tr>'}</tbody></table></div></div>`;
     }).join("");
   }
 
   /* weather: a bonus for defenses, current week only (the first board) */
-  let wxOn = store.get("ssWeather") !== "0", WXD = null, wxGames = 0, kickKnown = false;
+  let wxOn = store.get("ssWeather") !== "0", WXD = null, wxGames = 0, kickKnown = false, GAMED = {};
+  // this week's game for a team has kicked off: an unowned defense can't be picked up any more
+  const lockedDef = (team) => SleeperCore.gameLocked(GAMED[team]);
   $("wxOn").checked = wxOn;
   function applyWeather(res) {
     const board = res.boards[0];
@@ -573,12 +577,13 @@ if (typeof document !== "undefined") {
   }
   // forecast for every game this week -> { TEAM: info } (both teams of a game share it)
   async function loadWeather(net, res) {
-    WXD = null; wxGames = 0; drawWxNote();
+    WXD = null; wxGames = 0; GAMED = {}; drawWxNote();
     try {
       const sched = await SleeperCore.loadSchedule(net, res.season);
       const kicks = lastSample ? 0 : await SleeperCore.addKickoffs(net, sched, res.season, res.weeksAhead[0]).catch(() => 0);   // ESPN kickoff times (the sample uses made-up teams)
       kickKnown = kicks > 0;
       const wk = sched[res.weeksAhead[0]] || {};
+      GAMED = wk;
       const byHome = await SleeperCore.weekWeather(lastSample ? SleeperCore.makeSampleNet() : net, wk);
       const out = {};
       for (const [team, g] of Object.entries(wk)) out[team] = byHome[g.home];
@@ -590,6 +595,7 @@ if (typeof document !== "undefined") {
   $("wxOn").addEventListener("change", () => { wxOn = $("wxOn").checked; store.set("ssWeather", wxOn ? "1" : "0"); if (last) { applyWeather(last); render(last, lastSample); } drawWxNote(); });
 
   let last = null, lastSample = true, shown = [];
+  setInterval(() => { if (last) render(last, lastSample); }, 60000);      // flip Free -> Unavailable as games kick off
   // tap a week to show or hide it; a 4th week replaces the earliest one picked
   $("weekpick").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-w]"); if (!b || !last) return;

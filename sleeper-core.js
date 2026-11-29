@@ -725,7 +725,7 @@
       }
       const date = g.date ? String(g.date).slice(0, 10) : kickoff ? new Date(kickoff).toISOString().slice(0, 10) : null;
       const venue = g.venue || g.location || g.stadium || g.site || "";
-      const game = { home, away, date, kickoff, week, season: String(season), venue: typeof venue === "string" ? venue : "", neutral: !!(g.neutral || g.neutral_site || g.is_neutral) };
+      const game = { home, away, date, kickoff, week, season: String(season), venue: typeof venue === "string" ? venue : "", neutral: !!(g.neutral || g.neutral_site || g.is_neutral), status: String(g.status || "") };
       out[week] = out[week] || {};
       out[week][home] = game; out[week][away] = game;
     }
@@ -757,8 +757,17 @@
       }
       if (Number.isFinite(t)) { g.kickoff = t; n++; }
       g.espn = espn;
+      const state = c.status && c.status.type && c.status.type.state;      // "pre" | "in" | "post"
+      if (state === "in") g.status = "in_game"; else if (state === "post") g.status = "complete";
     }
     return n;
+  }
+
+  // has this game kicked off? (players in it can't be picked up or moved in Sleeper any more)
+  function gameLocked(game, now = Date.now()) {
+    if (!game) return false;
+    if (game.kickoff && now >= game.kickoff) return true;
+    return /in_game|in_progress|live|complete|final|closed/i.test(game.status || "");
   }
 
   /* Games not at the home team's stadium. The NWS only covers the US, and the schedule lists a "home" team
@@ -1235,7 +1244,7 @@
   }
 
   const api = { API, POSITIONS, SLOT_ACCEPTS, TIERS, liveNet, makeSampleNet, loadLeague, computeValues, bestLineup,
-    lineupStrength, rosterValue, powerRankings, loadWeekRows, weekPoints, weeklyRankings, loadLeagueHistory, analyzeSeasons, startSitOdds, STADIUMS, WX, INTERNATIONAL, weatherPenalty, loadSchedule, gameWeather, gameHours, awayFromHome, weekWeather, teamWeather, addKickoffs, computeDynasty, ageFactor, powerHistory, powerScores, standingsThrough, evaluateTrade, projPoints, tierFor, zscores,
+    lineupStrength, rosterValue, powerRankings, loadWeekRows, weekPoints, weeklyRankings, loadLeagueHistory, analyzeSeasons, startSitOdds, STADIUMS, WX, INTERNATIONAL, weatherPenalty, loadSchedule, gameWeather, gameHours, awayFromHome, weekWeather, teamWeather, addKickoffs, gameLocked, computeDynasty, ageFactor, powerHistory, powerScores, standingsThrough, evaluateTrade, projPoints, tierFor, zscores,
     settings: { BENCH_CREDIT, BENCH_COUNT, DONE_WEIGHT, FULL_GAMES, BYE_CREDIT, WAIVER_RANK, STAR_POWER, STREAM_DISCOUNT, ROSTER_WEEKS, QUESTIONABLE, DOUBTFUL, WEEKLY_PROJ, RECENT_GAMES } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SleeperCore = api;
