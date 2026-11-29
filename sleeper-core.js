@@ -763,7 +763,7 @@
     }
     return "";
   }
-  // hours (UTC ms) in the game window: 4 hours from kickoff, or 1–11 PM Eastern on game day when the time is unknown
+  // hours (UTC ms) to look at: 4 hours from kickoff, or 1 PM to midnight Eastern on game day when the time is unknown
   function gameHours(game) {
     if (game.kickoff) return Array.from({ length: 4 }, (_, i) => game.kickoff + i * 3600e3);
     if (!game.date) return [];
@@ -807,20 +807,36 @@
       const url = pt && pt.properties && pt.properties.forecastGridData;
       if (!url) throw new Error("no grid");
       const g = (await net.fetchJson(url)).properties || {};
-      const wind = [], gust = [], temp = [];
-      let rain = 0, snow = 0, seen = 0;
-      for (const t of hours) {
-        const w = layerAt(g.windSpeed, t), gu = layerAt(g.windGust, t), tc = layerAt(g.temperature, t);
-        const q = layerAt(g.quantitativePrecipitation, t, true), sn = layerAt(g.snowfallAmount, t, true);
-        if (w !== null) { wind.push(kmh(g.windSpeed, w)); seen++; }
-        if (gu !== null) gust.push(kmh(g.windGust, gu));
-        if (tc !== null) temp.push(/degF/.test(g.temperature.uom || "") ? tc : tc * 9 / 5 + 32);
-        if (q !== null) rain += q / 25.4;          // mm -> inches
-        if (sn !== null) snow += sn / 25.4;
+      // weather over one 4-hour game window
+      const summarize = (block) => {
+        const wind = [], gust = [], temp = [];
+        let rain = 0, snow = 0, seen = 0;
+        for (const t of block) {
+          const w = layerAt(g.windSpeed, t), gu = layerAt(g.windGust, t), tc = layerAt(g.temperature, t);
+          const q = layerAt(g.quantitativePrecipitation, t, true), sn = layerAt(g.snowfallAmount, t, true);
+          if (w !== null) { wind.push(kmh(g.windSpeed, w)); seen++; }
+          if (gu !== null) gust.push(kmh(g.windGust, gu));
+          if (tc !== null) temp.push(/degF/.test(g.temperature.uom || "") ? tc : tc * 9 / 5 + 32);
+          if (q !== null) rain += q / 25.4;          // mm -> inches
+          if (sn !== null) snow += sn / 25.4;
+        }
+        return seen ? { wind: mean(wind), gust: gust.length ? Math.max(...gust) : 0, rainIn: rain, snowIn: snow, tempF: temp.length ? Math.min(...temp) : null, start: block[0] } : null;
+      };
+      // kickoff known: that window. Unknown: every 4-hour window from 1 PM to midnight Eastern that hasn't
+      // started yet, and the worst one counts (night games used to get their rain spread over the whole day)
+      let blocks = [];
+      if (game.kickoff) blocks = [hours];
+      else for (let i = 0; i + 4 <= hours.length; i++) blocks.push(hours.slice(i, i + 4));
+      const ahead = blocks.filter((b) => b[0] >= now - 1800e3);
+      if (ahead.length) blocks = ahead;
+      let sum = null, worst = -1;
+      for (const b of blocks) {
+        const x = summarize(b);
+        if (!x) continue;
+        const score = weatherPenalty(x, "QB").pct + 1e-3 * (x.rainIn + x.snowIn + x.wind / 100);
+        if (score > worst) { worst = score; sum = x; }
       }
-      if (!seen) return { kind: "none", note: "No forecast for game time", stadium: name };
-      const scale = 4 / hours.length;              // amounts over a ~4-hour game
-      const sum = { wind: mean(wind), gust: gust.length ? Math.max(...gust) : 0, rainIn: rain * scale, snowIn: snow * scale, tempF: temp.length ? Math.min(...temp) : null };
+      if (!sum) return { kind: "none", note: "No forecast for game time", stadium: name };
       return { kind: "forecast", stadium: name, sum, timeKnown: !!game.kickoff };
     } catch (e) {
       return { kind: "none", note: "Forecast unavailable", stadium: name };
