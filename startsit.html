@@ -146,7 +146,7 @@ h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-11-29d";
+  var MINE = "2026-11-29e";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -158,7 +158,7 @@ h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-11-29d"></script>
+<script src="leagues.js?v=2026-11-29e"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="defense.html">Defense Streamer</a><a href="power.html">Power Rankings</a><a href="weekly.html">Weekly Rankings</a><a href="startsit.html" aria-current="page">Start or Sit</a><a href="analysis.html">League Analysis</a><a href="trade.html">Trade Calculator</a><a href="odds.html">Playoff Odds</a></div></nav>
@@ -191,7 +191,7 @@ h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
       </div>
       <p class="hint">The two sliders always add up to 100%, and they're shared with Weekly Rankings.</p>
       <label class="switch"><input id="sflex" type="checkbox" role="switch"> Superflex <small id="sflexNote">QBs can be compared with RB, WR and TE</small></label>
-      <label class="switch" style="margin-top:4px"><input id="wxOn" type="checkbox" role="switch"> Weather <small id="wxNote">Wind, rain, snow and cold lower QB, WR and TE scores, and RBs a little</small></label>
+      <label class="switch" style="margin-top:4px"><input id="wxOn" type="checkbox" role="switch"> Weather <small id="wxNote">Current week only: wind, rain, snow and cold lower QB, WR and TE scores, and RBs a little</small></label>
     </section>
     <div class="two-col">
       <section class="panel" aria-labelledby="pickH">
@@ -228,12 +228,12 @@ h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
   <section class="panel explain">
     <div><b>Confidence.</b> Each player's score is the same blend as Weekly Rankings: Sleeper's projection for the week and his average (season or last 3 games), mixed by the sliders and scored with your league's settings. The model then plays the week out 20,000 times. Each time, every player scores his blended number plus or minus how much his own scoring has swung this season. Players with only a few games lean on a typical swing for their position. Confidence is the share of those weeks in which he outscores the others you picked. Players on bye or ruled out score 0.</div>
     <div><b>Range</b> is the middle 80% of his simulated weeks: 1 week in 10 he scores below the low end, and 1 in 10 above the high end.</div>
-    <div><b>Weather.</b> For games outdoors, the National Weather Service forecast for the stadium around kickoff lowers scores. If Sleeper doesn't give a kickoff time, it uses 1–11 PM Eastern on game day. Wind matters most: 12–17 mph costs a QB 4%, 18–22 mph 9%, 23–27 mph 15% and 28+ mph 22% (WR/TE slightly less, RBs 0–3%). Strong gusts count when they're 10+ mph above the steady wind. Rain costs 2% (heavy rain 6%), snow 3% (heavy snow 8%) and below 20°F 2%, with RBs losing 1–4% to rain and snow. Penalties add up to at most 25% for QBs, 22% for WR/TE and 5% for RBs. Domes and retractable roofs never count. Forecasts only reach about 7 days ahead and cover US stadiums only. Sleeper's projections may already include some weather, so you can turn this off to compare.</div>
+    <div><b>Weather.</b> For games outdoors, the National Weather Service forecast for the stadium around kickoff lowers scores. If Sleeper doesn't give a kickoff time, it uses 1–11 PM Eastern on game day. Wind matters most: 12–17 mph costs a QB 4%, 18–22 mph 9%, 23–27 mph 15% and 28+ mph 22% (WR/TE slightly less, RBs 0–3%). Strong gusts count when they're 10+ mph above the steady wind. Rain costs 2% (heavy rain 6%), snow 3% (heavy snow 8%) and below 20°F 2%, with RBs losing 1–4% to rain and snow. Penalties add up to at most 25% for QBs, 22% for WR/TE and 5% for RBs. Domes and retractable roofs never count. Weather only counts for the current week, since forecasts don't reach further ahead, and only for US stadiums: international games (from the season's announced list, a neutral-site flag in Sleeper's schedule, or a Sunday kickoff before 11 AM Eastern) get no weather. Sleeper's projections may already include some weather, so you can turn this off to compare.</div>
     <div><b>Who's listed.</b> Only players with a game still to play: anyone projected 0 (bye, out or injured) or whose game this week is already over is left off, and the roster list says how many are hidden. Weeks start at this week, since past games are decided.</div>
     <div><b>Who can be compared.</b> QBs compare with QBs, and RB, WR and TE compare with each other. Turn on Superflex to compare QBs with anyone. It starts on if your league has a superflex spot.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-11-29d"></script>
+<script src="sleeper-core.js?v=2026-11-29e"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -251,7 +251,7 @@ S.wx = store.get("ssWeather") !== "0";       // weather on unless turned off
 // a player's game and its weather this week -> { game, info, pen: {pct, parts} }
 function wxFor(r) {
   const game = SCHED[S.week] && SCHED[S.week][String(r.nfl || "").toUpperCase()];
-  const info = game && WXW[S.week] && WXW[S.week][game.home];
+  const info = game && S.week === B.cw && WXW[S.week] && WXW[S.week][game.home];   // current week only
   const pen = S.wx && info && info.kind === "forecast" ? SleeperCore.weatherPenalty(info.sum, r.pos) : { pct: 0, parts: [] };
   return { game, info, pen };
 }
@@ -268,6 +268,7 @@ function wxText(r) {
   const { game, info, pen } = wxFor(r);
   if (!S.wx) return "Off";
   if (!game) return "No game found";
+  if (S.week !== B.cw) return "Current week only";
   if (!info) return "Loading…";
   if (info.kind !== "forecast") return info.note;
   if (pen.pct > 0) return `${pen.parts.map((x) => x[0].toUpperCase() + x.slice(1)).join(", ")} · −${Math.round(pen.pct * 100)}%`;
@@ -276,12 +277,9 @@ function wxText(r) {
 // fetch the forecast for every game this week (domes skip the network), then redraw
 const wxLoading = {};
 async function ensureWeather(w) {
-  if (WXW[w] || wxLoading[w] || !SCHED[w]) return;
+  if (w !== B.cw || WXW[w] || wxLoading[w] || !SCHED[w]) return;     // forecasts only matter for the current week
   wxLoading[w] = true;
-  const games = [...new Set(Object.values(SCHED[w]))];
-  const out = {};
-  await Promise.all(games.map(async (g) => { out[g.home] = await SleeperCore.gameWeather(NET, g); }));
-  WXW[w] = out; wxLoading[w] = false;
+  WXW[w] = await SleeperCore.weekWeather(NET, SCHED[w]); wxLoading[w] = false;
   if (S.week === w && R) { drawAll(); drawWxNote(); }
 }
 function drawWxNote() {
@@ -289,6 +287,7 @@ function drawWxNote() {
   const info = WXW[S.week];
   let t;
   if (!S.wx) t = "Off: scores ignore the weather";
+  else if (S.week !== B.cw) t = `Weather only counts for the current week (week ${B.cw}): forecasts don't reach further ahead`;
   else if (!games.length) t = "Sleeper's NFL schedule couldn't be loaded, so no weather this week";
   else if (!info) t = "Getting the National Weather Service forecast…";
   else {
