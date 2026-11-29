@@ -13,7 +13,9 @@ p.lede{color:var(--muted);font-size:18px;max-width:60ch;margin:8px 0 0}
 .cards{display:grid;gap:14px;grid-template-columns:1fr}@media(min-width:760px){.cards{grid-template-columns:repeat(2,1fr)}}
 .card{display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;color:inherit;text-decoration:none}
 a.card:hover{border-color:var(--accent)}a.card:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.card h2{font-family:var(--display);font-size:30px;margin:0}.card p{margin:0;color:var(--muted);font-size:15px}
+.group{display:flex;flex-direction:column;gap:12px}
+.ghead{font-family:var(--display);font-size:22px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.card h3{font-family:var(--display);font-size:30px;margin:0}.card p{margin:0;color:var(--muted);font-size:15px}
 .tag{align-self:flex-start;font-size:12px;font-weight:600;padding:2px 10px;border-radius:99px;background:var(--accent);color:var(--accent-ink)}
 .tag.soon{background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
 .card.off{opacity:.75}
@@ -34,12 +36,12 @@ footer{color:var(--muted);font-size:13px}
 .theme button{min-height:38px;border:0;border-radius:99px;background:transparent;padding:6px 16px;font-weight:600;color:var(--muted)}
 .theme button[aria-checked="true"]{background:var(--accent);color:var(--accent-ink)}
 </style>
-<script src="leagues.js?v=2026-11-29e"></script>
+<script src="leagues.js?v=2026-11-29f"></script>
 <script>
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-11-29e";
+  var MINE = "2026-11-29f";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -63,15 +65,19 @@ footer{color:var(--muted);font-size:13px}
 <div id="defBox" hidden><label class="f" for="defLeague">Default league for every page</label><select id="defLeague"></select>
 <div class="row" style="margin-top:10px"><button id="forget" type="button">Forget my leagues</button></div></div>
 </section>
-<section class="cards" aria-label="Tools">
-<a class="card" href="defense.html"><span class="tag">Live</span><h2>Defense Streamer</h2><p>Ranks every defense for the next three weeks using your league's defense scoring.</p></a>
-<a class="card" href="power.html"><span class="tag">Live</span><h2>Power Rankings</h2><p>Ranks League based on Record, Points For, and Roster Strength</p></a>
-<a class="card" href="weekly.html"><span class="tag">New</span><h2>Weekly Rankings</h2><p>QB, RB , WR, TE and Flex rankings based on your league settings and season averages</p></a>
-<a class="card" href="startsit.html"><span class="tag">New</span><h2>Start or Sit</h2><p>Compare up to 3 players from your roster or free agents, with a live confidence pick.</p></a>
-<a class="card" href="analysis.html"><span class="tag">New</span><h2>League Analysis</h2><p>Median Scoring Standings and All Play Standings</p></a>
-<a class="card" href="trade.html"><span class="tag">Live</span><h2>Trade Calculator</h2><p>Pick two teams and build a trade. A live bar shows if it's even, lopsided or a fleecing.</p></a>
-<a class="card" href="odds.html"><span class="tag">Live</span><h2>Playoff Odds</h2><p>Full simulation with lineups, injuries and byes. Enter your league ID and press Run.</p></a>
-</section>
+<section class="group" aria-labelledby="toolsH"><h2 class="ghead" id="toolsH">Tools</h2>
+<div class="cards">
+<a class="card" href="defense.html"><span class="tag">Live</span><h3>Defense Streamer</h3><p>Ranks every defense for the next three weeks using your league's defense scoring.</p></a>
+<a class="card" href="weekly.html"><span class="tag">New</span><h3>Weekly Rankings</h3><p>QB, RB , WR, TE and Flex rankings based on your league settings and season averages</p></a>
+<a class="card" href="startsit.html"><span class="tag">New</span><h3>Start or Sit</h3><p>Compare up to 3 players from your roster or free agents, with a live confidence pick.</p></a>
+<a class="card" href="trade.html"><span class="tag">Live</span><h3>Trade Calculator</h3><p>Pick two teams and build a trade. A live bar shows if it's even, lopsided or a fleecing.</p></a>
+<a class="card" href="odds.html"><span class="tag">Live</span><h3>Playoff Odds</h3><p>Full simulation with lineups, injuries and byes. Enter your league ID and press Run.</p></a>
+</div></section>
+<section class="group" aria-labelledby="analysisH"><h2 class="ghead" id="analysisH">Analysis</h2>
+<div class="cards">
+<a class="card" href="power.html"><span class="tag">Live</span><h3>Power Rankings</h3><p>Ranks League based on Record, Points For, and Roster Strength</p></a>
+<a class="card" href="analysis.html"><span class="tag">New</span><h3>League Analysis</h3><p>Median Scoring Standings and All Play Standings</p></a>
+</div></section>
 <footer>Not affiliated with Sleeper or the NFL. Data comes from Sleeper's public feeds.</footer>
 </div>
 <script>
