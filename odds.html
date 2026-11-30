@@ -131,7 +131,7 @@ td.out{white-space:normal;min-width:220px}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-11-29k";
+  var MINE = "2026-11-30a";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -143,7 +143,7 @@ td.out{white-space:normal;min-width:220px}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-11-29k"></script>
+<script src="leagues.js?v=2026-11-30a"></script>
 </head>
 <body data-autoload="off">
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="defense.html">Defense Streamer</a><a href="weekly.html">Weekly Rankings</a><a href="startsit.html">Start or Sit</a><a href="trade.html">Trade Calculator</a><a href="odds.html" aria-current="page">Playoff Odds</a><a href="power.html">Power Rankings</a><a href="analysis.html">League Analysis</a></div></nav>
@@ -192,7 +192,8 @@ td.out{white-space:normal;min-width:220px}
         <li><b>New injuries</b> can happen to anyone as the season plays out, a little more often for running backs.</li>
       </ul>
       Each week the best legal lineup is rebuilt from whoever is available, and empty spots are filled with the best free agent in your league. The Key injuries panel lists injured players who would start, and Lineup hit is how many points that team's best lineup loses in a week he sits.</div>
-    <div>Results are estimates. Injury statuses come from Sleeper's player list when you run, and Sleeper only updates records on Tuesday morning.</div>
+    <div><b>The week in progress.</b> Points already scored are locked in. ESPN's live game status tells it which NFL games are over, so a starter who scored 0 in a finished game counts as 0, and only starters still to play get a projection. Once every game of the week is final, that week's results are counted as final right away, before Sleeper updates its standings (usually Tuesday morning).</div>
+    <div>Results are estimates. Injury statuses come from Sleeper's player list when you run.</div>
   </section>
 </div>
 <script>
@@ -247,8 +248,8 @@ self.onmessage = async (e) => {
     }
     self.postMessage({ type: "progress", text: m.demo ? "Running the sample league…" : "Reading your league and running the simulation…" });
     py.globals.set("league_id", m.leagueId); py.globals.set("sims", m.sims);
-    py.globals.set("rule", m.rule); py.globals.set("byes", m.byes); py.globals.set("demo", m.demo);
-    const out = py.runPython("odds_engine.run_web(league_id, sims, 0.78, demo=demo, seed_rule_str=rule, byes=byes)");
+    py.globals.set("rule", m.rule); py.globals.set("byes", m.byes); py.globals.set("demo", m.demo); py.globals.set("game_states", m.gameStates || "");
+    const out = py.runPython("odds_engine.run_web(league_id, sims, 0.78, demo=demo, seed_rule_str=rule, byes=byes, game_states=game_states)");
     self.postMessage({ type: "done", json: out });
   } catch (err) { self.postMessage({ type: "error", text: String(err && err.message || err) }); }
 };`;
@@ -265,6 +266,28 @@ function getWorker() {
     worker.onerror = (e) => fail("The Python engine could not start: " + (e.message || "unknown error"));
   }
   return worker;
+}
+/* NFL game status for this week and last ({"12": {"KC": "post", ...}}) from ESPN's scoreboard, so the engine
+   knows which games are over: a starter on 0 whose game is final scores 0, and once every game of the week is
+   final the week counts as finished before Sleeper updates its standings. "" if it can't be read. */
+async function nflGameStates() {
+  try {
+    const st = await (await fetch("https://api.sleeper.app/v1/state/nfl")).json();
+    const wk = Math.trunc(+st.week) || 0, season = st.season;
+    if (!wk || !season) return "";
+    const out = {}, alias = { WSH: "WAS", JAC: "JAX", LA: "LAR" };
+    await Promise.all([wk - 1, wk].filter((w) => w >= 1).map(async (w) => {
+      const d = await (await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=${season}&seasontype=2&week=${w}`)).json();
+      const m = {};
+      for (const e of d.events || []) {
+        const c = (e.competitions || [])[0], state = c && c.status && c.status.type && c.status.type.state;
+        if (!state) continue;
+        for (const x of c.competitors || []) { const a = String((x.team && x.team.abbreviation) || "").toUpperCase(); if (a) m[alias[a] || a] = state; }
+      }
+      if (Object.keys(m).length) out[w] = m;
+    }));
+    return Object.keys(out).length ? JSON.stringify(out) : "";
+  } catch (e) { return ""; }
 }
 let wasDemo = false;
 function status(kind, text) { $("status").innerHTML = text ? `<div class="banner ${kind}">${esc(text)}</div>` : ""; }
@@ -283,7 +306,8 @@ function finish(r) {
   drawResults();
   drawInjuries(r);
   buildPdf(r);
-  status(wasDemo ? "sample" : "", wasDemo ? "Sample data. These are made-up teams so you can see the layout. Enter your league ID and press Run for your real odds." : "");
+  status(wasDemo ? "sample" : r.week_final_early ? "note" : "", wasDemo ? "Sample data. These are made-up teams so you can see the layout. Enter your league ID and press Run for your real odds."
+    : r.week_final_early ? `Every game of week ${r.week} is final, so its results are counted now, before Sleeper updates its standings.` : "");
 }
 let pdfTitle = "Playoff Odds";
 function drawResults() {
@@ -352,7 +376,8 @@ function drawInjuries(r) {
   if (!r.injuries_modelled) { $("injLede").textContent = "Injuries weren't modelled on this run because Sleeper's projections couldn't be loaded, so the odds use scoring history only."; return; }
   if (!list.length) { $("injLede").textContent = "No injured starters right now. Everyone who matters is listed as healthy."; return; }
   $("injLede").textContent = `${list.length} injured player${list.length === 1 ? "" : "s"} who would start, biggest lineup hit first. ` + (r.live
-    ? `Week ${r.week} is in progress: points already scored are locked in, and anyone whose game is over is judged on the week after.`
+    ? (r.week_final_early ? `Week ${r.week} is over: every game is final and its results are locked in, so injuries count from the week after.`
+      : `Week ${r.week} is in progress: points already scored are locked in, players whose game is over keep what they scored (even 0), and anyone whose game is over is judged on the week after.`)
     : `Week ${r.week} is the next game simulated.`);
   const cls = (s) => /quest/i.test(s) ? "q" : /out|doubt|ir|pup|sus|injured/i.test(s) ? "o" : "";
   $("injBody").innerHTML = list.map((x) => `<tr>
@@ -362,13 +387,14 @@ function drawInjuries(r) {
     <td class="out">${esc(x.note)}</td>
     <td>${x.pts.toFixed(1)}</td><td>${x.hit > 0 ? "−" + x.hit.toFixed(1) : "0.0"}</td></tr>`).join("");
 }
-function go(demo) {
+async function go(demo) {
   const id = $("leagueId").value.trim();
   if (!demo && !/^\d{6,}$/.test(id)) { status("error", "Enter your Sleeper league ID (a long number), then press Run."); return; }
   if (!demo) store.set("oddsLeague", id);
   wasDemo = demo; setBusy(true); SleeperLeagues.progress("Starting…");
+  const gameStates = demo ? "" : await nflGameStates();
   getWorker().postMessage({ pyodide: PYODIDE, engine: ENGINE_URL, leagueId: demo ? "demo" : id, sims: parseInt($("sims").value, 10),
-    rule: seedCfg.map((x) => x.m).join(""), byes: seedCfg.map((x, i) => x.bye ? i + 1 : 0).filter(Boolean).join(","), demo });
+    rule: seedCfg.map((x) => x.m).join(""), byes: seedCfg.map((x, i) => x.bye ? i + 1 : 0).filter(Boolean).join(","), demo, gameStates });
 }
 $("run").addEventListener("click", () => go(false));
 $("demo").addEventListener("click", () => go(true));

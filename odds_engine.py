@@ -886,12 +886,20 @@ def ruled_out(info):
     return inj in OUT_STATUSES or "injured reserve" in status or "suspend" in status
 
 
-def build_live(rows, teams, feed, level_mean, lineups, final=False, players_db=None):
+def build_live(rows, teams, feed, level_mean, lineups, final=False, players_db=None, team_state=None):
     """Mid-week scoring. Starters who already scored count as played (their points are
     locked in). Starters still at zero are assumed unplayed and contribute their projection,
-    unless Sleeper lists them as Out/IR/suspended (ruled out before or during the game).
-    Returns {roster_id: (points_so_far, projected_remaining, fraction_of_week_remaining)}."""
+    unless Sleeper lists them as Out/IR/suspended (ruled out before or during the game), or
+    their NFL game is already over (team_state: {"KC": "post", ...} from the web page), in
+    which case a zero is final. Returns {roster_id: (points_so_far, projected_remaining,
+    fraction_of_week_remaining)}."""
     db = players_db or {}
+    team_state = team_state or {}
+
+    def game_over(pid):
+        info = db.get(pid) or {}
+        team = str(info.get("team") or (pid if pid.isalpha() else "")).upper()   # defenses use the team code
+        return team_state.get(team) == "post"
     raw = {}
     for row in rows:
         rid = int(row.get("roster_id", -1))
@@ -901,7 +909,7 @@ def build_live(rows, teams, feed, level_mean, lineups, final=False, players_db=N
         sp = [num(x) for x in (row.get("starters_points") or [])]
         unplayed = [pid for pid, pt in zip(starters, sp) if pid not in ("0", "", "None") and pt == 0]
         n = max(1, len(starters))
-        unplayed = [pid for pid in unplayed if not ruled_out(db.get(pid))]   # ruled out: nothing more to add
+        unplayed = [pid for pid in unplayed if not ruled_out(db.get(pid)) and not game_over(pid)]   # ruled out / game over: nothing more to add
         raw[rid] = (sum(sp), unplayed, n)
     if not raw or sum(v[0] for v in raw.values()) <= 0:
         return {}
@@ -1264,9 +1272,18 @@ def run_league(args, quiet=False):
             + (f" (no match for: {', '.join(unmatched)})" if unmatched else ""))
     level_mean, level_sd, minfo = build_strength_model(teams, lineups, args, roster_z)
     live = {}
+    # NFL game status for the week being played ({"week": {"TEAM": "pre"|"in"|"post"}}, from ESPN via the web page)
+    states = {}
+    if weeks and getattr(args, "game_states", ""):
+        try:
+            states = (json.loads(args.game_states) or {}).get(str(weeks[0])) or {}
+        except (ValueError, AttributeError):
+            states = {}
+    all_final = bool(states) and all(v == "post" for v in states.values())
+    args._week_final_early = bool(all_final and not args.week_final)
     if weeks and not args.no_live:
         lv = build_live(rows_by_week.get(weeks[0], []), teams, week_feeds.get(weeks[0]), level_mean, lineups,
-                        final=args.week_final, players_db=players_db)
+                        final=args.week_final or all_final, players_db=players_db, team_state=states)
         if lv:
             live = {weeks[0]: lv}
             nm = lambda r: teams[r]["name"][:16]
@@ -1940,6 +1957,8 @@ def parse_args(argv=None):
     p.add_argument("--week-final", action="store_true",
                    help="use after Monday night: the current week is over, treat every point scored as final")
     p.add_argument("--no-live", action="store_true", help="ignore points scored in the current, unfinished week")
+    p.add_argument("--game-states", default="",
+                   help='JSON {"week": {"TEAM": "pre"|"in"|"post"}}: NFL game status (the web page fills this from ESPN)')
     p.add_argument("--demo-live", action="store_true", help="demo: next week is partly played")
     p.add_argument("--out-return", type=float, default=0.75,
                    help="weekly chance an Out player returns after missing the next game (default 0.75)")
@@ -2013,7 +2032,7 @@ def main(argv=None):
 # web page entry point (used by the Playoff Odds page; harmless when run normally)
 # --------------------------------------------------------------------------- #
 def run_web(league_id, simulations=5000, questionable_prob=0.78, record_seeds=6, wildcard_seeds=1,
-            demo=False, seed=20261127, seed_rule_str=None, byes=""):
+            demo=False, seed=20261127, seed_rule_str=None, byes="", game_states=""):
     """Returns a JSON string: {"rows": [...], "head": [...], "results": [...]} for the web page to draw."""
     argv = ["--league-id", str(league_id), "--simulations", str(int(simulations)),
             "--questionable-prob", str(questionable_prob), "--record-seeds", str(int(record_seeds)),
@@ -2021,7 +2040,10 @@ def run_web(league_id, simulations=5000, questionable_prob=0.78, record_seeds=6,
             "--bye-seeds", str(byes or ""), "--no-log", "--cache-dir", "/tmp/sleeper_cache"]
     if seed_rule_str:
         argv += ["--seed-rule", str(seed_rule_str)]
+    if game_states and not demo:
+        argv += ["--game-states", str(game_states)]
     args = parse_args(argv)
+    Net.fetch = staticmethod(get_json)      # a sample run swaps in fake data; every real run must use Sleeper again
     if demo:
         _use_demo(args)
         args.no_log = True
@@ -2033,6 +2055,7 @@ def run_web(league_id, simulations=5000, questionable_prob=0.78, record_seeds=6,
                        "rule": rule, "byes": bys, "spots": min(len(rule), len(results)),
                        "injuries": getattr(args, "_injuries", []), "week": getattr(args, "_first_week", None),
                        "live": getattr(args, "_live", False),
+                       "week_final_early": getattr(args, "_week_final_early", False),
                        "league_name": getattr(args, "_league_name", "Your league"),
                        "weeks_played": getattr(args, "_floor", None),
                        "injuries_modelled": not args.no_injuries and getattr(args, "_have_lineups", False)})

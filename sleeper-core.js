@@ -345,6 +345,40 @@
     }
     return out;
   }
+  /* Ahead of Sleeper: Sleeper updates records only after the whole week is processed (usually Tuesday
+     morning). If every NFL game of the next week is final (ESPN) and every team has points for it, that week
+     can be counted now. -> its week number, or 0. */
+  async function earlyFinalWeek(net, b) {
+    const W = b.gp + 1;
+    const rows = b.matchups[W] || [];
+    if (W > b.regEnd || !rows.length) return 0;
+    if (b.teams.some((t) => !rows.some((r) => r.roster_id === t.rid && num(r.points) > 0))) return 0;
+    let d;
+    try { d = await net.fetchJson(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=${b.season}&seasontype=2&week=${W}`); }
+    catch (e) { return 0; }
+    const ev = (d && d.events) || [];
+    const state = (e) => { const c = (e.competitions || [])[0]; return c && c.status && c.status.type && c.status.type.state; };
+    return ev.length && ev.every((e) => state(e) === "post") ? W : 0;
+  }
+  // Sleeper's official records plus one more finished week (head-to-head, and the weekly median game when the
+  // league plays one, as Sleeper would count it)
+  function recordWithWeek(b, W) {
+    const out = Object.fromEntries(b.teams.map((t) => [t.rid, { w: t.wins, l: t.losses, t: t.ties, pf: t.pf }]));
+    const rows = (b.matchups[W] || []).filter((r) => r.roster_id in out);
+    const byM = {};
+    for (const r of rows) { out[r.roster_id].pf += num(r.points); if (r.matchup_id != null) (byM[r.matchup_id] = byM[r.matchup_id] || []).push(r); }
+    for (const pair of Object.values(byM)) {
+      if (pair.length !== 2) continue;
+      const [a, c] = pair, pa = num(a.points), pc = num(c.points);
+      if (pa > pc) { out[a.roster_id].w++; out[c.roster_id].l++; } else if (pc > pa) { out[c.roster_id].w++; out[a.roster_id].l++; } else { out[a.roster_id].t++; out[c.roster_id].t++; }
+    }
+    if ((b.league.settings || {}).league_average_match && rows.length > 1) {
+      const pts = rows.map((r) => num(r.points)).sort((x, y) => x - y), n = pts.length;
+      const med = n % 2 ? pts[(n - 1) / 2] : (pts[n / 2 - 1] + pts[n / 2]) / 2;
+      for (const r of rows) { const v = num(r.points); if (v > med) out[r.roster_id].w++; else if (v < med) out[r.roster_id].l++; else out[r.roster_id].t++; }
+    }
+    return out;
+  }
   function powerRankings(b, vals) {
     const rosterScore = {};
     for (const t of b.teams) rosterScore[t.rid] = rosterValue(b, vals, t.players.filter((p) => !t.taxi.has(p)));
@@ -352,18 +386,19 @@
       const r = rec[t.rid], g = r.w + r.l + r.t;
       return { rid: t.rid, winPct: g ? (r.w + 0.5 * r.t) / g : 0.5, pf: r.pf, roster: rosterScore[t.rid] };
     });
-    const now = Object.fromEntries(b.teams.map((t) => [t.rid, { w: t.wins, l: t.losses, t: t.ties, pf: t.pf }]));
+    const official = Object.fromEntries(b.teams.map((t) => [t.rid, { w: t.wins, l: t.losses, t: t.ties, pf: t.pf }]));
+    const now = b.early ? recordWithWeek(b, b.early) : official;        // b.early: a finished week Sleeper hasn't counted yet
     const cur = powerScores(build(now));
     const order = b.teams.slice().sort((x, y) => cur[y.rid].score - cur[x.rid].score);
     let prevRank = null;
-    if (b.gp >= 2) {
-      const prev = powerScores(build(standingsThrough(b, b.gp - 1)));
+    if (b.early ? b.gp >= 1 : b.gp >= 2) {
+      const prev = powerScores(build(b.early ? official : standingsThrough(b, b.gp - 1)));
       const po = b.teams.slice().sort((x, y) => prev[y.rid].score - prev[x.rid].score);
       prevRank = Object.fromEntries(po.map((t, i) => [t.rid, i + 1]));
     }
     return order.map((t, i) => ({
-      rank: i + 1, rid: t.rid, name: t.name, owner: t.owner, wins: t.wins, losses: t.losses, ties: t.ties, pf: t.pf,
-      gp: t.wins + t.losses + t.ties, roster: rosterScore[t.rid], ...cur[t.rid], tier: tierFor(cur[t.rid].score),
+      rank: i + 1, rid: t.rid, name: t.name, owner: t.owner, wins: now[t.rid].w, losses: now[t.rid].l, ties: now[t.rid].t, pf: now[t.rid].pf,
+      gp: now[t.rid].w + now[t.rid].l + now[t.rid].t, roster: rosterScore[t.rid], ...cur[t.rid], tier: tierFor(cur[t.rid].score),
       move: prevRank ? prevRank[t.rid] - (i + 1) : null,
     }));
   }
@@ -374,9 +409,10 @@
   function powerHistory(b, vals, current) {
     const weeks = [], series = {}, ranks = {};
     for (const t of b.teams) { series[t.rid] = []; ranks[t.rid] = []; }
-    for (let w = 1; w <= b.gp; w++) {
+    const last = b.early || b.gp;
+    for (let w = 1; w <= last; w++) {
       let sc;
-      if (w === b.gp && current) sc = Object.fromEntries(current.map((r) => [r.rid, r.score]));
+      if (w === last && current) sc = Object.fromEntries(current.map((r) => [r.rid, r.score]));
       else {
         const rec = standingsThrough(b, w);
         const rosterAt = {};
@@ -1244,7 +1280,7 @@
   }
 
   const api = { API, POSITIONS, SLOT_ACCEPTS, TIERS, liveNet, makeSampleNet, loadLeague, computeValues, bestLineup,
-    lineupStrength, rosterValue, powerRankings, loadWeekRows, weekPoints, weeklyRankings, loadLeagueHistory, analyzeSeasons, startSitOdds, STADIUMS, WX, INTERNATIONAL, weatherPenalty, loadSchedule, gameWeather, gameHours, awayFromHome, weekWeather, teamWeather, addKickoffs, gameLocked, computeDynasty, ageFactor, powerHistory, powerScores, standingsThrough, evaluateTrade, projPoints, tierFor, zscores,
+    lineupStrength, rosterValue, powerRankings, earlyFinalWeek, recordWithWeek, loadWeekRows, weekPoints, weeklyRankings, loadLeagueHistory, analyzeSeasons, startSitOdds, STADIUMS, WX, INTERNATIONAL, weatherPenalty, loadSchedule, gameWeather, gameHours, awayFromHome, weekWeather, teamWeather, addKickoffs, gameLocked, computeDynasty, ageFactor, powerHistory, powerScores, standingsThrough, evaluateTrade, projPoints, tierFor, zscores,
     settings: { BENCH_CREDIT, BENCH_COUNT, DONE_WEIGHT, FULL_GAMES, BYE_CREDIT, WAIVER_RANK, STAR_POWER, STREAM_DISCOUNT, ROSTER_WEEKS, QUESTIONABLE, DOUBTFUL, WEEKLY_PROJ, RECENT_GAMES } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SleeperCore = api;
