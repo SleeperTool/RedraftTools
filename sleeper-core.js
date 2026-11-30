@@ -77,6 +77,14 @@
   };
 
   // say(text, step, total) reports progress; pages show "Step X of Y"
+  // a whole season's regular-season totals per player (Sleeper stats feed), or null
+  async function loadSeasonTotals(net, season) {
+    try {
+      const q = "season_type=regular&" + POSITIONS.filter((p) => p !== "K" && p !== "DEF").map((p) => "position%5B%5D=" + p).join("&");
+      const rows = await firstOk(net, HOSTS.map((h) => `${h}/stats/nfl/${season}?${q}`), (d) => d && (Array.isArray(d) ? d.length : Object.keys(d).length) > 50);
+      return Array.isArray(rows) ? rows : Object.values(rows);
+    } catch (e) { return null; }
+  }
   async function loadLeague(net, leagueId, say = () => {}) {
     say("Reading your league…", 1, 4);
     const league = await net.fetchJson(`${API}/league/${leagueId}`);
@@ -141,20 +149,22 @@
     if (missing.length && missing.length === remaining.length) notes.push("Sleeper projections could not be loaded, so values use points scored so far only.");
     else if (missing.length) notes.push(`Projections were missing for week ${missing.join(", ")}.`);
 
-    let tradedPicks = [], drafts = [];
+    let tradedPicks = [], drafts = [], lastRows = null;
     if (dynasty) {
-      say("Reading draft picks…", 4, steps);
-      [tradedPicks, drafts] = await Promise.all([
+      say("Reading draft picks and last season…", 4, steps);
+      [tradedPicks, drafts, lastRows] = await Promise.all([
         net.fetchJson(`${API}/league/${leagueId}/traded_picks`).catch(() => []),
         net.fetchJson(`${API}/league/${leagueId}/drafts`).catch(() => []),
+        loadSeasonTotals(net, +season - 1),
       ]);
+      if (!lastRows) notes.push(`Last season's stats couldn't be loaded, so dynasty values use this season only.`);
     }
 
     say("Getting the player list…", steps, steps);
     let db = {};
     try { db = (await net.fetchJson(`${API}/players/nfl`)) || {}; }
     catch (e) { notes.push("Sleeper's player list could not be loaded, so some injury statuses may be missing."); }
-    return { leagueId, league, season, leagueType, dynasty, tradedPicks: tradedPicks || [], drafts: drafts || [],
+    return { leagueId, league, season, leagueType, dynasty, tradedPicks: tradedPicks || [], drafts: drafts || [], lastRows,
       scoring: league.scoring_settings || {}, slots: startSlots(league.roster_positions),
       teams, gp, cw, regEnd, lastWeek, remaining, matchups, proj, db, rowInfo, notes };
   }
@@ -434,12 +444,19 @@
   /* ---------------- dynasty: age-adjusted multi-season values + draft picks ----------------
      Production relative to a player's peak, by position and age (RBs fall off first, QBs last). */
   const AGE_CURVE = {
-    QB: { up: { 21: 0.75, 22: 0.85, 23: 0.93 }, peak: [24, 33], down: [0.92, 0.84, 0.75, 0.65, 0.55] },
-    RB: { up: { 21: 0.95 }, peak: [22, 26], down: [0.9, 0.78, 0.65, 0.5, 0.38] },
-    WR: { up: { 21: 0.85, 22: 0.93 }, peak: [23, 28], down: [0.92, 0.83, 0.72, 0.6, 0.48] },
-    TE: { up: { 21: 0.7, 22: 0.8, 23: 0.9 }, peak: [24, 29], down: [0.9, 0.8, 0.68, 0.55, 0.45] },
+    // production relative to peak; after the listed decline years each extra year multiplies by `tail`.
+    // Running backs fall off a cliff around 28-30, receivers and tight ends later and softer, QBs last.
+    QB: { up: { 21: 0.75, 22: 0.85, 23: 0.93 }, peak: [24, 33], down: [0.92, 0.84, 0.75, 0.65, 0.55], tail: 0.8 },
+    RB: { up: { 21: 0.95 }, peak: [22, 26], down: [0.85, 0.7, 0.55, 0.4, 0.28], tail: 0.7 },
+    WR: { up: { 21: 0.85, 22: 0.93 }, peak: [23, 28], down: [0.9, 0.78, 0.65, 0.52, 0.4], tail: 0.75 },
+    TE: { up: { 21: 0.7, 22: 0.8, 23: 0.9 }, peak: [24, 29], down: [0.88, 0.75, 0.62, 0.5, 0.38], tail: 0.75 },
   };
-  const FUTURE_SEASONS = [0.8, 0.6, 0.45];   // weight of the next three seasons (later seasons are less certain)
+  // weight of each of the next five seasons (later seasons are less certain). Five seasons is long enough for
+  // youth to matter: a 23-year-old gets five peak years, a 30-year-old running back maybe one or two.
+  const FUTURE_SEASONS = [0.85, 0.7, 0.55, 0.4, 0.3];
+  const LAST_SEASON_WEIGHT = 0.4;           // production = 60% this season + 40% last season (more when he's barely played)
+  const MIN_LAST_GAMES = 4;
+  const MAX_GROWTH = 1.3;                   // a young player's future seasons can count at most 30% above his current level
   const PICK_YEAR_DISCOUNT = 0.9;           // each extra year until a pick is used
   function ageFactor(pos, age) {
     const c = AGE_CURVE[pos];
@@ -448,7 +465,7 @@
     if (a >= c.peak[0] && a <= c.peak[1]) return 1;
     if (a < c.peak[0]) return c.up[a] || 0.65;
     const k = a - c.peak[1] - 1;
-    return k < c.down.length ? c.down[k] : c.down[c.down.length - 1] * Math.pow(0.8, k - c.down.length + 1);
+    return k < c.down.length ? c.down[k] : c.down[c.down.length - 1] * Math.pow(c.tail || 0.8, k - c.down.length + 1);
   }
   function playerAge(info) {
     if (info && Number.isFinite(+info.age) && +info.age > 15) return +info.age;
@@ -461,15 +478,31 @@
   function computeDynasty(b, vals, powerRows) {
     const info = (pid) => b.db[pid] || b.rowInfo[pid] || {};
     const remW = b.remaining.length;
+    // last season's points per game with this league's scoring
+    const last = {};
+    for (const r of b.lastRows || []) {
+      const pid = String(r.player_id || (r.player && r.player.player_id) || "");
+      const pos = mainPos(info(pid)) || mainPos(r.player) || mainPos(r);
+      const gp = num((r.stats || {}).gp);
+      if (!pid || !pos || gp < MIN_LAST_GAMES) continue;
+      const pts = num(projPoints(r, b.scoring, pos));
+      last[pid] = { ppg: pts / gp, gp };
+    }
     const players = {};
     let maxRaw = 0;
     for (const p of Object.values(vals.players)) {
       const age = playerAge(info(p.pid));
       const now = Math.max(0.3, ageFactor(p.pos, age));
       let future = 0;
-      FUTURE_SEASONS.forEach((w, k) => { future += w * ageFactor(p.pos, age ? age + k + 1 : null) / now; });
-      const raw = p.vor * remW + (p.seasonVor || 0) * 17 * future;
-      players[p.pid] = { ...p, age, redraftValue: p.value, dynRaw: raw };
+      FUTURE_SEASONS.forEach((w, k) => { future += w * Math.min(MAX_GROWTH, ageFactor(p.pos, age ? age + k + 1 : null) / now); });
+      // production: this season (points so far + projection), blended with last season when he played enough
+      const thisRate = p.games ? 0.5 * p.ppg + 0.5 * (p.projPg || p.ppg) : p.rate;
+      const L = last[p.pid];
+      const wLast = !L ? 0 : p.games >= 6 ? LAST_SEASON_WEIGHT : LAST_SEASON_WEIGHT + (1 - LAST_SEASON_WEIGHT) * (1 - p.games / 6) * 0.75;
+      const prodRate = L ? (1 - wLast) * thisRate + wLast * L.ppg : thisRate;
+      const dynVor = Math.max(0, prodRate - (vals.repl[p.pos] || 0)) * (STREAM_DISCOUNT[p.pos] || 1);
+      const raw = p.vor * remW + dynVor * 17 * future;
+      players[p.pid] = { ...p, age, redraftValue: p.value, dynRaw: raw, lastPpg: L ? L.ppg : null, prodRate };
       maxRaw = Math.max(maxRaw, raw);
     }
     for (const p of Object.values(players)) p.value = maxRaw > 0 ? 100 * Math.pow(p.dynRaw / maxRaw, STAR_POWER) : 0;
@@ -1298,6 +1331,10 @@
           { season: "2028", round: 1, roster_id: 12, previous_owner_id: 12, owner_id: 2 } ];
         if (/\/drafts$/.test(url)) return [{ season: "2026", status: "complete", settings: { rounds: 4 } }];
         if ((m = /\/projections\/nfl\/2026\/(\d+)/.exec(url))) return projRows(+m[1]);
+        if (/\/stats\/nfl\/2025\?/.test(url)) return plist.filter((p) => p.position !== "K" && p.position !== "DEF").map((p) => {   // last season's totals
+          const gp = 10 + (p.player_id.charCodeAt(p.player_id.length - 1) % 8), ageAdj = p.age > 29 ? 1.1 : p.age < 24 ? 0.8 : 1;
+          return { player_id: p.player_id, stats: { gp, pts_ppr: Math.round(p._mu * ageAdj * gp * 10) / 10 } };
+        });
         if ((m = /\/stats\/nfl\/2026\/(\d+)/.exec(url))) return statsRows(+m[1]);
         if (/\/v1\/league\/[^/]+$/.test(url)) return league;
         throw new Error("sample: unknown url " + url);
@@ -1306,7 +1343,7 @@
   }
 
   const api = { API, POSITIONS, SLOT_ACCEPTS, TIERS, liveNet, makeSampleNet, loadLeague, computeValues, bestLineup,
-    lineupStrength, rosterValue, powerRankings, earlyFinalWeek, recordWithWeek, loadWeekRows, weekPoints, weeklyRankings, loadLeagueHistory, analyzeSeasons, startSitOdds, STADIUMS, WX, INTERNATIONAL, weatherPenalty, loadSchedule, gameWeather, gameHours, awayFromHome, weekWeather, teamWeather, addKickoffs, gameLocked, computeDynasty, ageFactor, powerHistory, powerScores, standingsThrough, evaluateTrade, tradeBalance, tradeSuggestions, projPoints, tierFor, zscores,
+    lineupStrength, rosterValue, powerRankings, earlyFinalWeek, recordWithWeek, loadWeekRows, weekPoints, weeklyRankings, loadLeagueHistory, analyzeSeasons, startSitOdds, STADIUMS, WX, INTERNATIONAL, weatherPenalty, loadSchedule, gameWeather, gameHours, awayFromHome, weekWeather, teamWeather, addKickoffs, gameLocked, computeDynasty, loadSeasonTotals, ageFactor, powerHistory, powerScores, standingsThrough, evaluateTrade, tradeBalance, tradeSuggestions, projPoints, tierFor, zscores,
     settings: { BENCH_CREDIT, BENCH_COUNT, DONE_WEIGHT, FULL_GAMES, BYE_CREDIT, WAIVER_RANK, STAR_POWER, STREAM_DISCOUNT, ROSTER_WEEKS, QUESTIONABLE, DOUBTFUL, WEEKLY_PROJ, RECENT_GAMES } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SleeperCore = api;
