@@ -1182,6 +1182,110 @@
     return { aGet, bGet, lean, level, a: impact(aRid, aGives, bGives), b: impact(bRid, bGives, aGives) };
   }
 
+  /* ---------------- trade analysis (the write-up behind the Analysis button) ----------------
+     R = this-season values (lineups, power rankings); V = values used for the trade (dynasty values in
+     dynasty leagues). Returns plain data; the page turns it into sentences. The left team is "primary". */
+  const RISK_AGE = { QB: 34, RB: 28, WR: 30, TE: 30 };
+  function analyzeTrade(b, R, V, aRid, bRid, aGives, bGives) {
+    const isPick = (p) => String(p).startsWith("pick:");
+    const teamOf = (rid) => b.teams.find((t) => t.rid === rid);
+    const ta = teamOf(aRid), tb = teamOf(bRid);
+    const P = (pid) => V.players[pid] || R.players[pid] || { pid, name: pid, pos: "?", value: 0, rate: 0 };
+    const playing = (t) => t.players.filter((p) => !t.taxi.has(p));
+    const swap = (t, gives, gets) => playing(t).filter((p) => !gives.includes(p)).concat(gets.filter((p) => !isPick(p)));
+    const rosters = { before: {}, after: {} };
+    for (const t of b.teams) { rosters.before[t.rid] = playing(t); rosters.after[t.rid] = playing(t); }
+    rosters.after[aRid] = swap(ta, aGives, bGives); rosters.after[bRid] = swap(tb, bGives, aGives);
+    const ev = evaluateTrade(b, V, aRid, bRid, aGives, bGives);
+
+    // starting lineup on each player's rest-of-season weekly rate
+    const starters = (pids) => {
+      const pool = pids.map((pid) => R.players[pid]).filter((p) => p && p.pos !== "PICK").map((p) => ({ pid: p.pid, pts: p.rate * (p.avail == null ? 1 : p.avail), pos: p.pos }));
+      const lu = bestLineup(pool, b.slots, R.repl);
+      return { total: lu.total, set: new Set(lu.used.map((x) => x.pid)) };
+    };
+    const lineup = (rid) => {
+      const s0 = starters(rosters.before[rid]), s1 = starters(rosters.after[rid]);
+      const pick = (set, other) => [...set].filter((p) => !other.has(p)).map((pid) => { const p = R.players[pid]; return { pid, name: p.name, pos: p.pos, rate: p.rate * (p.avail == null ? 1 : p.avail) }; }).sort((x, y) => y.rate - x.rate);
+      return { into: pick(s1.set, s0.set), outOf: pick(s0.set, s1.set),
+        nextWeek: b.remaining.length ? lineupStrength(b, R, rosters.after[rid], 1) - lineupStrength(b, R, rosters.before[rid], 1) : 0,
+        rest: (rid === aRid ? ev.a : ev.b).delta, drops: (rid === aRid ? ev.a : ev.b).drops };
+    };
+
+    // position groups: value of the players a team can start at each spot, ranked across the league
+    const need = { QB: 0, RB: 0, WR: 0, TE: 0 };
+    for (const sl of b.slots) {
+      if (need[sl] != null) need[sl] += 1;
+      else if (sl === "FLEX") { need.RB += 0.5; need.WR += 0.5; }
+      else if (sl === "WRRB_FLEX") { need.RB += 0.5; need.WR += 0.5; }
+      else if (sl === "REC_FLEX") need.WR += 1;
+      else if (sl === "SUPER_FLEX") need.QB += 1;
+    }
+    const groupValue = (pids, pos) => {
+      const k = Math.max(1, Math.ceil(need[pos] + (pos === "RB" || pos === "WR" ? 1 : 0)));
+      return pids.map((pid) => V.players[pid]).filter((p) => p && p.pos === pos).map((p) => p.value).sort((x, y) => y - x).slice(0, k).reduce((s2, v) => s2 + v, 0);
+    };
+    const startable = (pids, pos) => pids.map((pid) => R.players[pid]).filter((p) => p && p.pos === pos && p.rate * (p.avail == null ? 1 : p.avail) > (R.repl[pos] || 0)).length;
+    const rankAmong = (which, rid, pos) => {
+      const vals = b.teams.map((t) => ({ rid: t.rid, v: groupValue(rosters[which][t.rid], pos) })).sort((x, y) => y.v - x.v);
+      return vals.findIndex((x) => x.rid === rid) + 1;
+    };
+    const groups = (rid) => ["QB", "RB", "WR", "TE"].filter((pos) => need[pos] > 0).map((pos) => ({
+      pos, before: rankAmong("before", rid, pos), after: rankAmong("after", rid, pos),
+      startableBefore: startable(rosters.before[rid], pos), startableAfter: startable(rosters.after[rid], pos), need: need[pos] }));
+
+    // league picture: power rankings with the trade applied (records and points for don't change)
+    const b2 = { ...b, teams: b.teams.map((t) => (t.rid === aRid || t.rid === bRid ? { ...t, players: rosters.after[t.rid].concat([...t.taxi]) } : t)) };
+    const pr0 = powerRankings(b, R), pr1 = powerRankings(b2, R);
+    const rankIn = (rows, rid) => rows.find((r) => r.rid === rid);
+    const league = (rid) => {
+      const r0 = rankIn(pr0, rid), r1 = rankIn(pr1, rid);
+      const passes = pr1.filter((x) => x.rid !== rid && rankIn(pr0, x.rid).rank < r0.rank && x.rank > r1.rank).map((x) => x.name);
+      const passedBy = pr1.filter((x) => x.rid !== rid && rankIn(pr0, x.rid).rank > r0.rank && x.rank < r1.rank).map((x) => x.name);
+      return { rank0: r0.rank, rank1: r1.rank, score0: r0.score, score1: r1.score, tier0: r0.tier, tier1: r1.tier, passes, passedBy, record: `${r0.wins}-${r0.losses}${r0.ties ? "-" + r0.ties : ""}` };
+    };
+
+    // risks in what each team takes on
+    const pws = num((b.league.settings || {}).playoff_week_start, 15) || 15;
+    const risks = (rid, gives, gets) => {
+      const out = [];
+      for (const pid of gets.filter((p) => !isPick(p))) {
+        const p = P(pid), r = R.players[pid] || p;
+        const st = String(p.injury || "").toLowerCase();
+        if (/^(out|ir|pup|sus|doubtful)/.test(st) || st === "injured reserve") out.push({ level: 2, text: `${p.name} is listed ${p.injury}.` });
+        else if (st === "questionable") out.push({ level: 1, text: `${p.name} is questionable.` });
+        const outW = (r.outWeeks || []).length;
+        if (outW >= 2) out.push({ level: 2, text: `${p.name} is projected out ${outW} of the remaining weeks.` });
+        const pb = (r.byeWeeks || []).filter((w) => w >= pws);
+        if (pb.length) out.push({ level: 1, text: `${p.name} has a bye in week ${pb.join(", ")}, during your fantasy playoffs.` });
+        if (p.age && RISK_AGE[p.pos] && p.age >= RISK_AGE[p.pos]) out.push({ level: b.dynasty ? 2 : 1, text: `${p.name} is ${Math.floor(p.age)}, an age when ${p.pos}s usually start to decline.` });
+        if ((r.games || 0) > 0 && r.games < 4) out.push({ level: 1, text: `${p.name} has only ${r.games} game${r.games === 1 ? "" : "s"} of track record this season.` });
+      }
+      const nGive = gives.filter((p) => !isPick(p)).length, nGet = gets.filter((p) => !isPick(p)).length;
+      if (nGet >= 1 && nGive > nGet) {
+        const star = gets.filter((p) => !isPick(p)).map(P).sort((x, y) => y.value - x.value)[0];
+        out.push({ level: 1, text: `More eggs in one basket: ${nGive} players for ${nGet}. If ${star.name} gets hurt, there's less depth behind him.` });
+      }
+      for (const g of groups(rid)) if (g.startableAfter < Math.ceil(g.need) && g.startableAfter < g.startableBefore)
+        out.push({ level: 2, text: `Thin at ${g.pos} after the trade: ${g.startableAfter} startable ${g.pos}${g.startableAfter === 1 ? "" : "s"} for about ${Math.ceil(g.need)} lineup spot${Math.ceil(g.need) === 1 ? "" : "s"}.` });
+      return out;
+    };
+
+    const A = { rid: aRid, name: ta.name, gets: ev.aGet, gives: ev.bGet, lineup: lineup(aRid), groups: groups(aRid), league: league(aRid), risks: risks(aRid, aGives, bGives) };
+    const Bt = { rid: bRid, name: tb.name, gets: ev.bGet, gives: ev.aGet, lineup: lineup(bRid), groups: groups(bRid), league: league(bRid), risks: risks(bRid, bGives, aGives) };
+
+    // recommendation for the left team: lineup matters most for contenders, value and youth for rebuilders
+    const n = b.teams.length, contender = A.league.rank0 <= Math.ceil(n / 2);
+    const wL = b.dynasty ? (contender ? 0.5 : 0.25) : 0.6, wV = 1 - wL;
+    const clamp = (x) => Math.max(-1, Math.min(1, x));
+    const lineupScore = clamp(A.lineup.rest / 3), valueScore = clamp(ev.lean * 2.5);
+    const riskHit = Math.min(0.45, A.risks.reduce((s2, r) => s2 + (r.level === 2 ? 0.12 : 0.05), 0) - Bt.risks.length * 0);
+    const score = wL * lineupScore + wV * valueScore - riskHit;
+    const call = score >= 0.45 ? "Do it" : score >= 0.12 ? "Lean yes" : score > -0.12 ? "Toss-up" : score > -0.45 ? "Lean no" : "Don't do it";
+    const accept = ev.lean > 0.2 ? "unlikely" : ev.lean > 0.08 ? "maybe" : "likely";
+    return { level: ev.level, lean: ev.lean, dynasty: !!b.dynasty, contender, weights: { lineup: wL, value: wV }, score, call, accept, A, B: Bt };
+  }
+
   /* ---------------- sample league (same code path, fake network) ---------------- */
   function makeSampleNet(seed = 20261127, opts = {}) {
     let s = seed;
@@ -1380,7 +1484,7 @@
   }
 
   const api = { API, POSITIONS, SLOT_ACCEPTS, TIERS, liveNet, makeSampleNet, loadLeague, computeValues, bestLineup,
-    lineupStrength, rosterValue, powerRankings, earlyFinalWeek, nflWeekFinal, settleToFinishedWeek, recordWithWeek, loadWeekRows, weekPoints, weeklyRankings, loadLeagueHistory, analyzeSeasons, startSitOdds, STADIUMS, WX, INTERNATIONAL, weatherPenalty, loadSchedule, gameWeather, gameHours, awayFromHome, weekWeather, teamWeather, addKickoffs, gameLocked, computeDynasty, loadSeasonTotals, ageFactor, powerHistory, powerScores, standingsThrough, evaluateTrade, tradeBalance, tradeSuggestions, projPoints, tierFor, zscores,
+    lineupStrength, rosterValue, powerRankings, analyzeTrade, earlyFinalWeek, nflWeekFinal, settleToFinishedWeek, recordWithWeek, loadWeekRows, weekPoints, weeklyRankings, loadLeagueHistory, analyzeSeasons, startSitOdds, STADIUMS, WX, INTERNATIONAL, weatherPenalty, loadSchedule, gameWeather, gameHours, awayFromHome, weekWeather, teamWeather, addKickoffs, gameLocked, computeDynasty, loadSeasonTotals, ageFactor, powerHistory, powerScores, standingsThrough, evaluateTrade, tradeBalance, tradeSuggestions, projPoints, tierFor, zscores,
     settings: { BENCH_CREDIT, BENCH_COUNT, DONE_WEIGHT, FULL_GAMES, BYE_CREDIT, WAIVER_RANK, STAR_POWER, STREAM_DISCOUNT, ROSTER_WEEKS, QUESTIONABLE, DOUBTFUL, WEEKLY_PROJ, RECENT_GAMES } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SleeperCore = api;
