@@ -150,6 +150,13 @@ def games_played(t):
     return t["wins"] + t["losses"] + t["ties"]
 
 
+def weeks_played(t, league):
+    """Sleeper's record includes the weekly game vs the league median when the league plays one,
+    so a 12-week team shows 24 games there."""
+    g = games_played(t)
+    return g // 2 if (league.get("settings") or {}).get("league_average_match") else g
+
+
 def roster_pf(settings):
     return num(settings.get("fpts")) + num(settings.get("fpts_decimal")) / 100.0
 
@@ -1195,11 +1202,51 @@ def parse_forced(specs, teams, weeks):
     return out
 
 
+def promote_final_week(league, teams, rows, week):
+    """After Monday Night Football: add a fully played week to the standings exactly as Sleeper will on
+    Tuesday morning (head-to-head result, points for, and the weekly median game when the league plays
+    one), so the odds from then on are the same as Tuesday's. False (nothing changed) unless every team
+    has a score and an opponent that week."""
+    scores, pairs = {}, defaultdict(list)
+    for row in rows or []:
+        rid = int(row.get("roster_id", -1))
+        if rid not in teams:
+            continue
+        v = row_score(row)
+        if v is None:
+            return False
+        scores[rid] = v
+        if row.get("matchup_id") is not None:
+            pairs[row["matchup_id"]].append(rid)
+    if set(scores) != set(teams) or not any(scores.values()):
+        return False
+    if any(len(m) != 2 for m in pairs.values()) or sum(len(m) for m in pairs.values()) != len(teams):
+        return False
+    for a, b in pairs.values():
+        sa, sb = scores[a], scores[b]
+        if sa > sb:
+            teams[a]["wins"] += 1; teams[b]["losses"] += 1
+        elif sb > sa:
+            teams[b]["wins"] += 1; teams[a]["losses"] += 1
+        else:
+            teams[a]["ties"] += 1; teams[b]["ties"] += 1
+    if (league.get("settings") or {}).get("league_average_match"):
+        vals = sorted(scores.values())
+        n = len(vals)
+        med = vals[n // 2] if n % 2 else (vals[n // 2 - 1] + vals[n // 2]) / 2
+        for rid, v in scores.items():
+            key = "wins" if v > med else "losses" if v < med else "ties"
+            teams[rid][key] += 1
+    for rid, v in scores.items():
+        teams[rid]["pf"] = round(teams[rid]["pf"] + v, 2)
+    return True
+
+
 def plan(args, league, teams):
     settings = league.get("settings") or {}
     ps = settings.get("playoff_week_start")
     end_week = args.end_week or (int(ps) - 1 if ps else 14)
-    floor = min(games_played(t) for t in teams.values())
+    floor = min(weeks_played(t, league) for t in teams.values())
     start_week = args.start_week or floor + 1
     return start_week, end_week, floor, settings
 
@@ -1208,6 +1255,21 @@ def run_league(args, quiet=False):
     say = (lambda *a, **k: None) if quiet else print
     cache_dir = Path(args.cache_dir)
     league, nfl_state, teams = load_league(args.league_id, parse_renames(args.rename))
+    # After MNF the web page reports the next week as settled (every game final, a few hours after the last
+    # kickoff). Count it now, as Sleeper will on Tuesday, so tonight's odds equal Tuesday morning's.
+    args._early_week = 0
+    try:
+        gs = json.loads(args.game_states) if getattr(args, "game_states", "") else {}
+    except (ValueError, TypeError):
+        gs = {}
+    nxt = min(weeks_played(t, league) for t in teams.values()) + 1
+    if (not args.start_week and not args.week_final and (gs.get("settled") or {}).get(str(nxt))
+            and all(weeks_played(t, league) == nxt - 1 for t in teams.values())):
+        try:
+            if promote_final_week(league, teams, matchup_rows(args.league_id, nxt), nxt):
+                args._early_week = nxt
+        except RuntimeError:
+            pass
     start_week, end_week, floor, settings = plan(args, league, teams)
     season = league.get("season")
     args._league_name = league.get("name") or "Your league"
@@ -1280,7 +1342,7 @@ def run_league(args, quiet=False):
         except (ValueError, AttributeError):
             states = {}
     all_final = bool(states) and all(v == "post" for v in states.values())
-    args._week_final_early = bool(all_final and not args.week_final)
+    args._week_final_early = bool(all_final and not args.week_final) or bool(args._early_week)
     if weeks and not args.no_live:
         lv = build_live(rows_by_week.get(weeks[0], []), teams, week_feeds.get(weeks[0]), level_mean, lineups,
                         final=args.week_final or all_final, players_db=players_db, team_state=states)
@@ -1457,7 +1519,7 @@ def power_rankings(args):
         g = games_played(t)
         if g:
             stats[rid]["win"] = (t["wins"] + 0.5 * t["ties"]) / g
-            stats[rid]["pf"] = t["pf"] / g
+            stats[rid]["pf"] = t["pf"] / max(1, weeks_played(t, league))
     notes = []
     roster = {}
     try:
@@ -2056,6 +2118,7 @@ def run_web(league_id, simulations=5000, questionable_prob=0.78, record_seeds=6,
                        "injuries": getattr(args, "_injuries", []), "week": getattr(args, "_first_week", None),
                        "live": getattr(args, "_live", False),
                        "week_final_early": getattr(args, "_week_final_early", False),
+                       "early_week": getattr(args, "_early_week", 0),
                        "league_name": getattr(args, "_league_name", "Your league"),
                        "weeks_played": getattr(args, "_floor", None),
                        "injuries_modelled": not args.no_injuries and getattr(args, "_have_lineups", False)})

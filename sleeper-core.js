@@ -114,7 +114,8 @@
       };
     });
     if (!teams.length) throw new Error("This league has no rosters yet.");
-    const gp = Math.max(...teams.map((t) => t.wins + t.losses + t.ties));
+    // weeks played (Sleeper's record also counts the weekly median game in leagues that play one)
+    const gp = Math.round(Math.max(...teams.map((t) => t.wins + t.losses + t.ties)) / (st.league_average_match ? 2 : 1));
     // cw = the first week that is not finished (it may be in progress)
     let cw = gp + 1;
     const sameSeason = String(state.season || season) === season;
@@ -372,8 +373,12 @@
     catch (e) { return false; }
     const ev = (d && d.events) || [];
     const state = (e) => { const c = (e.competitions || [])[0]; return c && c.status && c.status.type && c.status.type.state; };
-    return ev.length > 0 && ev.every((e) => state(e) === "post");
+    if (!ev.length || !ev.every((e) => state(e) === "post")) return false;
+    // settled: 4 hours after the last kickoff, so Sleeper's scoring has caught up with the final whistle
+    const lastKick = Math.max(...ev.map((e) => Date.parse(e.date || "")).filter(Number.isFinite));
+    return !Number.isFinite(lastKick) || Date.now() >= lastKick + SETTLE_MS;
   }
+  const SETTLE_MS = 4 * 3600e3;
   async function earlyFinalWeek(net, b) {
     const W = b.gp + 1;
     const rows = b.matchups[W] || [];
@@ -425,8 +430,9 @@
     const cur = powerScores(build(now));
     const order = b.teams.slice().sort((x, y) => cur[y.rid].score - cur[x.rid].score);
     let prevRank = null;
-    if (b.early ? b.gp >= 1 : b.gp >= 2) {
-      const prev = powerScores(build(b.early ? official : standingsThrough(b, b.gp - 1)));
+    const done = b.early || b.gp;
+    if (done >= 2) {
+      const prev = powerScores(build(standingsThrough(b, done - 1)));
       const po = b.teams.slice().sort((x, y) => prev[y.rid].score - prev[x.rid].score);
       prevRank = Object.fromEntries(po.map((t, i) => [t.rid, i + 1]));
     }
@@ -1281,7 +1287,7 @@
       }));
     };
     const projRows = (w) => plist.map((p) => {
-      let v = bye[p.team] === w ? 0 : p._mu * (0.9 + 0.2 * rnd());
+      let v = bye[p.team] === w ? 0 : p._mu * (0.9 + 0.2 * (((+p.player_id || 7) * 9301 + w * 49297) % 233280) / 233280);   // same numbers whatever order weeks are fetched
       if (p.injury_status === "IR" || (p.injury_status === "Out" && w === cw)) v = 0;
       const pl = { first_name: p.first_name, last_name: p.last_name, position: p.position, fantasy_positions: p.fantasy_positions, team: p.team, injury_status: p.injury_status };
       return { player_id: p.player_id, player: pl, team: p.team, opponent: bye[p.team] === w ? null : nflOpp(p.team, w), stats: { pts_ppr: Math.round(v * 10) / 10 } };
