@@ -1062,15 +1062,41 @@
   /* ---------------- trades ---------------- */
   const DEPTH = [1, 0.85, 0.72, 0.62, 0.55];   // extra pieces count for less: you can only start so many
   const sideValue = (vals) => vals.slice().sort((a, b) => b - a).reduce((s, v, i) => s + v * DEPTH[Math.min(i, DEPTH.length - 1)], 0);
-  // left gives `aGives`, right gives `bGives` (pid lists). Positive lean = good for the left team.
-  function evaluateTrade(b, vals, aRid, bRid, aGives, bGives) {
-    const P = vals.players, team = (rid) => b.teams.find((t) => t.rid === rid);
+  // value balance only (fast): who gets more and by how much. Positive lean = good for the left team.
+  function tradeBalance(vals, aGives, bGives) {
+    const P = vals.players;
     const aGet = sideValue(bGives.map((p) => P[p] ? P[p].value : 0));
     const bGet = sideValue(aGives.map((p) => P[p] ? P[p].value : 0));
     const big = Math.max(aGet, bGet);
     const lean = big > 0 ? (aGet - bGet) / big : 0;
     const mag = Math.abs(lean);
     const level = !aGives.length && !bGives.length ? "empty" : mag < 0.08 ? "even" : mag < 0.2 ? "slight" : mag < 0.38 ? "favors" : "fleece";
+    return { aGet, bGet, lean, level };
+  }
+  /* Players who would even out the trade: the side getting more value should add one more piece.
+     -> { side: "a"|"b", even: [pid...] (best first), closest: pid|null } or null when there's nothing to suggest.
+     pools: { a: [pid...], b: [pid...] } = what each side could still add (its roster, plus picks in dynasty). */
+  function tradeSuggestions(vals, aGives, bGives, pools) {
+    const now = tradeBalance(vals, aGives, bGives);
+    if (now.level === "empty" || now.level === "even") return null;
+    const side = now.lean > 0 ? "a" : "b";                 // left gets more -> left adds
+    const gives = side === "a" ? aGives : bGives;
+    const tries = (pools[side] || []).filter((p) => !gives.includes(p) && vals.players[p] && vals.players[p].value > 0).map((p) => {
+      const t = side === "a" ? tradeBalance(vals, aGives.concat(p), bGives) : tradeBalance(vals, aGives, bGives.concat(p));
+      return { pid: p, lean: t.lean, level: t.level };
+    });
+    const even = tries.filter((x) => x.level === "even").sort((x, y) => Math.abs(x.lean) - Math.abs(y.lean)).map((x) => x.pid);
+    let closest = null;
+    if (!even.length) {
+      const better = tries.filter((x) => Math.abs(x.lean) < Math.abs(now.lean)).sort((x, y) => Math.abs(x.lean) - Math.abs(y.lean))[0];
+      closest = better ? better.pid : null;
+    }
+    return even.length || closest ? { side, even, closest } : null;
+  }
+  // left gives `aGives`, right gives `bGives` (pid lists). Positive lean = good for the left team.
+  function evaluateTrade(b, vals, aRid, bRid, aGives, bGives) {
+    const P = vals.players, team = (rid) => b.teams.find((t) => t.rid === rid);
+    const { aGet, bGet, lean, level } = tradeBalance(vals, aGives, bGives);
     const isPick = (p) => String(p).startsWith("pick:");
     const impact = (rid, gives, gets) => {
       const t = team(rid);
@@ -1280,7 +1306,7 @@
   }
 
   const api = { API, POSITIONS, SLOT_ACCEPTS, TIERS, liveNet, makeSampleNet, loadLeague, computeValues, bestLineup,
-    lineupStrength, rosterValue, powerRankings, earlyFinalWeek, recordWithWeek, loadWeekRows, weekPoints, weeklyRankings, loadLeagueHistory, analyzeSeasons, startSitOdds, STADIUMS, WX, INTERNATIONAL, weatherPenalty, loadSchedule, gameWeather, gameHours, awayFromHome, weekWeather, teamWeather, addKickoffs, gameLocked, computeDynasty, ageFactor, powerHistory, powerScores, standingsThrough, evaluateTrade, projPoints, tierFor, zscores,
+    lineupStrength, rosterValue, powerRankings, earlyFinalWeek, recordWithWeek, loadWeekRows, weekPoints, weeklyRankings, loadLeagueHistory, analyzeSeasons, startSitOdds, STADIUMS, WX, INTERNATIONAL, weatherPenalty, loadSchedule, gameWeather, gameHours, awayFromHome, weekWeather, teamWeather, addKickoffs, gameLocked, computeDynasty, ageFactor, powerHistory, powerScores, standingsThrough, evaluateTrade, tradeBalance, tradeSuggestions, projPoints, tierFor, zscores,
     settings: { BENCH_CREDIT, BENCH_COUNT, DONE_WEIGHT, FULL_GAMES, BYE_CREDIT, WAIVER_RANK, STAR_POWER, STREAM_DISCOUNT, ROSTER_WEEKS, QUESTIONABLE, DOUBTFUL, WEEKLY_PROJ, RECENT_GAMES } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SleeperCore = api;
