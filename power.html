@@ -174,7 +174,7 @@ td .pill{display:inline-block;font-size:12px;font-weight:600;color:#fff;padding:
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-11-30g";
+  var MINE = "2026-11-30h";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -186,7 +186,7 @@ td .pill{display:inline-block;font-size:12px;font-weight:600;color:#fff;padding:
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-11-30g"></script>
+<script src="leagues.js?v=2026-11-30h"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="defense.html">Defense Streamer</a><a href="weekly.html">Weekly Rankings</a><a href="startsit.html">Start or Sit</a><a href="trade.html">Trade Calculator</a><a href="odds.html">Playoff Odds</a><a href="power.html" aria-current="page">Power Rankings</a><a href="analysis.html">League Analysis</a></div></nav>
@@ -204,6 +204,7 @@ td .pill{display:inline-block;font-size:12px;font-weight:600;color:#fff;padding:
       <button id="demo" type="button">Use sample data</button>
     </div>
     <p class="hint">Takes a few seconds: it reads every week's scores and Sleeper's projections for the rest of the season.</p>
+    <p class="hint"><b>Updates after Monday Night Football.</b> Rankings change only once every game of the week is final. Reload your league after MNF to add the latest week.</p>
   </section>
   <section id="status" aria-live="polite"></section>
   <section id="results" hidden aria-label="Rankings">
@@ -226,6 +227,7 @@ td .pill{display:inline-block;font-size:12px;font-weight:600;color:#fff;padding:
     <div><b>How the score works.</b> Each team gets three numbers: win percentage, total points scored, and roster strength. Each one is turned into a z-score (how far above or below the league average, in standard deviations). The z-scores are weighted 50% record, 30% points and 20% roster, then scaled to a 0–100 score where 50 is average: score = (weighted z + 2.5) ÷ 5 × 100.</div>
     <div><b>Roster strength</b> uses the same player values as the Trade Calculator: rest-of-season value from what each player has done and is projected to do (half each), with a small bye penalty, counting only what he adds over the best free agents. A team's roster value is the total value of its best legal starting lineup, plus 15% of the value of its top six bench players for depth. Stars count extra, because values follow the same curve as the trade calculator.</div>
     <div><b>Tiers.</b> Tap any tier banner, legend chip or tier name on the chart to see what it means and who's in it.</div>
+    <div><b>When it updates.</b> Updates after Monday Night Football: a week counts only once every game of it is final, so nothing here changes during the week. Reload your league after MNF to add the latest week. Records (including median games, if your league plays them), points for and player values all move together then. Games in progress never change the rankings.</div>
     <div><b>Movement</b> compares with last week's rankings, rebuilt from last week's record and points with the same roster score.</div>
     <div><b>Score by week</b> rebuilds every past week from that week's record and points for, plus the roster the team actually had that week (from Sleeper's weekly lineups). Those rosters are rated by what each player has done and is projected to do this season. The last point is this week's score.</div>
   </section>
@@ -240,7 +242,7 @@ td .pill{display:inline-block;font-size:12px;font-weight:600;color:#fff;padding:
   <div class="band" id="tierDlgBand"><span id="tierDlgTitle"></span><button type="button" id="tierDlgClose" aria-label="Close">×</button></div>
   <div class="body"><div class="range" id="tierDlgRange"></div><p class="desc" id="tierDlgDesc"></p><p class="who" id="tierDlgWho"></p></div>
 </dialog>
-<script src="sleeper-core.js?v=2026-11-30g"></script>
+<script src="sleeper-core.js?v=2026-11-30h"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -287,7 +289,8 @@ function render(b, rows, sample) {
   const notes = b.notes.slice();
   if (sample) notes.unshift("Sample data. These are made-up teams so you can see the layout. Enter your league ID and press Run for your real rankings.");
   if (!b.gp && !b.early) notes.push("No games have been played yet, so every team's record and points are even.");
-  if (b.early) notes.push(`Week ${b.early} is included early: every NFL game is final, and Sleeper hasn't updated its standings yet (it usually does on Tuesday morning). Movement is compared with Sleeper's standings through week ${b.gp}.`);
+  if (b.early) notes.push(`Week ${b.early} is included: every game, including Monday Night Football, is final. Sleeper updates its own standings on Tuesday morning, so these may be a day ahead of the app. Movement is compared with week ${b.gp}.`);
+  else if (b.pending && b.done) notes.push(`Showing standings through week ${b.done}. Week ${b.pending} is added once every game, including Monday Night Football, is final. Reload your league after MNF.`);
   status(sample ? "sample" : "note", notes.join(" "));
   if (!notes.length) status("", "");
 }
@@ -465,7 +468,7 @@ async function go(sample) {
   try {
     const net = sample ? SleeperCore.makeSampleNet() : SleeperCore.liveNet;
     const b = await SleeperCore.loadLeague(net, sample ? "sample" : id, (t, i, n) => SleeperLeagues.progress(t, i, n));
-    b.early = await SleeperCore.earlyFinalWeek(net, b);      // ahead of Sleeper: a finished week it hasn't counted yet
+    await SleeperCore.settleToFinishedWeek(net, b);         // only finished weeks count: updates after MNF, never mid-week
     const vals = SleeperCore.computeValues(b);
     const rows = SleeperCore.powerRankings(b, vals);
     H = { hist: SleeperCore.powerHistory(b, vals, rows), teams: b.teams, order: rows.map((r) => r.rid), focus: null };
