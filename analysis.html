@@ -55,6 +55,20 @@ th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacit
 .chk{display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:600;font-size:15px;min-height:44px;cursor:pointer;flex-wrap:wrap}
 .chk[hidden]{display:none}.st .sm{display:none}.chk input{width:22px;height:22px;accent-color:var(--accent);margin:0}.chk .hint{margin:0;font-weight:500}
 h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
+.plotwrap{position:relative;width:100%}
+#plot{display:block;width:100%;height:auto;touch-action:manipulation}
+#plot .ax{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:4 4}
+#plot .frame{fill:none;stroke:var(--line)}
+#plot .tick{fill:var(--muted);font:12px var(--body);font-variant-numeric:tabular-nums}
+#plot .atitle{fill:var(--muted);font:600 12px var(--body);letter-spacing:.04em;text-transform:uppercase}
+#plot .quad{font-family:var(--display);font-weight:700;letter-spacing:.06em;text-transform:uppercase;fill:var(--muted);opacity:.85}
+#plot .q-hell{fill:var(--bad-bg);opacity:.55}#plot .q-destiny{fill:var(--accent-soft);opacity:.75}
+#plot .dot{fill:var(--accent);stroke:var(--surface);stroke-width:2}
+#plot .dot.hot{fill:var(--ink)}
+#plot .hit{fill:transparent;cursor:pointer}
+#plot .lbl{fill:var(--ink);font:600 12px var(--body);pointer-events:none}
+.ptip{position:absolute;z-index:3;pointer-events:none;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;box-shadow:0 6px 18px -8px rgba(0,0,0,.4);min-width:170px}
+.ptip b{display:block;font-size:14px;margin-bottom:2px}.ptip .q{color:var(--accent);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
 .lead{color:var(--muted);font-size:14px;margin:0 0 12px;max-width:80ch}
 .st td.tm{text-align:left;white-space:normal;font-weight:600;min-width:140px}
 .st td.tm small{display:block;font-weight:500;color:var(--muted);font-size:12px}
@@ -71,7 +85,7 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-11-30d";
+  var MINE = "2026-11-30f";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -83,7 +97,7 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-11-30d"></script>
+<script src="leagues.js?v=2026-11-30f"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="defense.html">Defense Streamer</a><a href="weekly.html">Weekly Rankings</a><a href="startsit.html">Start or Sit</a><a href="trade.html">Trade Calculator</a><a href="odds.html">Playoff Odds</a><a href="power.html">Power Rankings</a><a href="analysis.html" aria-current="page">League Analysis</a></div></nav>
@@ -118,14 +132,21 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
       <p class="lead">Every week each team plays every other team. Beat 9 of 11 teams and that week counts 9-2. It shows who would lead with no schedule luck. Luck is real wins minus expected wins (all-play win rate times games played).</p>
       <div class="scroll"><table class="st"><thead id="allHead"></thead><tbody id="allList"></tbody></table></div>
     </section>
+    <section class="panel" aria-labelledby="plotH">
+      <h2 id="plotH">Luck vs Skill Plot</h2>
+      <p class="lead">Points for per game runs left to right; that's the skill you control. Points against per game runs bottom to top; that's the luck of who you faced. The lines cross at the league average, so every team lands in one of four corners. Tap or hover a dot for its numbers.</p>
+      <div class="plotwrap" id="plotWrap"><svg id="plot" role="img" aria-labelledby="plotH plotDesc"></svg><div class="ptip" id="ptip" hidden></div></div>
+      <p class="hint" id="plotDesc"></p>
+    </section>
   </div>
   <section class="panel explain">
     <div><b>Which weeks count.</b> Finished regular-season weeks only. Playoff weeks and the week in progress are left out. Ties with the median (exactly the median score) count as a tie.</div>
+    <div><b>Luck vs Skill Plot.</b> Points for is what your team controls; points against is the luck of who you happened to face. <b>Teams of Destiny</b> score a lot and face little. <b>The Thunderdome</b> scores a lot but keeps running into big scores. <b>Mickey Mouse Teams</b> score little but face little. <b>HELL</b> scores little and gets buried. Both are per game, so All time compares managers with different numbers of seasons fairly, and the average lines move as each week finishes.</div>
     <div><b>Seasons.</b> Past seasons come from Sleeper's link between each season's league and the one before it. If your league was recreated instead of renewed in Sleeper, older seasons won't appear. <b>Current members only</b> (on by default, shown for past seasons and All time) hides managers who aren't in the league this season, and ranks everyone else among themselves. <b>All time</b> adds up every season by manager, so a manager keeps their history even if their team name or roster slot changed. The name shown is their latest team name.</div>
     <div><b>Sorting.</b> Tap any column header to sort that table, and tap again to flip the order. Tap # to go back to the standings.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-11-30d"></script>
+<script src="sleeper-core.js?v=2026-11-30f"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -160,6 +181,83 @@ const luckTd = (lk) => `<td class="lk ${lk > 0.25 ? "pos" : lk < -0.25 ? "neg" :
 // managers on the current season's rosters
 const activeKeys = () => new Set(H.seasons[0].teams.map((t) => t.key));
 let activeOnly = store.get("anActive") !== "0";          // on unless turned off
+/* Luck vs Skill Plot: points for per game (x) vs points against per game (y), crossing at the league average */
+let PLOT = { rows: [], allTime: false };
+const QUADS = { tl: "HELL", tr: "The Thunderdome", bl: "Mickey Mouse Teams", br: "Teams of Destiny" };
+function quadOf(r, ax, ay) { return (r.paPg >= ay ? "t" : "b") + (r.pfPg >= ax ? "r" : "l"); }
+function drawPlot() {
+  const svg = $("plot"), rows = PLOT.rows.filter((r) => r.wk > 0);
+  $("ptip").hidden = true;
+  if (rows.length < 2) { svg.setAttribute("viewBox", "0 0 600 60"); svg.innerHTML = `<text x="300" y="34" text-anchor="middle" class="tick">No finished weeks to plot yet.</text>`; $("plotDesc").textContent = ""; return; }
+  const W = Math.max(300, Math.round($("plotWrap").clientWidth || 600)), narrow = W < 560;
+  const H = Math.round(narrow ? W * 1.25 : Math.min(560, W * 0.62));
+  const m = { l: 48, r: 14, t: 14, b: 44 }, pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const ax = rows.reduce((s, r) => s + r.pfPg, 0) / rows.length, ay = rows.reduce((s, r) => s + r.paPg, 0) / rows.length;
+  // symmetric around the average so the four corners are the same size
+  const sx = Math.max(4, ...rows.map((r) => Math.abs(r.pfPg - ax))) * 1.18, sy = Math.max(4, ...rows.map((r) => Math.abs(r.paPg - ay))) * 1.18;
+  const X = (v) => m.l + ((v - (ax - sx)) / (2 * sx)) * pw, Y = (v) => m.t + ph - ((v - (ay - sy)) / (2 * sy)) * ph;
+  const cx = X(ax), cy = Y(ay);
+  const ticks = (lo, hi) => { const st = [1, 2, 5, 10, 20, 25, 50].find((x) => (hi - lo) / x <= 6) || 50; const out = []; for (let v = Math.ceil(lo / st) * st; v <= hi; v += st) out.push(v); return out; };
+  let g = `<rect class="q-hell" x="${m.l}" y="${m.t}" width="${cx - m.l}" height="${cy - m.t}"/><rect class="q-destiny" x="${cx}" y="${cy}" width="${m.l + pw - cx}" height="${m.t + ph - cy}"/>`;
+  g += `<rect class="frame" x="${m.l}" y="${m.t}" width="${pw}" height="${ph}"/>`;
+  for (const v of ticks(ax - sx, ax + sx)) g += `<text class="tick" x="${X(v)}" y="${m.t + ph + 16}" text-anchor="middle">${v}</text>`;
+  for (const v of ticks(ay - sy, ay + sy)) g += `<text class="tick" x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`;
+  g += `<line class="ax" x1="${cx}" x2="${cx}" y1="${m.t}" y2="${m.t + ph}"/><line class="ax" x1="${m.l}" x2="${m.l + pw}" y1="${cy}" y2="${cy}"/>`;
+  g += `<text class="atitle" x="${m.l + pw / 2}" y="${H - 6}" text-anchor="middle">Points for per game →  (avg ${ax.toFixed(1)})</text>`;
+  g += `<text class="atitle" transform="translate(14 ${m.t + ph / 2}) rotate(-90)" text-anchor="middle">Points against per game →  (avg ${ay.toFixed(1)})</text>`;
+  // corner titles (two lines on phones so they fit a half-width corner)
+  const qs = narrow ? 13 : 19, pad = 8, lh = qs + 2;
+  const split = { tl: ["HELL"], tr: ["The", "Thunderdome"], bl: ["Mickey Mouse", "Teams"], br: ["Teams of", "Destiny"] };
+  const corner = (q, x, top, anchor) => {
+    const lines = narrow ? split[q] : [QUADS[q]], y0 = top ? m.t + pad + qs : m.t + ph - pad - (lines.length - 1) * lh;
+    return `<text class="quad" style="font-size:${qs}px" x="${x}" y="${y0}" text-anchor="${anchor}">` + lines.map((t, i) => `<tspan x="${x}" dy="${i ? lh : 0}">${t}</tspan>`).join("") + `</text>`;
+  };
+  g += corner("tl", m.l + pad, true, "start") + corner("tr", m.l + pw - pad, true, "end") + corner("bl", m.l + pad, false, "start") + corner("br", m.l + pw - pad, false, "end");
+  // labels: try right, left, above, below; keep the first spot that doesn't hit another label or a corner title
+  const bw = narrow ? 100 : 220, bh = (narrow ? 2 : 1) * lh + 12;
+  const placed = [], blocks = [[m.l, m.t, m.l + bw, m.t + bh], [m.l + pw - bw, m.t, m.l + pw, m.t + bh], [m.l, m.t + ph - bh, m.l + bw, m.t + ph], [m.l + pw - bw, m.t + ph - bh, m.l + pw, m.t + ph]];
+  const hits = (b) => placed.concat(blocks).some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
+  const pts = rows.map((r) => ({ r, x: X(r.pfPg), y: Y(r.paPg) })).sort((a, b) => a.y - b.y);
+  let dots = "", labels = "";
+  for (const p of pts) {
+    const name = p.r.name.length > 16 ? p.r.name.slice(0, 15) + "…" : p.r.name, w = name.length * 6.6 + 4, h = 14;
+    const opts = [[p.x + 9, p.y + 4, "start"], [p.x - 9, p.y + 4, "end"], [p.x, p.y - 10, "middle"], [p.x, p.y + 18, "middle"]];
+    let best = null;
+    for (const [lx, ly, an] of opts) {
+      const x0 = an === "start" ? lx : an === "end" ? lx - w : lx - w / 2, b = [x0, ly - h + 3, x0 + w, ly + 3];
+      if (b[0] < m.l || b[2] > m.l + pw || b[1] < m.t || b[3] > m.t + ph) continue;
+      if (!hits(b)) { best = [lx, ly, an, b]; break; }
+    }
+    if (best) { placed.push(best[3]); labels += `<text class="lbl" x="${best[0]}" y="${best[1]}" text-anchor="${best[2]}">${esc(name)}</text>`; }
+    dots += `<circle class="dot" data-key="${esc(p.r.key)}" cx="${p.x}" cy="${p.y}" r="6"/><circle class="hit" data-key="${esc(p.r.key)}" cx="${p.x}" cy="${p.y}" r="16"><title>${esc(p.r.name)}</title></circle>`;
+  }
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = g + dots + labels;
+  const count = (q) => rows.filter((r) => quadOf(r, ax, ay) === q).map((r) => r.name);
+  $("plotDesc").textContent = Object.entries(QUADS).map(([q, label]) => `${label}: ${count(q).join(", ") || "nobody"}`).join(" · ");
+  PLOT.ax = ax; PLOT.ay = ay;
+}
+function plotTip(e) {
+  const t = e.target.closest && e.target.closest("circle.hit");
+  document.querySelectorAll("#plot .dot.hot").forEach((d) => d.classList.remove("hot"));
+  if (!t) { $("ptip").hidden = true; return; }
+  const r = PLOT.rows.find((x) => x.key === t.dataset.key); if (!r) return;
+  const dot = $("plot").querySelector(`circle.dot[data-key="${CSS.escape(r.key)}"]`); if (dot) dot.classList.add("hot");
+  const tip = $("ptip"), wrap = $("plotWrap").getBoundingClientRect(), bb = t.getBoundingClientRect();
+  tip.innerHTML = `<b>${esc(r.name)}</b><span class="q">${QUADS[quadOf(r, PLOT.ax, PLOT.ay)]}</span><br>` +
+    `Points for ${r.pfPg.toFixed(1)} per game (${n1(r.pf)} total)<br>Points against ${r.paPg.toFixed(1)} per game (${n1(r.pa)} total)<br>Record ${rec(r.w, r.l, r.t)}${PLOT.allTime ? ` · ${r.seasons} season${r.seasons === 1 ? "" : "s"}` : ""}`;
+  tip.hidden = false;
+  const tw = tip.offsetWidth, th = tip.offsetHeight;
+  let left = bb.left - wrap.left + bb.width / 2 + 12, top = bb.top - wrap.top - th - 6;
+  if (left + tw > wrap.width) left = bb.left - wrap.left + bb.width / 2 - tw - 12;
+  if (top < 0) top = bb.top - wrap.top + bb.height + 6;
+  tip.style.left = Math.max(0, left) + "px"; tip.style.top = top + "px";
+}
+$("plot").addEventListener("pointerover", plotTip);
+$("plot").addEventListener("click", plotTip);
+$("plot").addEventListener("pointerleave", () => { $("ptip").hidden = true; document.querySelectorAll("#plot .dot.hot").forEach((d) => d.classList.remove("hot")); });
+let plotResize = null;
+addEventListener("resize", () => { clearTimeout(plotResize); plotResize = setTimeout(() => { if (PLOT.rows.length) drawPlot(); }, 150); });
 function draw() {
   const v = $("season").value, allTime = v === "all";
   const sel = allTime ? H.seasons : H.seasons.filter((s) => s.season === v);
@@ -191,6 +289,8 @@ function draw() {
 
   $("allHead").innerHTML = `<tr>${sortTh("all", "#", "rank", "", "Sort by standings")}${sortTh("all", "Team", "name")}${sortTh("all", "All-play", "all")}<th>Win %</th>` +
     `${sortTh("all", "H2H", "h2h", "hide-sm", "Real head-to-head record")}${sortTh("all", "Exp. wins", "xw", "hide-sm", "All-play win rate times games played")}${sortTh("all", "Luck", "luck", "", "Real wins minus expected wins")}</tr>`;
+  PLOT = { rows: A.weeks ? A.median : [], allTime };
+  drawPlot();
   $("allList").innerHTML = A.weeks ? sorted(A.allPlay, "all").map((r) => {
     return `<tr><td>${r.allRank}</td>${teamCell(r, allTime)}<td class="big">${rec(r.aw, r.al, r.at)}</td><td>${pct(r.allPct)}</td>
       <td class="hide-sm mut">${rec(r.w, r.l, r.t)}</td><td class="hide-sm">${r.xw.toFixed(1)}</td>${luckTd(r.luck)}</tr>`;
