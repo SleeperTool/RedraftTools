@@ -1045,7 +1045,7 @@
       for (const t of s.teams) {
         byRid[t.rid] = t;
         const a = acc[t.key] || (acc[t.key] = { key: t.key, seasons: new Set(), games: 0, w: 0, l: 0, t: 0, pf: 0, pa: 0,
-          mw: 0, ml: 0, mt: 0, aw: 0, al: 0, at: 0, xw: 0, weeksHigh: 0, weeksLow: 0 });
+          mw: 0, ml: 0, mt: 0, aw: 0, al: 0, at: 0, xw: 0, weeksHigh: 0, weeksLow: 0, wk: 0 });
         a.name = t.name; a.owner = t.owner;
       }
       for (const wk of s.weeks) {
@@ -1059,7 +1059,7 @@
         for (const r of rows) {
           const a = acc[byRid[r.rid].key];
           a.seasons.add(s.season);
-          a.pf += r.pts;
+          a.pf += r.pts; a.wk++;
           if (r.pts > med) a.mw++; else if (r.pts < med) a.ml++; else a.mt++;
           let beat = 0, tie = 0;
           for (const o of rows) if (o !== r) { if (r.pts > o.pts) beat++; else if (r.pts === o.pts) tie++; }
@@ -1081,6 +1081,7 @@
       h2hPct: pct(a.w, a.l, a.t), medPct: pct(a.mw, a.ml, a.mt),
       cw: a.w + a.mw, cl: a.l + a.ml, ct: a.t + a.mt, combPct: pct(a.w + a.mw, a.l + a.ml, a.t + a.mt),
       allPct: pct(a.aw, a.al, a.at), luck: a.w + 0.5 * a.t - a.xw,
+      pfPg: a.wk ? a.pf / a.wk : 0, paPg: a.games ? a.pa / a.games : 0,      // per game, so all-time managers compare fairly
       medLuck: a.w + 0.5 * a.t - (a.mw + 0.5 * a.mt) }));     // real wins minus wins vs the median
     const h2hOrder = rows.slice().sort((a, b) => b.h2hPct - a.h2hPct || b.pf - a.pf);
     h2hOrder.forEach((r, i) => { r.h2hRank = i + 1; });
