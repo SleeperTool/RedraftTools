@@ -188,7 +188,8 @@
 
   /* ---------------- player values ---------------- */
   function computeValues(b) {
-    const { scoring, gp, cw, remaining, matchups, proj, db, rowInfo, teams } = b;
+    const { scoring, cw, remaining, matchups, proj, db, rowInfo, teams } = b;
+    const gp = b.early || b.gp;           // a week finished after MNF counts as played even before Sleeper's Tuesday update
     const info = (pid) => db[pid] || rowInfo[pid] || {};
     // points scored so far with the league's own scoring (every rostered player, bench included)
     const tot = {}, games = {};
@@ -199,7 +200,7 @@
       }
     }
     const livePts = {};
-    if (cw > gp && matchups[cw]) for (const row of matchups[cw]) {
+    if (!b.frozen && cw > gp && matchups[cw]) for (const row of matchups[cw]) {      // frozen: ignore games in progress
       for (const [pid, pts] of Object.entries(row.players_points || {})) if (num(pts) !== 0) livePts[pid] = num(pts);
     }
     const owner = {};
@@ -352,23 +353,46 @@
         else if (pc > pa) { out[c.roster_id].w++; out[a.roster_id].l++; }
         else { out[a.roster_id].t++; out[c.roster_id].t++; }
       }
+      const rows = (b.matchups[w] || []).filter((r) => r.roster_id in out);
+      if ((b.league.settings || {}).league_average_match && rows.length > 1) {   // weekly game vs the league median
+        const pts = rows.map((r) => num(r.points)).sort((x, y) => x - y), n = pts.length;
+        const med = n % 2 ? pts[(n - 1) / 2] : (pts[n / 2 - 1] + pts[n / 2]) / 2;
+        for (const r of rows) { const v = num(r.points); if (v > med) out[r.roster_id].w++; else if (v < med) out[r.roster_id].l++; else out[r.roster_id].t++; }
+      }
     }
     return out;
   }
   /* Ahead of Sleeper: Sleeper updates records only after the whole week is processed (usually Tuesday
      morning). If every NFL game of the next week is final (ESPN) and every team has points for it, that week
      can be counted now. -> its week number, or 0. */
+  // true when every NFL game of regular-season week W is final (ESPN; Sleeper's schedule only has dates)
+  async function nflWeekFinal(net, season, W) {
+    let d;
+    try { d = await net.fetchJson(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=${season}&seasontype=2&week=${W}`); }
+    catch (e) { return false; }
+    const ev = (d && d.events) || [];
+    const state = (e) => { const c = (e.competitions || [])[0]; return c && c.status && c.status.type && c.status.type.state; };
+    return ev.length > 0 && ev.every((e) => state(e) === "post");
+  }
   async function earlyFinalWeek(net, b) {
     const W = b.gp + 1;
     const rows = b.matchups[W] || [];
     if (W > b.regEnd || !rows.length) return 0;
     if (b.teams.some((t) => !rows.some((r) => r.roster_id === t.rid && num(r.points) > 0))) return 0;
-    let d;
-    try { d = await net.fetchJson(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=${b.season}&seasontype=2&week=${W}`); }
-    catch (e) { return 0; }
-    const ev = (d && d.events) || [];
-    const state = (e) => { const c = (e.competitions || [])[0]; return c && c.status && c.status.type && c.status.type.state; };
-    return ev.length && ev.every((e) => state(e) === "post") ? W : 0;
+    return (await nflWeekFinal(net, b.season, W)) ? W : 0;
+  }
+  /* Power Rankings and League Analysis change only once a week is final (after Monday Night Football),
+     never during the week. Counts a just-finished week early (ahead of Sleeper's Tuesday update), ignores
+     points from games in progress, and starts the rest of the season after the last finished week.
+     Returns { done, pending } - the last finished week and the next one still to finish (0 if none). */
+  async function settleToFinishedWeek(net, b) {
+    b.early = await earlyFinalWeek(net, b);
+    b.frozen = true;
+    const done = b.early || b.gp;
+    if (b.early) { b.remaining = b.remaining.filter((w) => w > b.early); b.cw = Math.max(b.cw, b.early + 1); }
+    const pending = done < b.regEnd && b.cw <= b.regEnd ? done + 1 : 0;
+    b.done = done; b.pending = pending;
+    return { done, pending };
   }
   // Sleeper's official records plus one more finished week (head-to-head, and the weekly median game when the
   // league plays one, as Sleeper would count it)
@@ -1004,9 +1028,15 @@
       const season = String(lg.season);
       const st = lg.settings || {};
       const regEnd = (num(st.playoff_week_start, 15) || 15) - 1;
-      let lastDone = regEnd;
+      let lastDone = regEnd, pending = 0;
       if (season === String(state.season) && lg.status !== "complete") {
-        if (state.season_type === "regular") lastDone = Math.min(regEnd, num(state.week, 1) - 1);
+        if (state.season_type === "regular") {
+          const W = Math.trunc(num(state.week, 1));
+          lastDone = Math.min(regEnd, W - 1);
+          // after MNF: every game of Sleeper's current week is final, so count it now (not during the week)
+          if (W <= regEnd && W >= 1 && await nflWeekFinal(net, season, W)) lastDone = W;
+          pending = lastDone < regEnd ? lastDone + 1 : 0;
+        }
         else if (state.season_type === "pre" || lg.status === "pre_draft" || lg.status === "drafting") lastDone = 0;
       }
       const [users, rosters] = await Promise.all([
@@ -1029,7 +1059,7 @@
       }))).filter(Boolean);
       done++;
       say(`Read ${done} of ${chain.length} season${chain.length === 1 ? "" : "s"}…`, Math.min(total, done + 1), total);
-      return { season, leagueId: lid, name: lg.name || "", teams, weeks, regEnd, lastDone,
+      return { season, leagueId: lid, name: lg.name || "", teams, weeks, regEnd, lastDone, pending,
         sleeperMedian: !!st.league_average_match, current: lg === chain[0] };
     }));
     return { seasons, notes: [] };
@@ -1344,7 +1374,7 @@
   }
 
   const api = { API, POSITIONS, SLOT_ACCEPTS, TIERS, liveNet, makeSampleNet, loadLeague, computeValues, bestLineup,
-    lineupStrength, rosterValue, powerRankings, earlyFinalWeek, recordWithWeek, loadWeekRows, weekPoints, weeklyRankings, loadLeagueHistory, analyzeSeasons, startSitOdds, STADIUMS, WX, INTERNATIONAL, weatherPenalty, loadSchedule, gameWeather, gameHours, awayFromHome, weekWeather, teamWeather, addKickoffs, gameLocked, computeDynasty, loadSeasonTotals, ageFactor, powerHistory, powerScores, standingsThrough, evaluateTrade, tradeBalance, tradeSuggestions, projPoints, tierFor, zscores,
+    lineupStrength, rosterValue, powerRankings, earlyFinalWeek, nflWeekFinal, settleToFinishedWeek, recordWithWeek, loadWeekRows, weekPoints, weeklyRankings, loadLeagueHistory, analyzeSeasons, startSitOdds, STADIUMS, WX, INTERNATIONAL, weatherPenalty, loadSchedule, gameWeather, gameHours, awayFromHome, weekWeather, teamWeather, addKickoffs, gameLocked, computeDynasty, loadSeasonTotals, ageFactor, powerHistory, powerScores, standingsThrough, evaluateTrade, tradeBalance, tradeSuggestions, projPoints, tierFor, zscores,
     settings: { BENCH_CREDIT, BENCH_COUNT, DONE_WEIGHT, FULL_GAMES, BYE_CREDIT, WAIVER_RANK, STAR_POWER, STREAM_DISCOUNT, ROSTER_WEEKS, QUESTIONABLE, DOUBTFUL, WEEKLY_PROJ, RECENT_GAMES } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SleeperCore = api;
