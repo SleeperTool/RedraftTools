@@ -36,12 +36,12 @@ footer{color:var(--muted);font-size:13px}
 .theme button{min-height:38px;border:0;border-radius:99px;background:transparent;padding:6px 16px;font-weight:600;color:var(--muted)}
 .theme button[aria-checked="true"]{background:var(--accent);color:var(--accent-ink)}
 </style>
-<script src="leagues.js?v=2026-11-30r"></script>
+<script src="leagues.js?v=2026-12-01a"></script>
 <script>
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-11-30r";
+  var MINE = "2026-12-01a";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -68,7 +68,7 @@ footer{color:var(--muted);font-size:13px}
 <section class="group" aria-labelledby="toolsH"><h2 class="ghead" id="toolsH">Tools</h2>
 <div class="cards">
 <a class="card" href="defense.html"><span class="tag">Live</span><h3>Defense Streamer</h3><p>Ranks every defense for the next three weeks using your league's defense scoring.</p></a>
-<a class="card" href="weekly.html"><span class="tag">New</span><h3>Weekly Rankings</h3><p>QB, RB , WR, TE and Flex rankings based on your league settings and season averages</p></a>
+<a class="card" href="weekly.html"><span class="tag">New</span><h3>Player Rankings</h3><p>Weekly and rest-of-season QB, RB, WR, TE and Flex rankings with your league's scoring, matchups and strength of schedule</p></a>
 <a class="card" href="startsit.html"><span class="tag">New</span><h3>Start or Sit</h3><p>Compare up to 3 players from your roster or free agents, with a live confidence pick.</p></a>
 <a class="card" href="trade.html"><span class="tag">Live</span><h3>Trade Calculator</h3><p>Pick two teams and build a trade. A live bar shows if it's even, lopsided or a fleecing.</p></a>
 <a class="card" href="odds.html"><span class="tag">Live</span><h3>Playoff Odds</h3><p>Full simulation with lineups, injuries and byes. Enter your league ID and press Run.</p></a>

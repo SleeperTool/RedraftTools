@@ -121,12 +121,19 @@ tr.in td{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
 .roster td.v{font-family:var(--display);font-size:20px;font-weight:700}
 .roster th:nth-child(2),.roster td:nth-child(2){text-align:left}
 .toolbar{display:flex;justify-content:center;margin-top:12px}
+.sos{display:inline-block;min-width:26px;text-align:center;font-family:var(--display);font-size:15px;font-weight:700;line-height:1.35;border-radius:5px;padding:1px 5px;color:#fff;font-variant-numeric:tabular-nums}
+.roster td.sc2{text-align:center;padding-left:4px;padding-right:4px}
+.roster td.sc2.na{color:var(--muted)}
+.ph{display:none}
+@media(max-width:600px){.roster td,.roster th{padding-left:4px;padding-right:4px}.roster th{font-size:10px;letter-spacing:.02em}
+  .roster td.v{font-size:17px}.roster .pos{display:none}.roster td.ck{width:26px}.roster td.pn{font-size:14px}
+  .sos{min-width:22px;font-size:13px;padding:1px 3px}.dk{display:none}.ph{display:inline}}
 </style>
 <script>
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-11-30r";
+  var MINE = "2026-12-01a";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -138,10 +145,10 @@ tr.in td{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-11-30r"></script>
+<script src="leagues.js?v=2026-12-01a"></script>
 </head>
 <body>
-<nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="defense.html">Defense Streamer</a><a href="weekly.html">Weekly Rankings</a><a href="startsit.html">Start or Sit</a><a href="trade.html" aria-current="page">Trade Calculator</a><a href="odds.html">Playoff Odds</a><a href="power.html">Power Rankings</a><a href="analysis.html">League Analysis</a></div></nav>
+<nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="defense.html">Defense Streamer</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="trade.html" aria-current="page">Trade Calculator</a><a href="odds.html">Playoff Odds</a><a href="power.html">Power Rankings</a><a href="analysis.html">League Analysis</a></div></nav>
 <div class="wrap">
   <header>
     <h1>Trade Calculator</h1>
@@ -179,12 +186,13 @@ tr.in td{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
     <div><b>Player value (0–100).</b> What he's done and what he's projected to do: his weekly rate is 50% points per game so far and 50% Sleeper's projected points per game for the rest of the season, including your fantasy playoffs, all scored with your league's settings. Players with fewer than six games lean more on the projection. A bye week is a small penalty (it counts as 80% of a week), while weeks he's projected out count as zero. Only points above replacement count, where replacement is the 3rd-best free agent at his position. That's how positional importance and ease of replacement come in: a position your lineup needs a lot of, with a thin waiver wire, is worth more. Kickers and defenses count half because they're easy to stream. Values follow a curve so one star is worth more than two average starters, and 100 is the most valuable player in the league.</div>
     <div><b>Dynasty leagues.</b> When Sleeper says your league is dynasty, values look five seasons ahead (weighted 85%, 70%, 55%, 40% and 30%, since later seasons are less certain), so youth matters: a 23-year-old has five peak years ahead, a 30-year-old running back maybe one or two. Production still counts most. It's this season's points and projection blended with last season's points per game (60/40, leaning more on last season when he's barely played this year), scored with your league's settings. Each future season is then scaled by an age curve for his position. Running backs peak about 22–26 and fall off quickly after 28. Receivers peak about 23–28 and tight ends 24–29, and both fade more gently. Quarterbacks stay at their peak until about 33. A player's age shows under his name. Every team's draft picks for the next three drafts are listed too, with trades already made in Sleeper applied. A pick is valued like the player you'd expect to get with it: an early 1st is about the league's 15th-most-valuable asset, and value falls off quickly through later rounds. Next year's picks are slotted by the original team's current power ranking (weaker team, earlier pick). Picks further out are treated as mid-round and lose 10% per extra year. Picks don't change anyone's lineup and don't take a roster spot.</div>
     <div><b>Analysis.</b> Once both sides have something in the offer, tap Analysis for a write-up from the left team's point of view: how each starting lineup changes, where each position room ranks in the league before and after, what happens to both teams' power rankings, and the risks in what each side takes on (injuries, weeks projected out, byes during your fantasy playoffs, age, thin depth, putting more value in one player). The verdict (Do it, Lean yes, Toss-up, Lean no, Don't do it) weighs lineup change against trade value: 60/40 in redraft leagues, 50/50 for dynasty contenders, 25/75 for rebuilding dynasty teams, with serious risks counting against it. The write-up updates live as you change the offer.</div>
+    <div><b>Strength of schedule</b> (ROS SOS and Playoff SOS) ranks all 32 NFL teams for each position, from 1 (easiest, bright green) to 32 (hardest, dark red). Every defense is rated by the fantasy points, with your league's scoring, it has given up per game to that position (QBs, RBs, WRs or TEs combined) in finished games. Early in the season each defense is pulled toward the league average so one wild game doesn't skew it. A team's schedule is the average rating of its opponents: ROS covers the rest of your regular season, Playoff SOS your fantasy playoff weeks. Byes are skipped, and teammates at the same position share a rank. It updates as games are played and never changes trade values. On a computer, hover over a rank to see the weeks and opponents.</div>
     <div><b>The bar.</b> Each side's total value counts the best player fully and each extra player for less (85%, 72%, 62%…), since you can only start so many. The difference sets the bar: within 8% is an even trade, 8–20% slightly favors one team, 20–38% favors them, and more than that is a fleecing.</div>
     <div><b>Highlighted players.</b> When one side gets more value, the team getting more should add a piece. Its players (and picks in dynasty leagues) who would make it an even trade on their own, within 8%, get a soft highlight and an "Evens it" tag, best match first. If nobody does it alone, the one that gets it closest is tagged "Closest". It's a value check only, so look at the lineup change too.</div>
     <div><b>Lineup change</b> is how much each team's best starting lineup gains or loses per week for the rest of the season. A trade can be even on value and still help both teams. If a team takes back more players than it sends, it has to drop its lowest-value players.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-11-30r"></script>
+<script src="sleeper-core.js?v=2026-12-01a"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -205,7 +213,7 @@ function sideHtml(k) {
     <h2 id="sends-${k}"></h2><div class="chips" id="chips-${k}"></div>
     <div class="filters" id="filt-${k}">${["ALL", ...SleeperCore.POSITIONS, ...(B.dynasty ? ["PICK"] : [])].map((p) => `<button type="button" data-pos="${p}" aria-pressed="${p === s.pos}">${p === "ALL" ? "All" : p === "PICK" ? "Picks" : p}</button>`).join("")}</div>
     <p class="rechint" id="rechint-${k}" aria-live="polite"></p>
-    <div class="roster"><table><thead><tr><th></th><th>Player</th><th title="Trade value, 0-100">Value</th><th title="Points per game so far">PPG</th><th title="Sleeper projected points per game, rest of season">Proj</th></tr></thead><tbody id="roster-${k}"></tbody></table></div>`;
+    <div class="roster"><table><thead><tr><th></th><th>Player</th><th title="Trade value, 0-100">Value</th><th title="Points per game so far">PPG</th><th title="Sleeper projected points per game, rest of season">Proj</th><th title="Strength of schedule, rest of the regular season: 1 = easiest of 32 for his position, 32 = hardest">ROS<span class="dk"> SOS</span></th><th title="Strength of schedule in your fantasy playoff weeks: 1 = easiest of 32 for his position, 32 = hardest"><span class="dk">Playoff SOS</span><span class="ph">PO</span></th></tr></thead><tbody id="roster-${k}"></tbody></table></div>`;
 }
 function injBadge(st) {
   if (!st) return "";
@@ -234,8 +242,32 @@ function drawSide(k) {
     return `<tr class="p${sel ? " sel" : ""}${rec ? " rec" : ""}" data-k="${k}" data-pid="${esc(p.pid)}" tabindex="0" aria-pressed="${sel}">
       <td class="ck"><input type="checkbox"${sel ? " checked" : ""} tabindex="-1" aria-hidden="true"></td>
       <td class="pn"><span class="pos ${esc(p.pos)}">${esc(p.pos)}</span>${esc(p.name)}${injBadge(p.injury)}${rec && !sel ? `<span class="evtag${rec === "closest" ? " close" : ""}" title="${rec === "even" ? "Adding him makes this an even trade" : "No one evens it out alone; he gets it closest"}">${rec === "even" ? "Evens it" : "Closest"}</span>` : ""}<small>${esc(tags)}</small></td>
-      <td class="v">${p.value.toFixed(1)}</td><td>${p.games ? p.ppg.toFixed(1) : "--"}</td><td>${p.projPg ? p.projPg.toFixed(1) : "--"}</td></tr>`;
-  }).join("") || `<tr><td colspan="5" style="text-align:center;color:var(--muted)">${s.pos === "PICK" ? "No draft picks." : "No players at this position."}</td></tr>`;
+      <td class="v">${p.value.toFixed(1)}</td><td>${p.games ? p.ppg.toFixed(1) : "--"}</td><td>${p.projPg ? p.projPg.toFixed(1) : "--"}</td>${sosCell(p, "reg")}${sosCell(p, "po")}</tr>`;
+  }).join("") || `<tr><td colspan="7" style="text-align:center;color:var(--muted)">${s.pos === "PICK" ? "No draft picks." : "No players at this position."}</td></tr>`;
+}
+/* strength of schedule (display only: never changes trade values). Loads after the league, then redraws. */
+let SOS = null, SOS_STATE = "";
+function sosCell(p, key) {
+  if (!SleeperCore.SOS_POS.includes(p.pos)) return `<td class="sc2 na"></td>`;
+  if (!SOS) return `<td class="sc2 na" title="${SOS_STATE === "fail" ? "Schedule couldn't be loaded" : "Loading…"}">${SOS_STATE === "fail" ? "" : "…"}</td>`;
+  const x = SOS[key][p.pos] && SOS[key][p.pos][String(p.nfl || "").toUpperCase()];
+  const wk = key === "reg" ? SOS.regWeeks : SOS.poWeeks;
+  if (!x) return `<td class="sc2 na" title="${wk.length ? "No games in these weeks" : key === "reg" ? "Regular season is over" : "No playoff weeks left"}">–</td>`;
+  const c = SleeperCore.sosColor(x.rank, SOS.n);
+  const vs = x.opps.join(", ");
+  return `<td class="sc2"><span class="sos" style="background:${c.bg};color:${c.fg}" title="${x.rank} of ${SOS.n} for ${p.pos}s, weeks ${wk[0]}–${wk[wk.length - 1]}: vs ${esc(vs)}">${x.rank}</span></td>`;
+}
+async function loadSos(net, b) {
+  SOS = null; SOS_STATE = "";
+  try {
+    const done = Math.min(b.cw - 1, b.regEnd);
+    const d = await SleeperCore.loadDefenseData(net, b, done);
+    if (b !== B) return;                          // another league was loaded meanwhile
+    if (!Object.keys(d.sched).length) throw new Error("no schedule");
+    const dr = SleeperCore.defenseRatings(b, d.rows, d.sched, done);
+    SOS = { ...SleeperCore.sosRanges(b, dr, d.sched, b.cw), n: dr.n };
+  } catch (e) { if (b === B) SOS_STATE = "fail"; }
+  if (b === B) { drawSide("a"); drawSide("b"); }
 }
 function drawBar() {
   const ta = team(S.a.rid), tb = team(S.b.rid);
@@ -390,6 +422,7 @@ async function go(sample, dynastySample) {
     if (B.teams.length < 2) throw new Error("This league needs at least two teams.");
     S.a = { rid: B.teams[0].rid, give: [], pos: "ALL" }; S.b = { rid: B.teams[1].rid, give: [], pos: "ALL" };
     start(sample);
+    loadSos(net, B);
   } catch (e) {
     const msg = String(e && e.message || e);
     status("error", /fetch|network|abort/i.test(msg) ? "Could not reach Sleeper. Check the league ID and your connection, then try again." : msg);

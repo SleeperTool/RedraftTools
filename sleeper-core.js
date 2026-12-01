@@ -693,6 +693,147 @@
     return { rows, result, form, recentN, histTo, projWeight: pw };
   }
 
+  /* ---------------- defense vs position and strength of schedule ----------------
+     Each NFL defense is rated by the fantasy points (your league's scoring) it has allowed per game to
+     each position group: all QBs, RBs, WRs or TEs who played against it, added up for the game. Early
+     in the season a defense is pulled toward the league average (SOS_PRIOR games of it), so one wild
+     game can't make it look terrible. Rank 1 = gives up the most points = easiest matchup. */
+  const SOS_POS = ["QB", "RB", "WR", "TE"];
+  const SOS_PRIOR = 3;
+  const oppOf = (g, team) => (!g ? null : g.home === team ? g.away : g.away === team ? g.home : null);
+  // rows: { week: raw stats rows }, sched: loadSchedule(), upto: last finished week to use
+  function defenseRatings(b, rows, sched, upto) {
+    const info = (pid) => b.db[pid] || b.rowInfo[pid] || {};
+    const allowed = {}, games = {}, teams = new Set();
+    for (const wk of Object.values(sched || {})) for (const t of Object.keys(wk)) teams.add(t);
+    for (let w = 1; w <= upto; w++) {
+      const rs = rows && rows[w];
+      if (!rs || !rs.length) continue;
+      const wk = {};                            // defense -> pos -> points this week
+      for (const r of rs) {
+        const pid = rowPid(r);
+        const pos = mainPos(info(pid)) || mainPos(r.player || {}) || mainPos(r);
+        if (!SOS_POS.includes(pos)) continue;
+        const st = r.stats || {};
+        const v = num(projPoints(r, b.scoring, pos));
+        if (!("gp" in st ? num(st.gp) > 0 : v !== 0)) continue;
+        const tm = String(r.team || info(pid).team || "").toUpperCase();
+        const opp = String(oppOf(sched && sched[w] && sched[w][tm], tm) || r.opponent || "").toUpperCase();
+        if (!opp || opp === tm) continue;
+        teams.add(opp);
+        (wk[opp] = wk[opp] || { QB: 0, RB: 0, WR: 0, TE: 0 })[pos] += v;
+      }
+      for (const [d, p] of Object.entries(wk)) {
+        games[d] = (games[d] || 0) + 1;
+        const a = (allowed[d] = allowed[d] || { QB: 0, RB: 0, WR: 0, TE: 0 });
+        for (const pos of SOS_POS) a[pos] += p[pos];
+      }
+    }
+    const avg = {};
+    for (const pos of SOS_POS) {
+      const per = Object.keys(allowed).map((d) => allowed[d][pos] / games[d]);
+      avg[pos] = per.length ? mean(per) : 0;
+    }
+    const ratings = {}, ranks = {};
+    for (const t of teams) {
+      const g = games[t] || 0, a = allowed[t] || { QB: 0, RB: 0, WR: 0, TE: 0 };
+      ratings[t] = {};
+      for (const pos of SOS_POS) ratings[t][pos] = (a[pos] + SOS_PRIOR * avg[pos]) / (g + SOS_PRIOR);
+    }
+    for (const pos of SOS_POS) {
+      ranks[pos] = {};
+      [...teams].sort((x, y) => ratings[y][pos] - ratings[x][pos] || (x < y ? -1 : 1)).forEach((t, i) => { ranks[pos][t] = i + 1; });
+    }
+    return { ratings, ranks, games, avg, teams: [...teams].sort(), upto, n: teams.size };
+  }
+  // average opponent rating over `weeks` for every team, ranked 1 (easiest) .. N; byes are skipped
+  function scheduleStrength(dr, sched, weeks) {
+    const out = {};
+    for (const pos of SOS_POS) {
+      const avgs = [];
+      for (const t of dr.teams) {
+        const opps = weeks.map((w) => oppOf(sched && sched[w] && sched[w][t], t)).filter(Boolean);
+        if (!opps.length) continue;
+        avgs.push([t, mean(opps.map((o) => (dr.ratings[o] ? dr.ratings[o][pos] : dr.avg[pos]))), opps]);
+      }
+      avgs.sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1));
+      out[pos] = {};
+      avgs.forEach(([t, a, opps], i) => { out[pos][t] = { rank: i + 1, avg: a, games: opps.length, opps }; });
+    }
+    return out;
+  }
+  // both strength-of-schedule ranges the pages show: rest of the regular season and the fantasy playoffs
+  function sosRanges(b, dr, sched, from) {
+    const reg = [], po = [];
+    for (let w = from; w <= b.regEnd; w++) reg.push(w);
+    for (let w = Math.max(from, b.regEnd + 1); w <= b.lastWeek; w++) po.push(w);
+    return { reg: scheduleStrength(dr, sched, reg), po: scheduleStrength(dr, sched, po), regWeeks: reg, poWeeks: po };
+  }
+  // stats rows for every finished week + the NFL schedule (what defenseRatings needs)
+  async function loadDefenseData(net, b, upto) {
+    const weeks = [];
+    for (let w = 1; w <= upto; w++) weeks.push(w);
+    const [rs, sched] = await Promise.all([Promise.all(weeks.map((w) => loadWeekRows(net, b.season, w, "stats"))), loadSchedule(net, b.season).catch(() => ({}))]);
+    const rows = {};
+    weeks.forEach((w, i) => { rows[w] = rs[i]; });
+    return { rows, sched: sched || {} };
+  }
+  // rank 1 = bright green ... rank n = dark red (with the number always shown, so color is never the only cue)
+  function sosColor(rank, n = 32) {
+    const t = n > 1 ? Math.min(1, Math.max(0, (rank - 1) / (n - 1))) : 0.5;
+    // bright green -> amber -> dark red
+    const hue = t < 0.5 ? 135 - 95 * (t / 0.5) : 40 - 40 * ((t - 0.5) / 0.5);
+    const light = t < 0.5 ? 38 + 4 * (t / 0.5) : 42 - 14 * ((t - 0.5) / 0.5), sat = t < 0.5 ? 70 + 15 * (t / 0.5) : 85 - 15 * ((t - 0.5) / 0.5);
+    return { bg: `hsl(${hue.toFixed(0)} ${sat.toFixed(0)}% ${light.toFixed(0)}%)`, fg: "#fff" };
+  }
+  /* Rest-of-season rankings: points already scored + Sleeper's projections for every week left (fantasy
+     playoffs included). In the week being played, a player whose game is over counts what he scored.
+     o: { points: {w: weekPoints}, done, proj: {w: rows} } */
+  function restOfSeasonRankings(b, o) {
+    const info = (pid) => b.db[pid] || b.rowInfo[pid] || {};
+    const owner = {};
+    for (const t of b.teams) for (const pid of t.players) owner[pid] = t;
+    const so = {}, gms = {}, rest = {}, restW = {}, rowPl = {};
+    for (let w = 1; w <= o.done; w++) for (const [pid, g] of Object.entries(o.points[w] || {})) {
+      if (!g.played) continue;
+      so[pid] = (so[pid] || 0) + g.pts; gms[pid] = (gms[pid] || 0) + 1;
+    }
+    const weeks = [];
+    for (let w = o.done + 1; w <= b.lastWeek; w++) weeks.push(w);
+    for (const w of weeks) {
+      const live = o.points[w] || {};
+      for (const r of o.proj[w] || []) {
+        const pid = rowPid(r);
+        if (!pid) continue;
+        if (r.player) rowPl[pid] = r.player;
+        const pos = mainPos(info(pid)) || mainPos(r.player || {}) || mainPos(r);
+        if (!SOS_POS.includes(pos)) continue;
+        if (live[pid] && live[pid].played) continue;          // counted below as points scored
+        const v = num(projPoints(r, b.scoring, pos));
+        if (v > 0) { rest[pid] = (rest[pid] || 0) + v; restW[pid] = (restW[pid] || 0) + 1; }
+      }
+      for (const [pid, g] of Object.entries(live)) if (g.played) { so[pid] = (so[pid] || 0) + g.pts; gms[pid] = (gms[pid] || 0) + 1; }
+    }
+    const pids = new Set([...Object.keys(so), ...Object.keys(rest)]);
+    for (const pid of Object.keys(owner)) pids.add(pid);
+    const rows = [];
+    for (const pid of pids) {
+      const inf = Object.keys(info(pid)).length ? info(pid) : rowPl[pid] || {};
+      const pos = mainPos(inf);
+      if (!SOS_POS.includes(pos)) continue;
+      const scored = so[pid] || 0, left = rest[pid] || 0, t = owner[pid];
+      if (!scored && !left && !t) continue;
+      rows.push({ pid, pos, name: inf.full_name || [inf.first_name, inf.last_name].filter(Boolean).join(" ") || pid, nfl: String(inf.team || "").toUpperCase(),
+        injury: inf.injury_status || "", scored, games: gms[pid] || 0, ppg: gms[pid] ? scored / gms[pid] : null, rest: left, restWeeks: restW[pid] || 0,
+        total: scored + left, ownerRid: t ? t.rid : null, ownerName: t ? t.name : "" });
+    }
+    rows.sort((a, c) => c.total - a.total || c.rest - a.rest);
+    const cnt = {};
+    let flex = 0;
+    for (const r of rows) { r.posRank = cnt[r.pos] = (cnt[r.pos] || 0) + 1; if (r.pos !== "QB") r.flexRank = ++flex; }
+    return { rows, weeks };
+  }
+
   /* ---------------- start or sit: who scores the most this week ----------------
      Each player's week is modeled as normal(score, sd), floored at 0, where score is his weekly-ranking
      score (projection / average blend) and sd is how much his own scoring has swung this season, pulled
@@ -1479,7 +1620,7 @@
     };
   }
 
-  const api = { API, POSITIONS, SLOT_ACCEPTS, TIERS, liveNet, makeSampleNet, loadLeague, computeValues, bestLineup,
+  const api = { API, POSITIONS, SOS_POS, defenseRatings, scheduleStrength, sosRanges, loadDefenseData, sosColor, restOfSeasonRankings, SLOT_ACCEPTS, TIERS, liveNet, makeSampleNet, loadLeague, computeValues, bestLineup,
     lineupStrength, rosterValue, powerRankings, analyzeTrade, earlyFinalWeek, nflWeekFinal, settleToFinishedWeek, recordWithWeek, loadWeekRows, weekPoints, weeklyRankings, loadLeagueHistory, analyzeSeasons, startSitOdds, STADIUMS, WX, INTERNATIONAL, weatherPenalty, loadSchedule, gameWeather, gameHours, awayFromHome, weekWeather, teamWeather, addKickoffs, gameLocked, computeDynasty, loadSeasonTotals, ageFactor, powerHistory, powerScores, standingsThrough, evaluateTrade, tradeBalance, tradeSuggestions, projPoints, tierFor, zscores,
     settings: { BENCH_CREDIT, BENCH_COUNT, DONE_WEIGHT, FULL_GAMES, BYE_CREDIT, WAIVER_RANK, STAR_POWER, STREAM_DISCOUNT, ROSTER_WEEKS, QUESTIONABLE, DOUBTFUL, WEEKLY_PROJ, RECENT_GAMES } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
