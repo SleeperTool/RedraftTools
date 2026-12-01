@@ -674,6 +674,9 @@ def build_team_lineups(teams, league, players_db, weeks, week_feeds, hist_feeds,
                     p0, ret, lock, trust = 1.0 - hz, TYPICAL_RETURN, 0, True
                 elif str(info.get("injury_status") or "").strip().lower() == "out":
                     p0, ret, lock, trust = 0.0, args.out_return, 0, True   # misses next game; then 75%/wk back, points from projections
+            tag = str(info.get("injury_status") or "").strip().lower()
+            if getattr(args, "_stale_week", 0) and not args.no_injuries and tag in ("out", "doubtful", "questionable"):
+                p0 = max(p0, ret)                        # the tag was for the week just played
             ov = returns.get(nm.lower())
             if ov is not None:                           # manual: back from week ov onward
                 used_returns.add(nm.lower())
@@ -741,9 +744,10 @@ def live_player_points(rows):
     return out
 
 
-def injury_detail(rid, tl, players_db, weeks, repl, live_pts=None):
+def injury_detail(rid, tl, players_db, weeks, repl, live_pts=None, stale_week=0):
     """Key injured players on one team, for the web page's injury panel.
-    live_pts: points already scored in weeks[0] when that week is in progress."""
+    live_pts: points already scored in weeks[0] when that week is in progress.
+    stale_week: the week just played, when Sleeper's tags still describe it (Monday night / Tuesday)."""
     live_pts = live_pts or {}
     out = []
     for i, c in enumerate(tl.cands):
@@ -761,6 +765,8 @@ def injury_detail(rid, tl, players_db, weeks, repl, live_pts=None):
         played = live_pts.get(c.pid)
         s0 = 1 if played is not None else 0            # his week-in-progress game is already done
         parts = [f"Played week {weeks[0]} ({played:g} pts)"] if played is not None else []
+        if stale_week and played is None and st.lower() in ("out", "doubtful", "questionable"):
+            parts.append(f"{st[:1].upper()}{st[1:].lower()} week {stale_week}")
         plays_next = avail[s0] if s0 < len(weeks) else None
         if s0 >= len(weeks):
             parts.append("regular season is over after this week")
@@ -772,6 +778,9 @@ def injury_detail(rid, tl, players_db, weeks, repl, live_pts=None):
             back = min((wi for wi in has_pts if wi > s0), default=None)
             parts.append(f"projected out week {weeks[s0]}" + (f", back as early as week {weeks[back]}"
                          if back is not None else " and the rest of the regular season"))
+        elif stale_week and st.lower() in ("out", "doubtful", "questionable"):
+            parts.append(f"{plays_next:.0%} to play week {weeks[s0]}"
+                         + (f", then {c.ret:.0%} each week" if plays_next < 0.5 else ""))
         elif plays_next < 0.005:
             parts.append(f"misses week {weeks[s0]}, then {c.ret:.0%} chance each week to return")
         elif plays_next < 0.5:
@@ -1301,6 +1310,21 @@ def run_league(args, quiet=False):
         say("SCENARIO (what-if): " + ", ".join(
             f"{teams[r]['name']} {'wins' if v else 'loses'} week {w}" for (r, w), v in args.forced.items()))
 
+    # Injury tags are set for a game. From MNF's final whistle until the next week's first practice
+    # report (Monday night and Tuesday), Sleeper's tags still describe the week just played, so the
+    # first simulated week gets each player's return chance instead of the tag's own odds.
+    args._stale_week = 0
+    if weeks and not args.start_week:
+        if args._early_week:
+            args._stale_week = args._early_week
+        else:
+            try:
+                st0 = (json.loads(args.game_states) or {}).get(str(weeks[0])) or {} if getattr(args, "game_states", "") else {}
+            except (ValueError, AttributeError):
+                st0 = {}
+            et = time.gmtime(time.time() - 3600 * (5 if time.gmtime().tm_mon in (11, 12, 1, 2) else 4))
+            if et.tm_wday == 1 and weeks[0] > 1 and not any(v in ("in", "post") for v in st0.values()):
+                args._stale_week = weeks[0] - 1      # Tuesday: no new injury report yet
     rng = random.Random(args.seed)
     lineups, diag = {}, {}
     players_db = {}
@@ -1387,7 +1411,8 @@ def run_league(args, quiet=False):
     detail = []
     if lineups and not args.no_injuries:
         for rid, tl in lineups.items():
-            detail += injury_detail(rid, tl, players_db, weeks, (diag or {}).get("repl", {}), live_pts)
+            detail += injury_detail(rid, tl, players_db, weeks, (diag or {}).get("repl", {}), live_pts,
+                                    getattr(args, "_stale_week", 0))
     args._injuries = sorted(({**d, "team": names[d["roster_id"]]} for d in detail),
                             key=lambda d: (-d["hit"], -d["pts"]))
     args._live = bool(live)
@@ -1455,7 +1480,10 @@ def roster_strength(teams, league, db, feeds, weeks, args):
                 pos = player_positions(info)
                 if not pos:
                     continue
-                if w == weeks[0]:
+                if w == weeks[0] and getattr(args, "_stale_week", 0):
+                    st = str(info.get("injury_status") or "").strip().lower()
+                    v *= {"out": args.out_return, "doubtful": 0.45, "questionable": 0.85}.get(st, 1.0)
+                elif w == weeks[0]:
                     st = str(info.get("injury_status") or "").strip().lower()
                     if st == "out":
                         continue
@@ -1964,6 +1992,12 @@ def _selftest():
     post = injury_detail(1, tlw, {}, [12, 13, 14], {"WR": 2.0}, {"w": 14.2})[0]
     assert post["note"] == "Played week 12 (14.2 pts). 75% to play week 13" and post["play_next"] == 75, post
     assert post["hit"] == 7.0, post
+    out_c.p0 = max(out_c.p0, out_c.ret)              # Monday night / Tuesday: the Out tag was for week 12
+    tls = TeamLineup([out_c, bk], lu1, [13, 14])
+    for c_ in tls.cands:
+        c_.weekly = {13: c_.nominal, 14: c_.nominal}
+    stale = injury_detail(1, tls, {}, [13, 14], {"WR": 2.0}, None, 12)[0]
+    assert stale["note"] == "Out week 12. 75% to play week 13" and stale["play_next"] == 75, stale
     assert build_live(rows, {1: {}, 2: {}}, None, {1: 100.0, 2: 100.0}, {}, final=True)[1] == (20.0, 0.0, 0.0)
     # power rankings: weights, scaling, dropped component
     st = {1: {"win": 0.9, "pf": 140.0, "roster": 130.0}, 2: {"win": 0.5, "pf": 125.0, "roster": 125.0},
