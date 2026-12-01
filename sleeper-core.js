@@ -786,48 +786,75 @@
     const light = t < 0.5 ? 38 + 4 * (t / 0.5) : 42 - 14 * ((t - 0.5) / 0.5), sat = t < 0.5 ? 70 + 15 * (t / 0.5) : 85 - 15 * ((t - 0.5) / 0.5);
     return { bg: `hsl(${hue.toFixed(0)} ${sat.toFixed(0)}% ${light.toFixed(0)}%)`, fg: "#fff" };
   }
-  /* Rest-of-season rankings: points already scored + Sleeper's projections for every week left (fantasy
-     playoffs included). In the week being played, a player whose game is over counts what he scored.
+  /* Rest-of-season rankings, built like the trade values: a weekly rate (50% points per game in games he
+     played + 50% Sleeper's projected points per game in weeks he's projected to play; fewer than
+     FULL_GAMES games lean on the projection) times the weeks left through the last fantasy week.
+     Missed games so far never lower his points per game. Weeks left that he won't play are discounted:
+     a bye counts BYE_CREDIT of a week; weeks projected out count ROS_OUT_CREDITS in order (the first
+     barely hurts, each more one costs more, a player out for the rest of the season sinks).
      o: { points: {w: weekPoints}, done, proj: {w: rows} } */
+  const ROS_OUT_CREDITS = [0.8, 0.5, 0.25, 0.1];
   function restOfSeasonRankings(b, o) {
     const info = (pid) => b.db[pid] || b.rowInfo[pid] || {};
     const owner = {};
     for (const t of b.teams) for (const pid of t.players) owner[pid] = t;
-    const so = {}, gms = {}, rest = {}, restW = {}, rowPl = {};
+    const so = {}, gms = {}, rowPl = {}, livePlayed = {};
     for (let w = 1; w <= o.done; w++) for (const [pid, g] of Object.entries(o.points[w] || {})) {
       if (!g.played) continue;
       so[pid] = (so[pid] || 0) + g.pts; gms[pid] = (gms[pid] || 0) + 1;
     }
     const weeks = [];
     for (let w = o.done + 1; w <= b.lastWeek; w++) weeks.push(w);
+    const projW = {}, teamPlays = {};
     for (const w of weeks) {
+      projW[w] = {}; teamPlays[w] = new Set();
       const live = o.points[w] || {};
+      for (const [pid, g] of Object.entries(live)) if (g.played) {          // his game this week is over
+        so[pid] = (so[pid] || 0) + g.pts; gms[pid] = (gms[pid] || 0) + 1; livePlayed[pid] = w;
+      }
       for (const r of o.proj[w] || []) {
         const pid = rowPid(r);
         if (!pid) continue;
         if (r.player) rowPl[pid] = r.player;
-        const pos = mainPos(info(pid)) || mainPos(r.player || {}) || mainPos(r);
-        if (!SOS_POS.includes(pos)) continue;
-        if (live[pid] && live[pid].played) continue;          // counted below as points scored
+        const inf = info(pid);
+        const pos = mainPos(inf) || mainPos(r.player || {}) || mainPos(r);
         const v = num(projPoints(r, b.scoring, pos));
-        if (v > 0) { rest[pid] = (rest[pid] || 0) + v; restW[pid] = (restW[pid] || 0) + 1; }
+        if (v <= 0) continue;
+        const tm = String(r.team || (r.player && r.player.team) || inf.team || "").toUpperCase();
+        if (tm) teamPlays[w].add(tm);
+        if (SOS_POS.includes(pos)) projW[w][pid] = v;
       }
-      for (const [pid, g] of Object.entries(live)) if (g.played) { so[pid] = (so[pid] || 0) + g.pts; gms[pid] = (gms[pid] || 0) + 1; }
     }
-    const pids = new Set([...Object.keys(so), ...Object.keys(rest)]);
-    for (const pid of Object.keys(owner)) pids.add(pid);
+    const haveProj = weeks.some((w) => Object.keys(projW[w]).length);
+    const pids = new Set([...Object.keys(so), ...Object.keys(owner)]);
+    for (const w of weeks) for (const pid of Object.keys(projW[w])) pids.add(pid);
     const rows = [];
     for (const pid of pids) {
       const inf = Object.keys(info(pid)).length ? info(pid) : rowPl[pid] || {};
       const pos = mainPos(inf);
       if (!SOS_POS.includes(pos)) continue;
-      const scored = so[pid] || 0, left = rest[pid] || 0, t = owner[pid];
-      if (!scored && !left && !t) continue;
-      rows.push({ pid, pos, name: inf.full_name || [inf.first_name, inf.last_name].filter(Boolean).join(" ") || pid, nfl: String(inf.team || "").toUpperCase(),
-        injury: inf.injury_status || "", scored, games: gms[pid] || 0, ppg: gms[pid] ? scored / gms[pid] : null, rest: left, restWeeks: restW[pid] || 0,
-        total: scored + left, ownerRid: t ? t.rid : null, ownerName: t ? t.name : "" });
+      const nfl = String(inf.team || "").toUpperCase();
+      const g = gms[pid] || 0, scored = so[pid] || 0, ppg = g ? scored / g : 0;
+      let credit = 0, outs = 0, projSum = 0, projN = 0;
+      const byeWeeks = [], outWeeks = [];
+      for (const w of weeks) {
+        if (livePlayed[pid] === w) { credit += 1; continue; }
+        const v = projW[w][pid] || 0;
+        if (!haveProj || v > 0) { credit += 1; if (v > 0) { projSum += v; projN++; } continue; }
+        if (nfl && teamPlays[w].size > 20 && !teamPlays[w].has(nfl)) { credit += BYE_CREDIT; byeWeeks.push(w); continue; }
+        credit += ROS_OUT_CREDITS[outs] || 0; outs++; outWeeks.push(w);
+      }
+      const projPg = projN ? projSum / projN : 0;
+      const wDone = !projN ? 1 : g ? DONE_WEIGHT * Math.min(1, g / FULL_GAMES) : 0;
+      const rate = wDone * ppg + (1 - wDone) * projPg;
+      const t = owner[pid];
+      if (!scored && !rate && !t) continue;
+      rows.push({ pid, pos, name: inf.full_name || [inf.first_name, inf.last_name].filter(Boolean).join(" ") || pid, nfl,
+        injury: inf.injury_status || "", scored, games: g, ppg: g ? ppg : null, projPg: projN ? projPg : null, rate,
+        weeksLeft: weeks.length, credit, byeWeeks, outWeeks, ros: rate * credit, total: scored + projSum,
+        ownerRid: t ? t.rid : null, ownerName: t ? t.name : "" });
     }
-    rows.sort((a, c) => c.total - a.total || c.rest - a.rest);
+    rows.sort((a, c) => c.ros - a.ros || c.rate - a.rate || c.scored - a.scored);
     const cnt = {};
     let flex = 0;
     for (const r of rows) { r.posRank = cnt[r.pos] = (cnt[r.pos] || 0) + 1; if (r.pos !== "QB") r.flexRank = ++flex; }
@@ -1622,7 +1649,7 @@
 
   const api = { API, POSITIONS, SOS_POS, defenseRatings, scheduleStrength, sosRanges, loadDefenseData, sosColor, restOfSeasonRankings, SLOT_ACCEPTS, TIERS, liveNet, makeSampleNet, loadLeague, computeValues, bestLineup,
     lineupStrength, rosterValue, powerRankings, analyzeTrade, earlyFinalWeek, nflWeekFinal, settleToFinishedWeek, recordWithWeek, loadWeekRows, weekPoints, weeklyRankings, loadLeagueHistory, analyzeSeasons, startSitOdds, STADIUMS, WX, INTERNATIONAL, weatherPenalty, loadSchedule, gameWeather, gameHours, awayFromHome, weekWeather, teamWeather, addKickoffs, gameLocked, computeDynasty, loadSeasonTotals, ageFactor, powerHistory, powerScores, standingsThrough, evaluateTrade, tradeBalance, tradeSuggestions, projPoints, tierFor, zscores,
-    settings: { BENCH_CREDIT, BENCH_COUNT, DONE_WEIGHT, FULL_GAMES, BYE_CREDIT, WAIVER_RANK, STAR_POWER, STREAM_DISCOUNT, ROSTER_WEEKS, QUESTIONABLE, DOUBTFUL, WEEKLY_PROJ, RECENT_GAMES } };
+    settings: { ROS_OUT_CREDITS, BENCH_CREDIT, BENCH_COUNT, DONE_WEIGHT, FULL_GAMES, BYE_CREDIT, WAIVER_RANK, STAR_POWER, STREAM_DISCOUNT, ROSTER_WEEKS, QUESTIONABLE, DOUBTFUL, WEEKLY_PROJ, RECENT_GAMES } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SleeperCore = api;
 })(typeof self !== "undefined" ? self : this);
