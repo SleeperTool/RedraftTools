@@ -63,7 +63,6 @@ tr.in td{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
 .rk td.own.fa{color:var(--muted);font-style:italic}
 .rk td.sc{font-family:var(--display);font-size:22px;font-weight:700;color:var(--accent)}
 .rk td.res small{display:block;color:var(--muted);font-size:12px}
-.rk tr.mine td{background:color-mix(in srgb,var(--accent-soft) 55%,transparent)}
 .rk tr.off td{color:var(--muted)}
 .rk tr.off td.sc{color:var(--muted);font-size:14px;font-family:var(--body)}
 .rk td.n0{color:var(--muted)}
@@ -101,7 +100,7 @@ th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacit
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-01d";
+  var MINE = "2026-12-01e";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -113,7 +112,7 @@ th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacit
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-01d"></script>
+<script src="leagues.js?v=2026-12-01e"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="defense.html">Defense Streamer</a><a href="weekly.html" aria-current="page">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="trade.html">Trade Calculator</a><a href="odds.html">Playoff Odds</a><a href="power.html">Power Rankings</a><a href="analysis.html">League Analysis</a></div></nav>
@@ -169,7 +168,7 @@ th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacit
     <div><b>Sorting.</b> Tap any column header to sort by it, and tap again to flip the order. Tap # to go back to the rankings.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-01d"></script>
+<script src="sleeper-core.js?v=2026-12-01e"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -253,8 +252,7 @@ function drawList() {
     const own = r.ownerName ? esc(r.ownerName) : gone ? `<span title="His game has kicked off, so he can't be picked up this week">Unavailable</span>` : "Free agent";
     const resCell = !res ? "" : r.actual === null ? `<td class="res n0">--</td>`
       : `<td class="res">${r.actual.toFixed(1)}${res === "final" && r.actualRank ? `<small>${r.pos}${r.actualRank}</small>` : ""}</td>`;
-    const mine = showTeam === null && S.show !== "fa" && r.ownerRid && r.ownerRid === +store.get("wkMine");
-    return `<tr class="${r.playing ? "" : "off"}${mine ? " mine" : ""}"><td>${rank}</td>
+    return `<tr class="${r.playing ? "" : "off"}"><td>${rank}</td>
       <td class="pn"><span class="pos ${r.pos}">${r.pos}</span>${esc(r.name)}${R.result === "final" ? "" : injBadge(r.injury)}<small>${esc(tags)}<span class="own-sm">${own}</span></small></td>
       <td class="own${r.ownerName ? "" : " fa"}">${own}</td>${oppCell(r, dr)}
       ${r.playing ? `<td>${f1(r.proj)}</td><td class="${r.form === null ? "n0" : ""}">${f1(r.form)}</td><td class="sc"${r.adj ? ` title="${f1(r.rawScore)} before weather: ${esc(r.adj.parts.join(", "))}"` : ""}>${r.adj ? `<span class="wxb">−${Math.round(r.adj.pct * 100)}%</span>` : ""}${f1(r.score)}</td>`
@@ -326,8 +324,7 @@ function drawRos() {
     const tags = [r.nfl, flex ? `${r.pos}${r.posRank}` : "", r.games ? `${r.games} game${r.games === 1 ? "" : "s"}` : "no games yet",
       r.byeWeeks.length ? `bye ${wk(r.byeWeeks)}` : "", r.outWeeks.length ? `projected out ${wk(r.outWeeks)}` : ""].filter(Boolean).join(" · ");
     const pg = (x) => (x === null ? "--" : x.toFixed(1));
-    const mine = showTeam === null && S.show !== "fa" && r.ownerRid && r.ownerRid === +store.get("wkMine");
-    return `<tr class="${mine ? "mine" : ""}"><td>${flex ? r.flexRank : r.posRank}</td>
+    return `<tr><td>${flex ? r.flexRank : r.posRank}</td>
       <td class="pn"><span class="pos ${r.pos}">${r.pos}</span>${esc(r.name)}${injBadge(r.injury)}<small>${esc(tags)}<span class="rosm">${f1(r.scored)} pts · ${pg(r.ppg)} ppg · ${pg(r.projPg)} proj/g</span><span class="own-sm">${own}</span></small></td>
       <td class="own${r.ownerName ? "" : " fa"}">${own}</td><td class="hp">${f1(r.scored)}</td><td class="hp${r.ppg === null ? " n0" : ""}">${pg(r.ppg)}</td><td class="hp${r.projPg === null ? " n0" : ""}">${pg(r.projPg)}</td><td class="tot">${f1(r.ros)}</td>
       ${sosCell(r.sosReg, regW, r.pos)}${sosCell(r.sosPo, poW, r.pos)}</tr>`;
