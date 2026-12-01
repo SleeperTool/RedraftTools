@@ -647,6 +647,8 @@ def build_team_lineups(teams, league, players_db, weeks, week_feeds, hist_feeds,
             returns[nm_.strip().lower()] = int(wk_)
         except ValueError:
             raise RuntimeError(f'--return "{spec}": use "Player Name:week" (the week he is healthy again)')
+    playing = {w: {str((players_db.get(p) or {}).get("team") or "").upper()
+                   for p, v in week_feeds[w].items() if v and v > 0} for w in loaded}   # NFL teams not on bye
     lineups = {}
     for rid, team in teams.items():
         cands = []
@@ -694,6 +696,7 @@ def build_team_lineups(teams, league, players_db, weeks, week_feeds, hist_feeds,
             pool = sorted((c for c in cands if p in c.positions), key=lambda c: -c.nominal)
             keep.update(c.pid for c in pool[: need.get(p, 0) + args.depth])
         cands = sorted((c for c in cands if c.pid in keep), key=lambda c: -c.nominal)
+        stale = getattr(args, "_stale_week", 0) and not args.no_injuries and weeks and weeks[0] in loaded
         for c in cands:
             abbr = str((players_db.get(c.pid) or {}).get("team") or "").upper()
             for w in weeks:
@@ -711,6 +714,16 @@ def build_team_lineups(teams, league, players_db, weeks, week_feeds, hist_feeds,
                             c.weekly[w] = c.nominal
                     else:
                         c.weekly[w] = v
+            # Monday night / Tuesday: Sleeper may still project 0 next week only because of last week's
+            # Out tag. If his NFL team plays and he is projected the week after, use that projection,
+            # so he gets his return chance instead of a skipped week. 0 two weeks running = really out.
+            w0 = weeks[0] if weeks else None
+            if (stale and c.status.lower() in ("out", "doubtful", "questionable") and c.weekly.get(w0, 0) is None
+                    and abbr and abbr in playing.get(w0, ())):
+                nxt = c.weekly.get(weeks[1]) if len(weeks) > 1 else c.nominal
+                if nxt:
+                    c.weekly[w0] = nxt
+                    diag["bye_weeks"] -= 1
             if c.trust:
                 diag.setdefault("trusted", defaultdict(list))[rid].append(
                     (c.name, [(w, round(c.weekly.get(w) or 0.0, 1)) for w in weeks]))
@@ -770,6 +783,9 @@ def injury_detail(rid, tl, players_db, weeks, repl, live_pts=None, stale_week=0)
         plays_next = avail[s0] if s0 < len(weeks) else None
         if s0 >= len(weeks):
             parts.append("regular season is over after this week")
+        elif stale_week and st.lower() in ("out", "doubtful", "questionable") and s0 in has_pts:
+            parts.append(f"{plays_next:.0%} to play week {weeks[s0]}"     # last week's tag: his return chance
+                         + (f", then {c.ret:.0%} each week" if plays_next < 0.5 else ""))
         elif c.trust and c.p0 > 0:                     # IR / PUP / suspended: projections decide
             back = min((wi for wi in has_pts if wi >= s0), default=None)
             parts.append(f"projected back week {weeks[back]}" if back is not None
@@ -778,9 +794,6 @@ def injury_detail(rid, tl, players_db, weeks, repl, live_pts=None, stale_week=0)
             back = min((wi for wi in has_pts if wi > s0), default=None)
             parts.append(f"projected out week {weeks[s0]}" + (f", back as early as week {weeks[back]}"
                          if back is not None else " and the rest of the regular season"))
-        elif stale_week and st.lower() in ("out", "doubtful", "questionable"):
-            parts.append(f"{plays_next:.0%} to play week {weeks[s0]}"
-                         + (f", then {c.ret:.0%} each week" if plays_next < 0.5 else ""))
         elif plays_next < 0.005:
             parts.append(f"misses week {weeks[s0]}, then {c.ret:.0%} chance each week to return")
         elif plays_next < 0.5:
