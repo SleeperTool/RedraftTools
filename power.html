@@ -174,7 +174,7 @@ td .pill{display:inline-block;font-size:12px;font-weight:600;color:#fff;padding:
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-11-30m";
+  var MINE = "2026-11-30n";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -186,7 +186,7 @@ td .pill{display:inline-block;font-size:12px;font-weight:600;color:#fff;padding:
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-11-30m"></script>
+<script src="leagues.js?v=2026-11-30n"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="defense.html">Defense Streamer</a><a href="weekly.html">Weekly Rankings</a><a href="startsit.html">Start or Sit</a><a href="trade.html">Trade Calculator</a><a href="odds.html">Playoff Odds</a><a href="power.html" aria-current="page">Power Rankings</a><a href="analysis.html">League Analysis</a></div></nav>
@@ -242,7 +242,7 @@ td .pill{display:inline-block;font-size:12px;font-weight:600;color:#fff;padding:
   <div class="band" id="tierDlgBand"><span id="tierDlgTitle"></span><button type="button" id="tierDlgClose" aria-label="Close">×</button></div>
   <div class="body"><div class="range" id="tierDlgRange"></div><p class="desc" id="tierDlgDesc"></p><p class="who" id="tierDlgWho"></p></div>
 </dialog>
-<script src="sleeper-core.js?v=2026-11-30m"></script>
+<script src="sleeper-core.js?v=2026-11-30n"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -270,7 +270,7 @@ function moveHtml(m) {
 let pdfTitle = "Power Rankings";
 function render(b, rows, sample) {
   const lname = b.league.name || "Your league";
-  pdfTitle = `${lname} Week ${b.early || b.gp} Power Rankings`;
+  pdfTitle = `${lname} Week ${(b.early || b.gp) + 1} Power Rankings`;   // the week these rankings head into
   document.title = pdfTitle;          // stays set: iPhone's print sheet reads it later, as the PDF name
   $("phLeague").textContent = lname;
   $("phSub").textContent = `Week ${b.early || b.gp} · ${new Date().toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })}`;
@@ -302,7 +302,7 @@ const tierRanges = () => { const t = SleeperCore.TIERS; return t.map(([lo, n], i
 let lastRows = [];
 function buildPdf(b, rows) {
   const lname = b.league.name || "Your league";
-  const when = `Week ${b.early || b.gp} · ${new Date().toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })}`;
+  const when = `Week ${(b.early || b.gp) + 1} · ${new Date().toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })}`;
   document.querySelectorAll("#pdfDoc .pdf-league").forEach((n) => { n.textContent = lname; });
   document.querySelectorAll("#pdfDoc .pdf-when").forEach((n) => { n.textContent = when; });
   const mv = (m) => m === null ? "" : m > 0 ? `<div class="pt-mv up">▲ ${m}</div>` : m < 0 ? `<div class="pt-mv down">▼ ${-m}</div>` : `<div class="pt-mv">–</div>`;
