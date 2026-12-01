@@ -131,7 +131,7 @@ td.out{white-space:normal;min-width:220px}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-11-30p";
+  var MINE = "2026-11-30q";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -143,7 +143,7 @@ td.out{white-space:normal;min-width:220px}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-11-30p"></script>
+<script src="leagues.js?v=2026-11-30q"></script>
 </head>
 <body data-autoload="off">
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="defense.html">Defense Streamer</a><a href="weekly.html">Weekly Rankings</a><a href="startsit.html">Start or Sit</a><a href="trade.html">Trade Calculator</a><a href="odds.html" aria-current="page">Playoff Odds</a><a href="power.html">Power Rankings</a><a href="analysis.html">League Analysis</a></div></nav>
@@ -182,7 +182,7 @@ td.out{white-space:normal;min-width:220px}
   <p class="printfoot" id="oddsFoot"></p>
   <section class="panel explain">
     <div><b>How it works.</b> Each team's strength comes from its roster and its scoring history. Every simulated season plays out the remaining schedule with random weekly scores, sets each team's best lineup, applies injuries and bye weeks, then seeds the teams. The odds are the share of simulated seasons where a team gets in.</div>
-    <div><b>Columns.</b> Avg Seed is the team's average seed in the simulated seasons where it gets in. Bye Odds is the chance of landing on any seed you marked for a bye. Record Spot and Points Spot split the playoff odds by how the team got in (shown when you mix both). Playoff Odds is the total chance of getting in.</div>
+    <div><b>Columns.</b> Avg Seed is the team's average final place across every simulated season, 1 to the number of teams: the playoff seed when it gets in, otherwise its place among the teams that miss (by record, then points for). Bye Odds is the chance of landing on any seed you marked for a bye. Record Spot and Points Spot split the playoff odds by how the team got in (shown when you mix both). Playoff Odds is the total chance of getting in.</div>
     <div><b>Injuries.</b> Every simulated season re-checks who is available each week, using Sleeper's injury statuses:
       <ul>
         <li><b>Questionable:</b> 78% chance to play.</li>

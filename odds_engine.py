@@ -1003,6 +1003,7 @@ def simulate(teams, schedule, level_mean, level_sd, sigma, lineups, args, sims=N
     s0 = sigma / math.sqrt(f_tail)                    # keeps total weekly variance = sigma^2
     seeds = {rid: [0] * n_seeds for rid in ids}
     win_tot, pf_tot = dict.fromkeys(ids, 0.0), dict.fromkeys(ids, 0.0)
+    finish_tot = dict.fromkeys(ids, 0.0)              # sum of final places 1..N (seeds, then the rest by record, PF)
     forced = getattr(args, "forced", {}) or {}
     inj_w = args.injury_weight
     gauss, rand = rng.gauss, rng.random
@@ -1063,10 +1064,15 @@ def simulate(teams, schedule, level_mean, level_sd, sigma, lineups, args, sims=N
         field_ = rank_seeds(ids, rec, pf, rule=rule)
         for k, rid in enumerate(field_):
             seeds[rid][k] += 1
+        inn = set(field_)
+        rest = sorted((r for r in ids if r not in inn), key=lambda r: (
+            -((rec[r][0] + 0.5 * rec[r][2]) / max(1, sum(rec[r]))), -pf[r], -rec[r][0], r))
+        for k, rid in enumerate(field_ + rest):
+            finish_tot[rid] += k + 1
         for rid in ids:
             win_tot[rid] += rec[rid][0] + 0.5 * rec[rid][2]
             pf_tot[rid] += pf[rid]
-    return {"seeds": seeds, "win_tot": win_tot, "pf_tot": pf_tot, "n": sims}
+    return {"seeds": seeds, "win_tot": win_tot, "pf_tot": pf_tot, "finish_tot": finish_tot, "n": sims}
 
 
 # --------------------------------------------------------------------------- #
@@ -1088,8 +1094,9 @@ def build_results(teams, sim, rule="RRRRRRP", byes=()):
             "record": f"{t['wins']}-{t['losses']}" + (f"-{t['ties']}" if t["ties"] else ""),
             "pf": t["pf"], "proj_wins": sim["win_tot"][rid] / n,
             "seed1": pct(s[0], n),
-            # average seed in the seasons where the team gets in
-            "avg_seed": sum((k + 1) * c for k, c in enumerate(s)) / made if made else None,
+            # average final place over every simulated season: seeds 1..P, then the teams that miss by record, PF
+            "avg_seed": (sim["finish_tot"][rid] / n if "finish_tot" in sim
+                         else sum((k + 1) * c for k, c in enumerate(s)) / made if made else None),
             "bye": pct(sum(s[b - 1] for b in byes if b <= len(s)), n),
             "via_record": pct(sum(c for k, c in enumerate(s) if rule[k] == "R"), n),
             "via_points": pct(sum(c for k, c in enumerate(s) if rule[k] == "P"), n),
@@ -1941,7 +1948,8 @@ def _selftest():
     assert abs(sum(r["via_record"] for r in res) - 600) < 1e-6 and abs(sum(r["seed1"] for r in res) - 100) < 1e-6
     assert abs(sum(r["via_points"] for r in res) - 100) < 1e-6 and abs(sum(r["bye"] for r in res) - 100) < 1e-6
     assert all(abs(r["playoff"] - 700 / 12) < 3 for r in res)
-    assert all(1 <= r["avg_seed"] <= 7 for r in res)
+    assert all(1 <= r["avg_seed"] <= 12 for r in res)
+    assert abs(sum(r["avg_seed"] for r in res) - 78) < 1e-6          # places 1..12 used once per season
     for r in res:
         assert abs(r["playoff"] - (r["via_record"] + r["via_points"])) < 1e-9
         assert abs(r["bye"] - r["seed1"]) < 1e-9
@@ -1960,6 +1968,7 @@ def _selftest():
     assert [r["team"] for r in r2 if r["seed1"] == 100.0] == ["T1"]
     assert sorted(r["team"] for r in r2 if r["bye"] == 100.0) == ["T1", "T2"]
     assert next(r for r in r2 if r["team"] == "T12")["avg_seed"] == 7.0
+    assert [next(r for r in r2 if r["team"] == f"T{i}")["avg_seed"] for i in (7, 8, 11)] == [8.0, 9.0, 12.0]
     # live week: finished games are locked in (no unplayed starters left => deterministic winner)
     tl = {i: {"wins": 0, "losses": 0, "ties": 0, "pf": 0.0, "name": f"T{i}", "weekly_scores": []} for i in range(1, 13)}
     sch = {1: [(i, i + 1) for i in range(1, 12, 2)]}
