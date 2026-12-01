@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Weekly Rankings | Sleeper Tools</title>
+<title>Player Rankings | Sleeper Tools</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#eef2f4;--surface:#fff;--surface-2:#f6f8f9;--ink:#0f2230;--muted:#5b6f7c;--line:#d6dee3;--accent:#0d6b4d;--accent-ink:#fff;--accent-soft:#dff1ea;--warn-bg:#fff4d6;--warn-ink:#6b4a00;--bad-bg:#fde4e1;--bad-ink:#7a1d12;--display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;--body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:light}
@@ -86,13 +86,22 @@ th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacit
 @media(max-width:700px){.mix{grid-template-columns:1fr}.mix button{justify-self:start}}
 .sl{display:grid;grid-template-columns:1fr 52px;align-items:center;column-gap:10px}.sl label{grid-column:1/-1}
 .sl input[type=range]{width:100%;min-height:36px;accent-color:var(--accent)}
+.sos{display:inline-block;min-width:26px;text-align:center;font-family:var(--display);font-size:16px;font-weight:700;line-height:1.35;border-radius:5px;padding:1px 5px;color:#fff;font-variant-numeric:tabular-nums}
+.rk td.mu{text-align:center}.rk td.mu small{display:block;color:var(--muted);font-size:11px;margin-top:1px}
+.rk td.tot{font-family:var(--display);font-size:22px;font-weight:700;color:var(--accent)}
+.rosm{display:none}.ph{display:none}@media(max-width:700px){.dk{display:none}.ph{display:inline}}
+@media(max-width:700px){.rk td.mu small{display:none}.rk .sos{min-width:22px;font-size:14px;padding:1px 3px}.rk td.hp,.rk th.hp{display:none}.rosm{display:block}.rk td.tot{font-size:19px}}
+.mode{display:flex;gap:4px;margin:0 0 14px}
+.mode button{flex:1 1 0;max-width:220px;font-weight:700}
+.mode button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+[hidden]{display:none!important}
 .sl output{font-family:var(--display);font-size:24px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
 </style>
 <script>
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-11-30r";
+  var MINE = "2026-12-01a";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -104,14 +113,14 @@ th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacit
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-11-30r"></script>
+<script src="leagues.js?v=2026-12-01a"></script>
 </head>
 <body>
-<nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="defense.html">Defense Streamer</a><a href="weekly.html" aria-current="page">Weekly Rankings</a><a href="startsit.html">Start or Sit</a><a href="trade.html">Trade Calculator</a><a href="odds.html">Playoff Odds</a><a href="power.html">Power Rankings</a><a href="analysis.html">League Analysis</a></div></nav>
+<nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="defense.html">Defense Streamer</a><a href="weekly.html" aria-current="page">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="trade.html">Trade Calculator</a><a href="odds.html">Playoff Odds</a><a href="power.html">Power Rankings</a><a href="analysis.html">League Analysis</a></div></nav>
 <div class="wrap">
   <header>
-    <h1>Weekly Rankings</h1>
-    <p class="sub">QB, RB , WR, TE and Flex rankings based on your league settings and season averages</p>
+    <h1>Player Rankings</h1>
+    <p class="sub">QB, RB, WR, TE and Flex rankings with your league's scoring: any week of the season, or where every player will finish.</p>
   </header>
   <section class="panel" aria-label="League">
     <div class="row">
@@ -125,6 +134,8 @@ th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacit
   <section id="status" aria-live="polite"></section>
   <div id="app" hidden>
     <section class="panel" aria-label="Options">
+      <div class="mode" role="group" aria-label="Rankings"><button type="button" data-mode="week" aria-pressed="true">Weekly</button><button type="button" data-mode="ros" aria-pressed="false">Rest of Season</button></div>
+      <div id="weekOpts">
       <div class="controls">
         <div><label class="f" for="week">Week</label><select id="week"></select></div>
         <div><label class="f" for="form">Average</label><select id="form"><option value="season">Season average</option><option value="recent">Last 3 games</option></select></div>
@@ -136,7 +147,9 @@ th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacit
         <button id="resetW" type="button">Reset to 75 / 25</button>
       </div>
       <p class="hint">The two sliders always add up to 100%. Moving one moves the other.</p>
-      <label class="switch"><input id="wxOn" type="checkbox" role="switch"> Weather <small id="wxNote">Current week only: wind, rain, snow and cold lower QB, WR and TE scores, and RBs a little</small></label>
+      <label class="switch" id="wxRow"><input id="wxOn" type="checkbox" role="switch"> Weather <small id="wxNote">Current week only: wind, rain, snow and cold lower QB, WR and TE scores, and RBs a little</small></label>
+      </div>
+      <div id="rosOpts" hidden><div class="controls"><div class="wide"><label class="f" for="show2">Show</label><select id="show2"></select></div></div></div>
       <p class="hint" id="weekNote"></p>
     </section>
     <section class="panel rkp" aria-label="Rankings">
@@ -146,6 +159,9 @@ th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacit
     </section>
   </div>
   <section class="panel explain">
+    <div><b>Weekly or Rest of Season.</b> Weekly ranks players for one week at a time; pick any week of the season. Rest of Season ranks where every player will finish at his position: points he has already scored plus Sleeper's projected points for every week left, including your fantasy playoffs, all with your league's scoring. In the week being played, a player whose game is over counts what he actually scored. Players projected out (for example on IR) get no projected points for those weeks.</div>
+    <div><b>Opp (weekly).</b> How the defense he faces that week ranks against his position, from 1 (gives up the most fantasy points, bright green, easiest) to 32 (gives up the fewest, dark red, hardest). Defenses are rated by the points, with your league's scoring, they've allowed per game to that position (all QBs, RBs, WRs or TEs combined) in games before that week, pulled toward the league average early in the season so one wild game doesn't skew it. It's shown for context and doesn't change the score.</div>
+    <div><b>Strength of schedule (Rest of Season).</b> ROS SOS and Playoff SOS rank all 32 NFL teams for each position by the average rating of the defenses left on their schedule: ROS SOS for the rest of your regular season, Playoff SOS for your fantasy playoff weeks. 1 is the easiest (bright green), 32 the hardest (dark red). Byes are skipped and teammates at the same position share a rank. It updates as games are played.</div>
     <div><b>Score.</b> A blend of Sleeper's projected points for the week you pick and his average: points per game this season, or over his last 3 games if you choose that. The default is 75% projection and 25% average; use the sliders to change the mix (they always add up to 100%) and Reset to go back. Both use your league's own scoring. Games he didn't play (byes, injuries) don't count against his average. A player with no games yet (a rookie, or someone back from a long injury) uses his projection for the whole score.</div>
     <div><b>Weather</b> (current week only). For outdoor games, the National Weather Service forecast around kickoff lowers scores, the same way as on Start or Sit. Wind matters most: up to −22% for QBs, −19% for WR/TE and −3% for RBs in 28+ mph wind. Rain and snow cost a little more, up to a cap of 25% (QB), 22% (WR/TE) and 5% (RB). Domes, retractable roofs and international games never count. A badge shows each player's weather hit, and players are ranked on the lowered score. Turn the switch off to compare.</div>
     <div><b>Changing weeks.</b> Pick any week of the season. For a past week, form only counts games before that week, so the rankings are what they would have said at the time, and the Result column shows what each player actually scored and where he finished at his position. Future weeks use every game played so far.</div>
@@ -153,7 +169,7 @@ th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacit
     <div><b>Sorting.</b> Tap any column header to sort by it, and tap again to flip the order. Tap # to go back to the rankings.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-11-30r"></script>
+<script src="sleeper-core.js?v=2026-12-01a"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -164,10 +180,11 @@ function status(kind, text) { $("status").innerHTML = text ? `<div class="banner
 const TABS = ["QB", "RB", "WR", "TE", "FLEX"];
 const PAGE = 50;
 let B = null, NET = null, POINTS = {}, DONE = 0, PROJ = {}, R = null, notes = [];
+let RAW = {}, DRC = {}, ROS = null, SOSR = null;          // raw stats rows by week, defense ratings by week, rest-of-season data
 const DEF_PROJ = 75;
 let projPct = parseInt(store.get("wkProjW"), 10);
 if (!(projPct >= 0 && projPct <= 100)) projPct = DEF_PROJ;
-const S = { tab: store.get("wkTab") || "QB", form: store.get("wkForm") || "season", show: "all", week: 1, limit: PAGE };
+const S = { mode: store.get("wkMode") === "ros" ? "ros" : "week", tab: store.get("wkTab") || "QB", form: store.get("wkForm") || "season", show: "all", week: 1, limit: PAGE };
 if (!TABS.includes(S.tab)) S.tab = "QB";
 if (!["season", "recent"].includes(S.form)) S.form = "season";
 
@@ -184,9 +201,11 @@ function drawTabs() {
 }
 /* sortable columns: click a header to sort, click again to flip. # goes back to the ranking. */
 const SORT = { key: "rank", dir: 1 };
-const SORT_DEF = { rank: 1, name: 1, owner: 1, proj: -1, form: -1, score: -1, actual: -1 };
+const SORT_DEF = { rank: 1, name: 1, owner: 1, proj: -1, form: -1, score: -1, actual: -1, opp: 1, scored: -1, rest: -1, total: -1, sosReg: 1, sosPo: 1 };
 function sortVal(r, key, flex) {
   if (key === "rank") return flex ? r.flexRank : r.posRank;
+  if (key === "opp") return r.oppRank || null;
+  if (key === "sosReg" || key === "sosPo") { const x = r[key]; return x ? x.rank : null; }
   if (key === "name") return r.name.toLowerCase();
   if (key === "owner") return r.ownerName ? r.ownerName.toLowerCase() : null;     // free agents last
   return r[key];
@@ -206,7 +225,7 @@ function sortTh(label, key, cls = "", title = "") {
   return `<th${cls ? ` class="${cls}"` : ""}${on ? ` aria-sort="${SORT.dir > 0 ? "ascending" : "descending"}"` : ""}><button type="button" class="sort" data-sort="${key}"${title ? ` title="${esc(title)}"` : ""}>${label}<span class="arr" aria-hidden="true">${on ? (SORT.dir > 0 ? "▲" : "▼") : SORT_DEF[key] > 0 ? "▲" : "▼"}</span></button></th>`;
 }
 function drawList() {
-  if (!R) return;
+  if (!R || S.mode === "ros") return;
   const flex = S.tab === "FLEX";
   const inTab = (r) => (flex ? r.pos !== "QB" : r.pos === S.tab);
   const showTeam = /^\d+$/.test(S.show) ? +S.show : null;
@@ -216,7 +235,13 @@ function drawList() {
   const res = R.result;
   const formHead = R.form === "recent" ? `Last ${R.recentN}` : "Avg";
   const pw = Math.round(R.projWeight * 100);
-  $("head").innerHTML = `<tr>${sortTh("#", "rank", "", "Sort by ranking")}${sortTh("Player", "name")}${sortTh("Owner", "owner", "own")}${sortTh("Proj", "proj", "", "Sleeper projection for the week, your scoring")}` +
+  const dr = oppRatings();
+  for (const r of R.rows) {
+    const g = SCHED[S.week] && SCHED[S.week][String(r.nfl || "").toUpperCase()];
+    const o = String(oppOf(g, String(r.nfl || "").toUpperCase()) || r.opp || "").toUpperCase();
+    r.oppTeam = o; r.oppRank = dr && o && dr.ranks[r.pos] ? dr.ranks[r.pos][o] || null : null;
+  }
+  $("head").innerHTML = `<tr>${sortTh("#", "rank", "", "Sort by ranking")}${sortTh("Player", "name")}${sortTh("Owner", "owner", "own")}${sortTh("Opp", "opp", "", "How his opponent's defense ranks against his position: 1 = gives up the most points (easiest), 32 = the fewest")}${sortTh("Proj", "proj", "", "Sleeper projection for the week, your scoring")}` +
     `${sortTh(formHead, "form", "", R.form === "recent" ? `Average of his last ${R.recentN} games` : "Points per game this season")}${sortTh("Score", "score", "", `${pw}% projection + ${100 - pw}% ${formHead.toLowerCase()}`)}` +
     `${res ? sortTh(res === "final" ? "Result" : "So far", "actual") : ""}</tr>`;
   const shown = on.slice(0, S.limit);
@@ -231,17 +256,89 @@ function drawList() {
     const mine = showTeam === null && S.show !== "fa" && r.ownerRid && r.ownerRid === +store.get("wkMine");
     return `<tr class="${r.playing ? "" : "off"}${mine ? " mine" : ""}"><td>${rank}</td>
       <td class="pn"><span class="pos ${r.pos}">${r.pos}</span>${esc(r.name)}${R.result === "final" ? "" : injBadge(r.injury)}<small>${esc(tags)}<span class="own-sm">${own}</span></small></td>
-      <td class="own${r.ownerName ? "" : " fa"}">${own}</td>
+      <td class="own${r.ownerName ? "" : " fa"}">${own}</td>${oppCell(r, dr)}
       ${r.playing ? `<td>${f1(r.proj)}</td><td class="${r.form === null ? "n0" : ""}">${f1(r.form)}</td><td class="sc"${r.adj ? ` title="${f1(r.rawScore)} before weather: ${esc(r.adj.parts.join(", "))}"` : ""}>${r.adj ? `<span class="wxb">−${Math.round(r.adj.pct * 100)}%</span>` : ""}${f1(r.score)}</td>`
         : `<td>0.0</td><td>${f1(r.form)}</td><td class="sc">${r.status === "bye" ? "Bye" : "Out"}</td>`}${resCell}</tr>`;
   };
   $("list").innerHTML = shown.map(row).join("") + off.map(row).join("") ||
-    `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px">No players here for this week.</td></tr>`;
+    `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px">No players here for this week.</td></tr>`;
   const left = on.length - shown.length;
   $("more").hidden = left <= 0;
   $("more").textContent = `Show ${Math.min(PAGE, left)} more`;
 }
+/* ---- matchups and strength of schedule (shown for context; never changes a score) ---- */
+const oppOf = (g, t) => (!g ? null : g.home === t ? g.away : g.away === t ? g.home : null);
+function ratingsThrough(upto) {
+  if (upto < 1 || !Object.keys(SCHED).length) return null;
+  if (!DRC[upto]) DRC[upto] = SleeperCore.defenseRatings(B, RAW, SCHED, upto);
+  return DRC[upto];
+}
+// defenses as they looked going into the chosen week (finished games before it)
+const oppRatings = () => ratingsThrough(Math.min(S.week - 1, DONE));
+function sosBadge(rank, n, title) {
+  const c = SleeperCore.sosColor(rank, n);
+  return `<span class="sos" style="background:${c.bg};color:${c.fg}" title="${esc(title)}">${rank}</span>`;
+}
+function oppCell(r, dr) {
+  if (!r.playing || !r.oppRank) return `<td class="mu n0">${r.playing && r.oppTeam ? `<small>${esc(r.oppTeam)}</small>` : "--"}</td>`;
+  const n = dr.n;
+  return `<td class="mu">${sosBadge(r.oppRank, n, `${r.oppTeam} ranks ${r.oppRank} of ${n} vs ${r.pos}s (1 = gives up the most points)`)}<small>${esc(r.oppTeam)}</small></td>`;
+}
+function sosCell(x, wk, pos) {
+  if (!SOSR) return `<td class="mu n0">--</td>`;
+  if (!x) return `<td class="mu n0" title="${wk.length ? "No games in these weeks" : "No weeks left"}">–</td>`;
+  return `<td class="mu">${sosBadge(x.rank, SOSR.n, `${x.rank} of ${SOSR.n} for ${pos}s, weeks ${wk[0]}–${wk[wk.length - 1]}: vs ${x.opps.join(", ")}`)}</td>`;
+}
+function computeRos() {
+  if (!ROS) {
+    ROS = SleeperCore.restOfSeasonRankings(B, { points: POINTS, done: DONE, proj: B.proj });
+    const dr = ratingsThrough(Math.min(DONE, B.regEnd));
+    SOSR = dr ? { ...SleeperCore.sosRanges(B, dr, SCHED, DONE + 1), n: dr.n } : null;
+    for (const r of ROS.rows) {
+      r.score = r.total;
+      r.sosReg = SOSR && SOSR.reg[r.pos] ? SOSR.reg[r.pos][r.nfl] || null : null;
+      r.sosPo = SOSR && SOSR.po[r.pos] ? SOSR.po[r.pos][r.nfl] || null : null;
+    }
+  }
+  const wl = ROS.weeks;
+  $("weekNote").textContent = (DONE ? `Points scored through week ${DONE}` : "No games played yet") +
+    (wl.length ? ` + Sleeper projections for week${wl.length === 1 ? "" : "s"} ${wl[0]}${wl.length > 1 ? "–" + wl[wl.length - 1] : ""} (fantasy playoffs included).` : ". The season is over.") +
+    (SOSR ? "" : " Strength of schedule needs Sleeper's NFL schedule and at least one finished week.");
+  drawRos();
+}
+function drawRos() {
+  const flex = S.tab === "FLEX";
+  const inTab = (r) => (flex ? r.pos !== "QB" : r.pos === S.tab);
+  const showTeam = /^\d+$/.test(S.show) ? +S.show : null;
+  const keep = (r) => S.show === "all" || (S.show === "fa" ? !r.ownerRid : S.show === "owned" ? !!r.ownerRid : r.ownerRid === showTeam);
+  const list = sortList(ROS.rows.filter((r) => inTab(r) && keep(r)), flex);
+  const regW = SOSR ? SOSR.regWeeks : [], poW = SOSR ? SOSR.poWeeks : [];
+  $("head").innerHTML = `<tr>${sortTh("#", "rank", "", "Sort by projected finish")}${sortTh("Player", "name")}${sortTh("Owner", "owner", "own")}${sortTh("Pts", "scored", "hp", "Points scored so far, your scoring")}` +
+    `${sortTh("Proj", "rest", "hp", "Sleeper projected points for every week left")}${sortTh("Total", "total", "", "Projected season total: scored + projected")}` +
+    `${sortTh("ROS<span class=\"dk\"> SOS</span>", "sosReg", "", "Strength of schedule, rest of the regular season: 1 = easiest, 32 = hardest")}${sortTh("<span class=\"dk\">Playoff SOS</span><span class=\"ph\">PO</span>", "sosPo", "", "Strength of schedule in your fantasy playoff weeks: 1 = easiest, 32 = hardest")}</tr>`;
+  const shown = list.slice(0, S.limit);
+  $("list").innerHTML = shown.map((r) => {
+    const own = r.ownerName ? esc(r.ownerName) : "Free agent";
+    const tags = [r.nfl, flex ? `${r.pos}${r.posRank}` : "", r.games ? `${r.games} game${r.games === 1 ? "" : "s"}, ${r.ppg.toFixed(1)} per game` : "no games yet"].filter(Boolean).join(" · ");
+    const mine = showTeam === null && S.show !== "fa" && r.ownerRid && r.ownerRid === +store.get("wkMine");
+    return `<tr class="${mine ? "mine" : ""}"><td>${flex ? r.flexRank : r.posRank}</td>
+      <td class="pn"><span class="pos ${r.pos}">${r.pos}</span>${esc(r.name)}${injBadge(r.injury)}<small>${esc(tags)}<span class="rosm">${f1(r.scored)} scored + ${f1(r.rest)} proj</span><span class="own-sm">${own}</span></small></td>
+      <td class="own${r.ownerName ? "" : " fa"}">${own}</td><td class="hp">${f1(r.scored)}</td><td class="hp${r.rest ? "" : " n0"}">${f1(r.rest)}</td><td class="tot">${f1(r.total)}</td>
+      ${sosCell(r.sosReg, regW, r.pos)}${sosCell(r.sosPo, poW, r.pos)}</tr>`;
+  }).join("") || `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px">No players here.</td></tr>`;
+  const left = list.length - shown.length;
+  $("more").hidden = left <= 0;
+  $("more").textContent = `Show ${Math.min(PAGE, left)} more`;
+}
+function draw() { if (S.mode === "ros") { if (ROS) drawRos(); } else drawList(); }
+function drawMode() {
+  document.querySelectorAll(".mode button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.mode === S.mode));
+  $("weekOpts").hidden = S.mode === "ros"; $("rosOpts").hidden = S.mode !== "ros";
+  $("show2").value = S.show;
+}
 async function compute() {
+  drawMode();
+  if (S.mode === "ros") { status(notes.length ? "note" : "", notes.join(" ")); computeRos(); return; }
   const w = S.week;
   if (!(w in PROJ)) {
     SleeperLeagues.progress(`Getting Sleeper projections for week ${w}…`);
@@ -256,6 +353,7 @@ async function compute() {
   ensureGames(w);
   if (S.wx) ensureWeather(w);
   drawWxNote();
+  $("wxRow").hidden = !B || S.week !== B.cw;
   $("weekNote").textContent = R.result === "final"
     ? `Week ${w} is finished. Form uses games through week ${R.histTo}, so this is how the rankings looked going in.`
     : R.histTo > 0 ? `Form uses games through week ${R.histTo}.` : "No games played yet, so scores are the projection only.";
@@ -269,7 +367,7 @@ function start(sample) {
   $("week").innerHTML = Array.from({ length: last }, (_, i) => i + 1).map((w) =>
     `<option value="${w}"${w === S.week ? " selected" : ""}>Week ${w}${w === B.cw ? " (now)" : w > B.regEnd ? " (playoffs)" : ""}</option>`).join("");
   $("form").value = S.form;
-  $("show").innerHTML = `<option value="all">All players</option><option value="fa">Free agents only</option><option value="owned">Rostered only</option>` +
+  $("show").innerHTML = $("show2").innerHTML = `<option value="all">All players</option><option value="fa">Free agents only</option><option value="owned">Rostered only</option>` +
     `<optgroup label="One team">${B.teams.map((t) => `<option value="${t.rid}">${esc(t.name)}</option>`).join("")}</optgroup>`;
   S.show = "all"; S.limit = PAGE;
   drawTabs();
@@ -294,7 +392,8 @@ async function go(sample) {
       SleeperCore.loadSchedule(NET, B.season).catch(() => ({}))]);
     SCHED = sched || {}; WXW = {};
     let missing = 0;
-    weeks.forEach((w, i) => { if (!rows[i] && w <= DONE) missing++; POINTS[w] = SleeperCore.weekPoints(B, rows[i], w); });
+    RAW = {}; DRC = {}; ROS = null; SOSR = null;
+    weeks.forEach((w, i) => { if (!rows[i] && w <= DONE) missing++; RAW[w] = rows[i]; POINTS[w] = SleeperCore.weekPoints(B, rows[i], w); });
     if (!rows[weeks.length - 1] && B.cw <= B.lastWeek) delete POINTS[B.cw];       // no live stats yet
     await start(sample);
     if (missing) { notes.push(missing === DONE ? "Sleeper's weekly stats couldn't be loaded, so averages come from your league's matchups and only count weeks a player was on a roster." : `Stats were missing for ${missing} week${missing === 1 ? "" : "s"}; those use your league's matchups.`); status("note", notes.join(" ")); }
@@ -307,19 +406,26 @@ $("head").addEventListener("click", (e) => {
   const b = e.target.closest("button.sort"); if (!b) return;
   const k = b.dataset.sort;
   if (SORT.key === k) SORT.dir = -SORT.dir; else { SORT.key = k; SORT.dir = SORT_DEF[k]; }
-  S.limit = PAGE; drawList();
+  S.limit = PAGE; draw();
   const again = $("head").querySelector(`[data-sort="${k}"]`); if (again) again.focus();
 });
 $("tabs").addEventListener("click", (e) => {
   const b = e.target.closest("[data-tab]"); if (!b) return;
-  S.tab = b.dataset.tab; S.limit = PAGE; store.set("wkTab", S.tab); drawTabs(); drawList();
+  S.tab = b.dataset.tab; S.limit = PAGE; store.set("wkTab", S.tab); drawTabs(); draw();
 });
 $("week").addEventListener("change", () => { S.week = +$("week").value; S.limit = PAGE; compute(); });
 $("form").addEventListener("change", () => { S.form = $("form").value; store.set("wkForm", S.form); drawWeights(); compute(); });
-$("show").addEventListener("change", () => {
-  S.show = $("show").value; S.limit = PAGE;
+function setShow(v) {
+  S.show = v; S.limit = PAGE; $("show").value = $("show2").value = v;
   if (/^\d+$/.test(S.show)) store.set("wkMine", S.show);
-  drawList();
+  draw();
+}
+$("show").addEventListener("change", () => setShow($("show").value));
+$("show2").addEventListener("change", () => setShow($("show2").value));
+document.querySelector(".mode").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-mode]"); if (!b || b.dataset.mode === S.mode) return;
+  S.mode = b.dataset.mode; store.set("wkMode", S.mode); S.limit = PAGE; SORT.key = "rank"; SORT.dir = 1;
+  if (B) compute(); else drawMode();
 });
 /* weather: current week only, lowers scores before ranking */
 let SCHED = {}, WXW = {}, KICK = {};
@@ -383,8 +489,8 @@ $("wAvg").addEventListener("input", () => setWeights(100 - +$("wAvg").value));
 $("resetW").addEventListener("click", () => setWeights(DEF_PROJ));
 drawWeights();
 // kickoffs pass while the page is open: refresh the Free agent / Unavailable labels every minute
-setInterval(() => { if (R && B && S.week === B.cw) drawList(); }, 60000);
-$("more").addEventListener("click", () => { S.limit += PAGE; drawList(); });
+setInterval(() => { if (R && B && S.mode === "week" && S.week === B.cw) drawList(); }, 60000);
+$("more").addEventListener("click", () => { S.limit += PAGE; draw(); });
 $("run").addEventListener("click", () => go(false));
 $("demo").addEventListener("click", () => go(true));
 $("leagueId").addEventListener("keydown", (e) => { if (e.key === "Enter") go(false); });
