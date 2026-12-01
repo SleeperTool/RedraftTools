@@ -131,7 +131,7 @@ td.out{white-space:normal;min-width:220px}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-11-30k";
+  var MINE = "2026-11-30m";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -143,7 +143,7 @@ td.out{white-space:normal;min-width:220px}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-11-30k"></script>
+<script src="leagues.js?v=2026-11-30m"></script>
 </head>
 <body data-autoload="off">
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="defense.html">Defense Streamer</a><a href="weekly.html">Weekly Rankings</a><a href="startsit.html">Start or Sit</a><a href="trade.html">Trade Calculator</a><a href="odds.html" aria-current="page">Playoff Odds</a><a href="power.html">Power Rankings</a><a href="analysis.html">League Analysis</a></div></nav>
@@ -276,7 +276,6 @@ async function nflGameStates() {
     const wk = Math.trunc(+st.week) || 0, season = st.season;
     if (!wk || !season) return "";
     const out = {}, settled = {}, alias = { WSH: "WAS", JAC: "JAX", LA: "LAR" };
-    const SETTLE_MS = 4 * 3600e3;   // a week is settled once every game is final and 4h have passed since the last kickoff
     await Promise.all([wk - 1, wk].filter((w) => w >= 1).map(async (w) => {
       const d = await (await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=${season}&seasontype=2&week=${w}`)).json();
       const m = {};
@@ -290,7 +289,7 @@ async function nflGameStates() {
         for (const x of c.competitors || []) { const a = String((x.team && x.team.abbreviation) || "").toUpperCase(); if (a) m[alias[a] || a] = state; }
       }
       if (Object.keys(m).length) out[w] = m;
-      if (allPost && lastKick && Date.now() >= lastKick + SETTLE_MS) settled[w] = true;
+      if (allPost) settled[w] = true;                  // settled as soon as every game (incl. MNF) is final
     }));
     if (Object.keys(settled).length) out.settled = settled;
     return Object.keys(out).length ? JSON.stringify(out) : "";
