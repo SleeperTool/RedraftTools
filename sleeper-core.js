@@ -373,12 +373,8 @@
     catch (e) { return false; }
     const ev = (d && d.events) || [];
     const state = (e) => { const c = (e.competitions || [])[0]; return c && c.status && c.status.type && c.status.type.state; };
-    if (!ev.length || !ev.every((e) => state(e) === "post")) return false;
-    // settled: 4 hours after the last kickoff, so Sleeper's scoring has caught up with the final whistle
-    const lastKick = Math.max(...ev.map((e) => Date.parse(e.date || "")).filter(Number.isFinite));
-    return !Number.isFinite(lastKick) || Date.now() >= lastKick + SETTLE_MS;
+    return ev.length > 0 && ev.every((e) => state(e) === "post");     // counts as soon as the last game (usually MNF) is final
   }
-  const SETTLE_MS = 4 * 3600e3;
   async function earlyFinalWeek(net, b) {
     const W = b.gp + 1;
     const rows = b.matchups[W] || [];
