@@ -71,6 +71,8 @@ tr.in td{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
   .rk td.pn{min-width:0;font-size:15px}.rk td.sc{font-size:19px}.rk .pos{display:none}.rk td:first-child{padding-left:0}
   .tabs button{padding:4px 12px;font-size:18px;flex:1 1 0}.panel.rkp{padding:12px 10px}}
 .more{display:flex;justify-content:center;margin-top:12px}
+.exp{display:flex;justify-content:flex-end;margin:-4px 0 10px}
+.exp button{font-size:14px;padding:8px 14px}
 .switch{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;cursor:pointer;margin-top:10px;flex-wrap:wrap}
 .switch input{appearance:none;-webkit-appearance:none;width:46px;height:26px;border-radius:99px;background:var(--line);position:relative;cursor:pointer;margin:0;transition:background .2s;flex:0 0 auto}
 .switch input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .2s}
@@ -100,7 +102,7 @@ th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacit
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-01e";
+  var MINE = "2026-12-02a";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -112,7 +114,7 @@ th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacit
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-01e"></script>
+<script src="leagues.js?v=2026-12-02a"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="defense.html">Defense Streamer</a><a href="weekly.html" aria-current="page">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="trade.html">Trade Calculator</a><a href="odds.html">Playoff Odds</a><a href="power.html">Power Rankings</a><a href="analysis.html">League Analysis</a></div></nav>
@@ -152,6 +154,7 @@ th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacit
       <p class="hint" id="weekNote"></p>
     </section>
     <section class="panel rkp" aria-label="Rankings">
+      <div class="exp"><button id="csvBtn" type="button" title="Top 20 QBs, 40 RBs, 60 WRs, 20 TEs and 100 Flex, with the current Show filter">Export CSV</button></div>
       <div class="tabs" role="tablist" id="tabs"></div>
       <div class="scroll"><table class="rk"><thead id="head"></thead><tbody id="list"></tbody></table></div>
       <div class="more"><button id="more" type="button" hidden>Show more</button></div>
@@ -161,6 +164,7 @@ th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacit
     <div><b>Weekly or Rest of Season.</b> Weekly ranks players for one week at a time; pick any week of the season. Rest of Season ranks who will score the most from here through the last fantasy week (playoffs included), built like the Trade Calculator's values. His weekly rate is 50% points per game, counting only games he played so missed weeks never drag it down, and 50% Sleeper's projected points per game in the weeks left he's projected to play. With fewer than 6 games it leans more on the projection. Score = that rate times the weeks left, with weeks he won't play discounted: a bye counts 80% of a week, and weeks he's projected out (his team plays but Sleeper projects him for 0) count 80%, 50%, 25% and 10% in turn, then nothing. One missed game barely moves him, and a player out for the season sinks. Pts (season points so far, your scoring) is shown for reference and doesn't affect the rank.</div>
     <div><b>Opp (weekly).</b> How the defense he faces that week ranks against his position, from 1 (gives up the most fantasy points, bright green, easiest) to 32 (gives up the fewest, dark red, hardest). Defenses are rated by the points, with your league's scoring, they've allowed per game to that position (all QBs, RBs, WRs or TEs combined) in games before that week, pulled toward the league average early in the season so one wild game doesn't skew it. It's shown for context and doesn't change the score.</div>
     <div><b>Strength of schedule (Rest of Season).</b> ROS SOS and Playoff SOS rank all 32 NFL teams for each position by the average rating of the defenses left on their schedule: ROS SOS for the rest of your regular season, Playoff SOS for your fantasy playoff weeks. 1 is the easiest (bright green), 32 the hardest (dark red). Byes are skipped and teammates at the same position share a rank. It updates as games are played.</div>
+    <div><b>Export CSV.</b> Downloads the view you're on: the top 20 QBs, 40 RBs, 60 WRs, 20 TEs and 100 Flex in ranking order, limited to the Show filter. Weekly includes each player's opponent and its rank against his position, projection, average, score, a short weather note for every player it affects (current week with weather on) and both strength-of-schedule ranks. Rest of Season includes season points, games, points per game, projected points per game, byes and projected missed weeks left and both strength-of-schedule ranks; the Score column is left out since it only makes sense on the site.</div>
     <div><b>Score.</b> A blend of Sleeper's projected points for the week you pick and his average: points per game this season, or over his last 3 games if you choose that. The default is 75% projection and 25% average; use the sliders to change the mix (they always add up to 100%) and Reset to go back. Both use your league's own scoring. Games he didn't play (byes, injuries) don't count against his average. A player with no games yet (a rookie, or someone back from a long injury) uses his projection for the whole score.</div>
     <div><b>Weather</b> (current week only). For outdoor games, the National Weather Service forecast around kickoff lowers scores, the same way as on Start or Sit. Wind matters most: up to −22% for QBs, −19% for WR/TE and −3% for RBs in 28+ mph wind. Rain and snow cost a little more, up to a cap of 25% (QB), 22% (WR/TE) and 5% (RB). Domes, retractable roofs and international games never count. A badge shows each player's weather hit, and players are ranked on the lowered score. Turn the switch off to compare.</div>
     <div><b>Changing weeks.</b> Pick any week of the season. For a past week, form only counts games before that week, so the rankings are what they would have said at the time, and the Result column shows what each player actually scored and where he finished at his position. Future weeks use every game played so far.</div>
@@ -168,7 +172,7 @@ th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacit
     <div><b>Sorting.</b> Tap any column header to sort by it, and tap again to flip the order. Tap # to go back to the rankings.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-01e"></script>
+<script src="sleeper-core.js?v=2026-12-02a"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -288,11 +292,17 @@ function sosCell(x, wk, pos) {
   return `<td class="mu">${sosBadge(x.rank, SOSR.n, `${x.rank} of ${SOSR.n} for ${pos}s, weeks ${wk[0]}–${wk[wk.length - 1]}: vs ${x.opps.join(", ")}`)}</td>`;
 }
 const span = (w) => (w.length ? w[0] + (w.length > 1 ? "–" + w[w.length - 1] : "") : "");
+function ensureSos() {
+  if (SOSR === null) {
+    const dr = ratingsThrough(Math.min(DONE, B.regEnd));
+    SOSR = dr ? { ...SleeperCore.sosRanges(B, dr, SCHED, DONE + 1), n: dr.n } : false;
+  }
+  return SOSR || null;
+}
 function computeRos() {
   if (!ROS) {
     ROS = SleeperCore.restOfSeasonRankings(B, { points: POINTS, done: DONE, proj: B.proj });
-    const dr = ratingsThrough(Math.min(DONE, B.regEnd));
-    SOSR = dr ? { ...SleeperCore.sosRanges(B, dr, SCHED, DONE + 1), n: dr.n } : null;
+    ensureSos();
     for (const r of ROS.rows) {
       r.score = r.ros;
       r.sosReg = SOSR && SOSR.reg[r.pos] ? SOSR.reg[r.pos][r.nfl] || null : null;
@@ -333,6 +343,58 @@ function drawRos() {
   $("more").hidden = left <= 0;
   $("more").textContent = `Show ${Math.min(PAGE, left)} more`;
 }
+/* ---- CSV export: top 20 QB, 40 RB, 60 WR, 20 TE, 100 Flex in ranking order, current Show filter ---- */
+const CSV_LISTS = [["QB", 20], ["RB", 40], ["WR", 60], ["TE", 20], ["FLEX", 100]];
+const csvCell = (v) => { const t = v === null || v === undefined ? "" : String(v); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+const n1 = (x) => (x === null || x === undefined || !Number.isFinite(x) ? "" : x.toFixed(1));
+function keepShow(r) {
+  const team = /^\d+$/.test(S.show) ? +S.show : null;
+  return S.show === "all" || (S.show === "fa" ? !r.ownerRid : S.show === "owned" ? !!r.ownerRid : r.ownerRid === team);
+}
+function exportCsv() {
+  if (!B) return;
+  const sos = ensureSos();
+  const sosOf = (key, r) => { const x = sos && sos[key][r.pos] && sos[key][r.pos][String(r.nfl || "").toUpperCase()]; return x ? x.rank : ""; };
+  const lines = [];
+  let name;
+  const showName = S.show === "all" ? "" : S.show === "fa" ? " (free agents)" : S.show === "owned" ? " (rostered)" : ` (${(B.teams.find((t) => t.rid === +S.show) || {}).name || "team"})`;
+  const league = (B.league && B.league.name) || "League";
+  if (S.mode === "ros") {
+    computeRos();
+    lines.push(["List", "Rank", "Player", "Pos", "Pos Rank", "NFL Team", "Owner", "Season Pts", "Games", "PPG", "Proj Pts/G", "Byes Left", "Projected Out", "Injury",
+      `ROS SOS (wks ${span(sos ? sos.regWeeks : [])})`, `Playoff SOS (wks ${span(sos ? sos.poWeeks : [])})`]);
+    for (const [list, n] of CSV_LISTS) {
+      const flex = list === "FLEX";
+      const rows = ROS.rows.filter((r) => (flex ? r.pos !== "QB" : r.pos === list) && keepShow(r))
+        .sort((a, c) => (flex ? a.flexRank - c.flexRank : a.posRank - c.posRank)).slice(0, n);
+      rows.forEach((r, i) => lines.push([list, i + 1, r.name, r.pos, r.pos + r.posRank, r.nfl, r.ownerName || "Free agent", n1(r.scored), r.games, n1(r.ppg), n1(r.projPg),
+        r.byeWeeks.join(" "), r.outWeeks.join(" "), r.injury, sosOf("reg", r), sosOf("po", r)]));
+    }
+    name = `${league} Rest of Season Rankings${showName}.csv`;
+  } else {
+    if (!R) return;
+    drawList();                                    // fills opponent and opponent rank
+    const formHead = R.form === "recent" ? `Last ${R.recentN} Avg` : "Season Avg";
+    const wxOn = S.wx && S.week === B.cw;
+    lines.push(["List", "Rank", "Player", "Pos", "Pos Rank", "NFL Team", "Opp", "Opp Rank vs Pos", "Owner", "Proj", formHead, "Score", "Weather", "Injury",
+      `ROS SOS (wks ${span(sos ? sos.regWeeks : [])})`, `Playoff SOS (wks ${span(sos ? sos.poWeeks : [])})`]);
+    for (const [list, n] of CSV_LISTS) {
+      const flex = list === "FLEX";
+      const rows = R.rows.filter((r) => r.playing && (flex ? r.pos !== "QB" : r.pos === list) && keepShow(r))
+        .sort((a, c) => (flex ? a.flexRank - c.flexRank : a.posRank - c.posRank)).slice(0, n);
+      rows.forEach((r, i) => lines.push([list, i + 1, r.name, r.pos, r.pos + r.posRank, r.nfl, r.oppTeam || r.opp || "", r.oppRank || "", r.ownerName || "Free agent",
+        n1(r.proj), n1(r.form), n1(r.score), r.adj ? `-${Math.round(r.adj.pct * 100)}%: ${r.adj.parts.join(", ")}` : "", r.injury, sosOf("reg", r), sosOf("po", r)]));
+    }
+    name = `${league} Week ${S.week} Player Rankings${showName}${wxOn ? "" : " (no weather)"}.csv`;
+  }
+  const csv = "\ufeff" + lines.map((l) => l.map(csvCell).join(",")).join("\r\n");
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url; a.download = name.replace(/[\\/:*?"<>|]/g, "-");
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+$("csvBtn").addEventListener("click", exportCsv);
 function draw() { if (S.mode === "ros") { if (ROS) drawRos(); } else drawList(); }
 function drawMode() {
   document.querySelectorAll(".mode button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.mode === S.mode));
