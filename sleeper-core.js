@@ -585,6 +585,62 @@
     return { players, repl: vals.repl, haveProj: vals.haveProj, dynasty: true, teamPicks, seasons, rounds };
   }
 
+  /* ---------------- dynasty rankings ----------------
+     Players by dynasty value (computeDynasty: age curve + this and last season's production), plus generic
+     draft picks: early / mid / late 1st, 2nd and 3rd for the next three rookie drafts. Once this season's
+     rookie draft is done, the next year rolls on (2027-2029 now; 2028-2030 after the 2027 draft). */
+  async function ensureDynastyInputs(net, b) {
+    if (b.dynastyInputs) return;
+    const jobs = [];
+    if (!b.lastRows) jobs.push(loadSeasonTotals(net, +b.season - 1).then((r) => { b.lastRows = r; }).catch(() => {}));
+    if (!b.drafts || !b.drafts.length) jobs.push(net.fetchJson(`${API}/league/${b.leagueId}/drafts`).then((d) => { b.drafts = d || []; }).catch(() => {}));
+    await Promise.all(jobs);
+    b.dynastyInputs = true;
+  }
+  function dynastyRankings(b, vals) {
+    const D = computeDynasty(b, vals || computeValues(b), null);
+    const owner = {};
+    for (const t of b.teams) for (const pid of t.players) owner[pid] = t;
+    const rows = Object.values(D.players).filter((p) => POSITIONS.includes(p.pos) && SOS_POS.includes(p.pos)).map((p) => {
+      const t = owner[p.pid];
+      return { pid: p.pid, pos: p.pos, name: p.name, nfl: p.nfl, injury: p.injury, age: p.age, value: p.value, ppg: p.games ? p.ppg : null, games: p.games,
+        lastPpg: p.lastPpg, ownerRid: t ? t.rid : null, ownerName: t ? t.name : "" };
+    }).filter((r) => r.value > 0 || r.ownerRid);
+    rows.sort((a, c) => c.value - a.value);
+    const cnt = {};
+    let flex = 0;
+    rows.forEach((r, i) => { r.overall = i + 1; r.posRank = cnt[r.pos] = (cnt[r.pos] || 0) + 1; if (r.pos !== "QB") r.flexRank = ++flex; });
+    // generic picks, valued the same way as the Trade Calculator's
+    const N = b.teams.length, cur = +b.season;
+    const done = (b.drafts || []).some((d) => String(d.season) === String(cur) && d.status === "complete");
+    const pendingNow = (b.drafts || []).some((d) => String(d.season) === String(cur) && d.status !== "complete");
+    const first = pendingNow && !done ? cur : cur + 1;
+    const years = [first, first + 1, first + 2];
+    const ladder = rows.map((r) => r.value);
+    const valueAtRank = (r) => {
+      const i = Math.max(0, r - 1), lo = Math.floor(i), hi = Math.min(ladder.length - 1, lo + 1);
+      if (lo >= ladder.length) return 0;
+      return ladder[lo] + (ladder[hi] - ladder[lo]) * (i - lo);
+    };
+    const early = (N / 3 + 1) / 2, mid = (N + 1) / 2, late = N + 1 - early;
+    const picks = [];
+    years.forEach((season, k) => {
+      for (let round = 1; round <= 3; round++) {
+        for (const [tier, slot] of [["Early", early], ["Mid", mid], ["Late", late]]) {
+          const value = valueAtRank(N + 3.2 * ((round - 1) * N + slot)) * Math.pow(PICK_YEAR_DISCOUNT, k);
+          picks.push({ pid: `gpick:${season}:${round}:${tier}`, pos: "PICK", name: `${season} ${tier} ${ordinal(round)}`, season, round, tier, value });
+        }
+      }
+    });
+    picks.sort((a, c) => c.value - a.value || a.season - c.season);
+    picks.forEach((p, i) => {
+      p.posRank = i + 1;
+      const near = rows.reduce((best, r) => (!best || Math.abs(r.value - p.value) < Math.abs(best.value - p.value) ? r : best), null);
+      p.similar = near ? `${near.name} (${near.pos}${near.posRank})` : "";
+    });
+    return { rows, picks, years };
+  }
+
   /* ---------------- weekly rankings ----------------
      score = 75% (adjustable: o.projWeight) Sleeper's projection for that week + 25% form (season average, or average of his last
      few games), both scored with the league's settings. Form only uses games before the chosen week. */
@@ -1647,7 +1703,7 @@
     };
   }
 
-  const api = { API, POSITIONS, SOS_POS, defenseRatings, scheduleStrength, sosRanges, loadDefenseData, sosColor, restOfSeasonRankings, SLOT_ACCEPTS, TIERS, liveNet, makeSampleNet, loadLeague, computeValues, bestLineup,
+  const api = { API, POSITIONS, SOS_POS, dynastyRankings, ensureDynastyInputs, defenseRatings, scheduleStrength, sosRanges, loadDefenseData, sosColor, restOfSeasonRankings, SLOT_ACCEPTS, TIERS, liveNet, makeSampleNet, loadLeague, computeValues, bestLineup,
     lineupStrength, rosterValue, powerRankings, analyzeTrade, earlyFinalWeek, nflWeekFinal, settleToFinishedWeek, recordWithWeek, loadWeekRows, weekPoints, weeklyRankings, loadLeagueHistory, analyzeSeasons, startSitOdds, STADIUMS, WX, INTERNATIONAL, weatherPenalty, loadSchedule, gameWeather, gameHours, awayFromHome, weekWeather, teamWeather, addKickoffs, gameLocked, computeDynasty, loadSeasonTotals, ageFactor, powerHistory, powerScores, standingsThrough, evaluateTrade, tradeBalance, tradeSuggestions, projPoints, tierFor, zscores,
     settings: { ROS_OUT_CREDITS, BENCH_CREDIT, BENCH_COUNT, DONE_WEIGHT, FULL_GAMES, BYE_CREDIT, WAIVER_RANK, STAR_POWER, STREAM_DISCOUNT, ROSTER_WEEKS, QUESTIONABLE, DOUBTFUL, WEEKLY_PROJ, RECENT_GAMES } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
