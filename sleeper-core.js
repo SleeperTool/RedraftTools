@@ -16,6 +16,13 @@
   // From the 2027 season on, projections lead longer: points per game ramps to 35% over 8 games for rest of
   // season and trade values, and weekly rankings phase their average in over 6 games (2026 keeps the old blend).
   const BLEND_2027 = { from: 2027, done: 0.35, full: 8, weeklyFull: 6 };
+  // default weekly mix (projection share, 0-1): 75/25, and from 2027 the average builds up over the first 6 weeks
+  const weeklyDefaultProj = (b, week, done) => {
+    const BL = blendFor(b);
+    if (!BL.weeklyFull) return WEEKLY_PROJ;
+    const weeks = Math.max(0, Math.min(week - 1, done));
+    return 1 - (1 - WEEKLY_PROJ) * Math.min(1, weeks / BL.weeklyFull);
+  };
   const blendFor = (b) => (+b.season >= BLEND_2027.from ? BLEND_2027 : { done: DONE_WEIGHT, full: FULL_GAMES, weeklyFull: 0 });
   const BYE_CREDIT = 0.8;       // a bye week still counts 80% of a week (small penalty); weeks out count 0
   const WAIVER_RANK = 3;        // replacement level = 3rd best free agent at the position
@@ -711,6 +718,12 @@
     const pids = new Set(Object.keys(proj));
     for (const pid of Object.keys(owner)) pids.add(pid);       // rostered players on bye / out still show for their team
     const rows = [];
+    const teamGames = {};                              // games each NFL team has played before the chosen week
+    for (let w = 1; w <= histTo; w++) {
+      const seen = new Set();
+      for (const [pid, g] of Object.entries(o.points[w] || {})) if (g.played) { const t = String((info(pid) || {}).team || "").toUpperCase(); if (t) seen.add(t); }
+      for (const t of seen) teamGames[t] = (teamGames[t] || 0) + 1;
+    }
     for (const pid of pids) {
       const inf = Object.keys(info(pid)).length ? info(pid) : rowPl[pid] || {};
       const pos = mainPos(inf);
@@ -724,8 +737,11 @@
       const p = proj[pid] || 0;
       const nfl = String(inf.team || "").toUpperCase();
       const playing = p > 0;
-      const wf = blendFor(b).weeklyFull;                 // 2027+: the average phases in over the first games
-      const wForm = formAvg === null ? 0 : (1 - pw) * (wf ? Math.min(1, games.length / wf) : 1);
+      // 2027+: the page's default mix already ramps by week; a player who missed games gets a share of it
+      // (games he played / games his NFL team played, up to 6), so a short sample counts less. Byes don't count.
+      const wf = blendFor(b).weeklyFull;
+      const avail = Math.min(wf, teamGames[String(inf.team || "").toUpperCase()] || games.length || 1);
+      const wForm = formAvg === null ? 0 : (1 - pw) * (wf ? Math.min(1, games.length / avail) : 1);
       const score = playing ? (1 - wForm) * p + wForm * formAvg : 0;
       const t = owner[pid];
       const act = result && o.points[o.week] ? o.points[o.week][pid] : null;
@@ -1711,7 +1727,7 @@
     };
   }
 
-  const api = { API, POSITIONS, SOS_POS, dynastyRankings, ensureDynastyInputs, defenseRatings, scheduleStrength, sosRanges, loadDefenseData, sosColor, restOfSeasonRankings, SLOT_ACCEPTS, TIERS, liveNet, makeSampleNet, loadLeague, computeValues, bestLineup,
+  const api = { API, POSITIONS, weeklyDefaultProj, SOS_POS, dynastyRankings, ensureDynastyInputs, defenseRatings, scheduleStrength, sosRanges, loadDefenseData, sosColor, restOfSeasonRankings, SLOT_ACCEPTS, TIERS, liveNet, makeSampleNet, loadLeague, computeValues, bestLineup,
     lineupStrength, rosterValue, powerRankings, analyzeTrade, earlyFinalWeek, nflWeekFinal, settleToFinishedWeek, recordWithWeek, loadWeekRows, weekPoints, weeklyRankings, loadLeagueHistory, analyzeSeasons, startSitOdds, STADIUMS, WX, INTERNATIONAL, weatherPenalty, loadSchedule, gameWeather, gameHours, awayFromHome, weekWeather, teamWeather, addKickoffs, gameLocked, computeDynasty, loadSeasonTotals, ageFactor, powerHistory, powerScores, standingsThrough, evaluateTrade, tradeBalance, tradeSuggestions, projPoints, tierFor, zscores,
     settings: { BLEND_2027, ROS_OUT_CREDITS, BENCH_CREDIT, BENCH_COUNT, DONE_WEIGHT, FULL_GAMES, BYE_CREDIT, WAIVER_RANK, STAR_POWER, STREAM_DISCOUNT, ROSTER_WEEKS, QUESTIONABLE, DOUBTFUL, WEEKLY_PROJ, RECENT_GAMES } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
