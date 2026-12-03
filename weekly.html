@@ -83,6 +83,9 @@ th button.sort{background:none;border:0;padding:4px 0;min-height:32px;font:inher
 th button.sort .arr{opacity:0;font-size:10px}th button.sort:hover .arr{opacity:.45}
 th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacity:1}
 @media(max-width:700px){th button.sort{gap:1px}th:not([aria-sort]) button.sort .arr{display:none}}
+.mixline{margin:12px 0 10px;color:var(--muted);font-size:15px}.mixline b{color:var(--ink)}
+.mixline .lnk{background:none;border:0;padding:0 2px;min-height:0;color:var(--accent);font-weight:700;text-decoration:underline;cursor:pointer;font-size:15px}
+.mixline .cust{display:inline-block;background:var(--warn-bg);color:var(--warn-ink);border-radius:4px;padding:0 6px;font-weight:700;font-size:13px;margin-right:4px}
 .mix{display:grid;grid-template-columns:1fr 1fr auto;gap:12px 20px;align-items:end;margin-top:14px}
 @media(max-width:700px){.mix{grid-template-columns:1fr}.mix button{justify-self:start}}
 .sl{display:grid;grid-template-columns:1fr 52px;align-items:center;column-gap:10px}.sl label{grid-column:1/-1}
@@ -102,7 +105,7 @@ th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacit
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-02c";
+  var MINE = "2026-12-02d";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -114,7 +117,7 @@ th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacit
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-02c"></script>
+<script src="leagues.js?v=2026-12-02d"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="defense.html">Defense Streamer</a><a href="weekly.html" aria-current="page">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="trade.html">Trade Calculator</a><a href="odds.html">Playoff Odds</a><a href="power.html">Power Rankings</a><a href="analysis.html">League Analysis</a></div></nav>
@@ -139,15 +142,18 @@ th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacit
       <div id="weekOpts">
       <div class="controls">
         <div><label class="f" for="week">Week</label><select id="week"></select></div>
-        <div><label class="f" for="form">Average</label><select id="form"><option value="season">Season average</option><option value="recent">Last 3 games</option></select></div>
         <div class="wide"><label class="f" for="show">Show</label><select id="show"></select></div>
       </div>
+      <p class="mixline" id="mixLine" aria-live="polite"></p>
+      <div id="custom" hidden>
+      <div class="controls"><div><label class="f" for="form">Average</label><select id="form"><option value="season">Season average</option><option value="recent">Last 3 games</option></select></div></div>
       <div class="mix" role="group" aria-label="Score weights">
         <div class="sl"><label class="f" for="wProj">Projection</label><input id="wProj" type="range" min="0" max="100" step="5"><output id="oProj" for="wProj"></output></div>
         <div class="sl"><label class="f" for="wAvg" id="avgLab">Average</label><input id="wAvg" type="range" min="0" max="100" step="5"><output id="oAvg" for="wAvg"></output></div>
-        <button id="resetW" type="button">Reset to 75 / 25</button>
+        <button id="resetW" type="button">Reset to default</button>
       </div>
-      <p class="hint">The two sliders always add up to 100%. Moving one moves the other.</p>
+      <p class="hint">The two sliders always add up to 100%. Custom settings last until you leave the page; it always opens with the default for the week.</p>
+      </div>
       <label class="switch" id="wxRow"><input id="wxOn" type="checkbox" role="switch"> Weather <small id="wxNote">Current week only: wind, rain, snow and cold lower QB, WR and TE scores, and RBs a little</small></label>
       </div>
       <div id="rosOpts" hidden><div class="controls"><div class="wide"><label class="f" for="show2">Show</label><select id="show2"></select></div></div></div>
@@ -166,14 +172,14 @@ th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacit
     <div><b>Strength of schedule (Rest of Season).</b> ROS SOS and Playoff SOS rank all 32 NFL teams for each position by the average rating of the defenses left on their schedule: ROS SOS for the rest of your regular season, Playoff SOS for your fantasy playoff weeks. 1 is the easiest (bright green), 32 the hardest (dark red). Byes are skipped and teammates at the same position share a rank. It updates as games are played.</div>
     <div><b>Dynasty.</b> Ranks players by the same dynasty values as the Trade Calculator, scaled so 100 is the best player. Each value blends his age against his position's age curve (RBs peak and fade earliest, QBs last longest), this season's points per game and projections, and last season's points per game when he played 6+ games, all with your league's scoring. The Picks tab values early, mid and late 1st, 2nd and 3rd round picks for the next three rookie drafts. Each pick is worth about the player at a matching spot in the league's value ladder, and each extra year out is discounted 10%. Once this season's rookie draft is done, the next year is added (2027–2029 now, 2028–2030 after the 2027 draft). Similar value names the player closest in value.</div>
     <div><b>Export CSV.</b> Downloads the view you're on: the top 20 QBs, 40 RBs, 60 WRs, 20 TEs and 100 Flex in ranking order, limited to the Show filter. Dynasty includes age, overall rank, dynasty value, this and last season's points per game, plus every pick. Weekly includes each player's opponent and its rank against his position, projection, average, score, a short weather note for every player it affects (current week with weather on) and both strength-of-schedule ranks. Rest of Season includes season points, games, points per game, projected points per game, byes and projected missed weeks left and both strength-of-schedule ranks; the Score column is left out since it only makes sense on the site.</div>
-    <div><b>Score.</b> A blend of Sleeper's projected points for the week you pick and his average: points per game this season, or over his last 3 games if you choose that. The default is 75% projection and 25% average; use the sliders to change the mix (they always add up to 100%) and Reset to go back. Both use your league's own scoring. Games he didn't play (byes, injuries) don't count against his average. A player with no games yet (a rookie, or someone back from a long injury) uses his projection for the whole score. Starting in 2027, the average phases in over a player's first 6 games (for example, half weight after 3 games), so one dud week 1 doesn't drag down his week 2 score.</div>
+    <div><b>Score.</b> A blend of Sleeper's projected points for the week you pick and his average: points per game this season, or over his last 3 games if you choose that. The default is 75% projection and 25% average. Starting in 2027, the default follows the week: the average builds up over the first 6 weeks (96/4 in week 2, 87.5/12.5 in week 4, 75/25 from week 7), and a player who missed games gets a share of it based on the games his team has played. Byes don't count. Tap Customize to change the mix or use his last 3 games. A Custom label shows while you do, and the page always reopens with the default. Both use your league's own scoring. Games he didn't play (byes, injuries) don't count against his average. A player with no games yet (a rookie, or someone back from a long injury) uses his projection for the whole score. Starting in 2027, the average phases in over a player's first 6 games (for example, half weight after 3 games), so one dud week 1 doesn't drag down his week 2 score.</div>
     <div><b>Weather</b> (current week only). For outdoor games, the National Weather Service forecast around kickoff lowers scores, the same way as on Start or Sit. Wind matters most: up to −22% for QBs, −19% for WR/TE and −3% for RBs in 28+ mph wind. Rain and snow cost a little more, up to a cap of 25% (QB), 22% (WR/TE) and 5% (RB). Domes, retractable roofs and international games never count. A badge shows each player's weather hit, and players are ranked on the lowered score. Turn the switch off to compare.</div>
     <div><b>Changing weeks.</b> Pick any week of the season. For a past week, form only counts games before that week, so the rankings are what they would have said at the time, and the Result column shows what each player actually scored and where he finished at his position. Future weeks use every game played so far.</div>
     <div><b>Owners</b> are today's rosters. Players Sleeper projects for 0 points (bye or out) are left off the list, except when you show one team, where they're listed at the bottom so you can see who's missing. FLEX ranks running backs, receivers and tight ends together. In the current week, a free agent whose game has kicked off shows as <b>Unavailable</b>, since Sleeper locks him until next week; this updates by itself every minute.</div>
     <div><b>Sorting.</b> Tap any column header to sort by it, and tap again to flip the order. Tap # to go back to the rankings.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-02c"></script>
+<script src="sleeper-core.js?v=2026-12-02d"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -187,10 +193,12 @@ const PAGE = 50;
 let B = null, NET = null, POINTS = {}, DONE = 0, PROJ = {}, R = null, notes = [];
 let DYN = null;                                            // dynasty rankings (players + generic picks)
 let RAW = {}, DRC = {}, ROS = null, SOSR = null;          // raw stats rows by week, defense ratings by week, rest-of-season data
-const DEF_PROJ = 75;
-let projPct = parseInt(store.get("wkProjW"), 10);
-if (!(projPct >= 0 && projPct <= 100)) projPct = DEF_PROJ;
-const S = { mode: ["ros", "dyn"].includes(store.get("wkMode")) ? store.get("wkMode") : "week", tab: store.get("wkTab") || "QB", form: store.get("wkForm") || "season", show: "all", week: 1, limit: PAGE };
+/* score mix: the default follows the week (75/25; from 2027 the average builds up over the first 6 weeks).
+   Customize reveals the sliders; custom settings are never saved, so the page always opens on the default. */
+let customPct = null;                                      // null = default mix
+const defaultPct = () => (B ? SleeperCore.weeklyDefaultProj(B, S.week, DONE) * 100 : 75);
+const mixPct = () => (customPct === null ? defaultPct() : customPct);
+const S = { mode: ["ros", "dyn"].includes(store.get("wkMode")) ? store.get("wkMode") : "week", tab: store.get("wkTab") || "QB", form: "season", show: "all", week: 1, limit: PAGE };
 if (!TABS.concat("PICKS").includes(S.tab) || (S.tab === "PICKS" && S.mode !== "dyn")) S.tab = "QB";
 if (!["season", "recent"].includes(S.form)) S.form = "season";
 
@@ -401,7 +409,7 @@ function exportCsv() {
       rows.forEach((r, i) => lines.push([list, i + 1, r.name, r.pos, r.pos + r.posRank, r.nfl, r.oppTeam || r.opp || "", r.oppRank || "", r.ownerName || "Free agent",
         n1(r.proj), n1(r.form), n1(r.score), r.adj ? `-${Math.round(r.adj.pct * 100)}%: ${r.adj.parts.join(", ")}` : "", r.injury, sosOf("reg", r), sosOf("po", r)]));
     }
-    name = `${league} Week ${S.week} Player Rankings${showName}${wxOn ? "" : " (no weather)"}.csv`;
+    name = `${league} Week ${S.week} Player Rankings${showName}${isCustom() ? " (custom mix)" : ""}${wxOn ? "" : " (no weather)"}.csv`;
   }
   const csv = "\ufeff" + lines.map((l) => l.map(csvCell).join(",")).join("\r\n");
   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
@@ -538,7 +546,7 @@ $("tabs").addEventListener("click", (e) => {
   S.tab = b.dataset.tab; S.limit = PAGE; store.set("wkTab", S.tab); drawTabs(); draw();
 });
 $("week").addEventListener("change", () => { S.week = +$("week").value; S.limit = PAGE; compute(); });
-$("form").addEventListener("change", () => { S.form = $("form").value; store.set("wkForm", S.form); drawWeights(); compute(); });
+$("form").addEventListener("change", () => { S.form = $("form").value; drawWeights(); compute(); });
 function setShow(v) {
   S.show = v; S.limit = PAGE; $("show").value = $("show2").value = v;
   if (/^\d+$/.test(S.show)) store.set("wkMine", S.show);
@@ -563,7 +571,8 @@ function scoreAdj(r) {
   return pen.pct > 0 ? { factor: 1 - pen.pct, pct: pen.pct, parts: pen.parts } : null;
 }
 function rank() {
-  R = SleeperCore.weeklyRankings(B, { week: S.week, projRows: PROJ[S.week], points: POINTS, done: DONE, form: S.form, projWeight: projPct / 100, scoreAdj });
+  drawWeights();
+  R = SleeperCore.weeklyRankings(B, { week: S.week, projRows: PROJ[S.week], points: POINTS, done: DONE, form: S.form, projWeight: mixPct() / 100, scoreAdj });
 }
 // real kickoff times from ESPN for the current week (once), used for weather and for locking players at kickoff
 const GAMES = {};
@@ -597,20 +606,39 @@ function drawWxNote() {
   $("wxNote").textContent = t;
 }
 $("wxOn").addEventListener("change", () => { S.wx = $("wxOn").checked; store.set("ssWeather", S.wx ? "1" : "0"); if (S.wx && B) ensureWeather(S.week); drawWxNote(); if (R) { rank(); drawList(); } });
+const isCustom = () => customPct !== null || S.form !== "season";
 function drawWeights() {
-  $("wProj").value = projPct; $("wAvg").value = 100 - projPct;
-  $("oProj").textContent = projPct + "%"; $("oAvg").textContent = 100 - projPct + "%";
+  const p = mixPct(), r = Math.round(p);
+  $("wProj").value = r; $("wAvg").value = 100 - r;
+  $("oProj").textContent = r + "%"; $("oAvg").textContent = 100 - r + "%";
+  const avgName = S.form === "recent" ? "last 3 games" : "season average";
   $("avgLab").textContent = S.form === "recent" ? "Last 3 games" : "Season average";
-  $("resetW").disabled = projPct === DEF_PROJ;
+  $("resetW").disabled = !isCustom();
+  const open = !$("custom").hidden;
+  const early = customPct === null && B && Math.abs(p - 75) > 0.01;
+  $("mixLine").innerHTML = (isCustom() ? `<span class="cust">Custom</span>` : "") +
+    `Mix: <b>${r}% projection, ${100 - r}% ${avgName}</b>` + (early ? " (early-season default)" : isCustom() ? "" : " (default)") +
+    ` · <button type="button" class="lnk" id="custBtn" aria-expanded="${open}">${open ? "Hide" : "Customize"}</button>` +
+    (isCustom() ? ` · <button type="button" class="lnk" id="mixReset">Reset</button>` : "");
 }
 function setWeights(p) {
-  projPct = Math.min(100, Math.max(0, Math.round(p / 5) * 5));
-  store.set("wkProjW", String(projPct)); drawWeights();
+  customPct = Math.min(100, Math.max(0, Math.round(p / 5) * 5));
+  drawWeights();
   if (R) { rank(); drawList(); }
+}
+function resetMix() {
+  customPct = null;
+  const formWas = S.form; S.form = "season"; $("form").value = "season";
+  drawWeights();
+  if (formWas !== "season") compute(); else if (R) { rank(); drawList(); }
 }
 $("wProj").addEventListener("input", () => setWeights(+$("wProj").value));
 $("wAvg").addEventListener("input", () => setWeights(100 - +$("wAvg").value));
-$("resetW").addEventListener("click", () => setWeights(DEF_PROJ));
+$("resetW").addEventListener("click", resetMix);
+$("mixLine").addEventListener("click", (e) => {
+  if (e.target.id === "custBtn") { $("custom").hidden = !$("custom").hidden; drawWeights(); }
+  else if (e.target.id === "mixReset") resetMix();
+});
 drawWeights();
 // kickoffs pass while the page is open: refresh the Free agent / Unavailable labels every minute
 setInterval(() => { if (R && B && S.mode === "week" && S.week === B.cw) drawList(); }, 60000);
