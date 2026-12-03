@@ -124,7 +124,7 @@ tr.top td { background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-02f";
+  var MINE = "2026-12-02g";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -136,7 +136,7 @@ tr.top td { background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-02f"></script>
+<script src="leagues.js?v=2026-12-02g"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="defense.html" aria-current="page">Defense Streamer</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="trade.html">Trade Calculator</a><a href="odds.html">Playoff Odds</a><a href="power.html">Power Rankings</a><a href="analysis.html">League Analysis</a></div></nav>
@@ -204,11 +204,11 @@ tr.top td { background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
     <div><b>Weather boost</b> (current week only, on the first board). For outdoor games, the National Weather Service forecast around kickoff raises defense scores, since bad weather means fewer points and more mistakes. Wind 12–17 mph adds 3%, 18–22 mph 7%, 23–27 mph 12% and 28+ mph 16%. Rain adds 2% (heavy rain 5%), snow 3% (heavy snow 7%) and below 20°F 2%, up to +20% in all. Both defenses in a game get the same boost. Domes, retractable roofs and international games never count. A green badge shows each boost. Forecasts don't reach further ahead, so later weeks are unchanged.</div>
     <div><b>Free or Unavailable.</b> On this week's board, an unowned defense shows <b>Unavailable</b> once its game has kicked off (ESPN kickoff times, checked every minute), since Sleeper locks it until next week.</div>
     <div>It does not see Vegas lines or the opponent's quarterback news. Use it to build a shortlist, then check those for your top picks.</div>
-    <p><b>How the default rankings have done.</b> After you run, the page looks back at every finished week from week 2 on. It replays the rankings the page would have shown with the default settings (36% opponent, 24% defense, 40% Sleeper projection), using only the games played before each ranking, then averages what its top 5 and top 10 actually scored with your league's scoring. A week is counted once for each week it was on the board: week 3 was ranked in week 2 and week 3, so it counts twice, and each new week adds more. It uses Sleeper's final projection for each week, since earlier versions aren't saved, and every defense, since who was available changes over the season.</p>
+    <p><b>How the default rankings have done.</b> After you run, the page looks back at every finished week from week 2 on. It replays the ranking the page would have shown going into each week, with the default settings (36% opponent, 24% defense, 40% Sleeper projection), using only the games played before each ranking, then averages what its top 5 and top 10 actually scored with your league's scoring. Each finished week gets one ranking, the one made going into it, and every top-5 and top-10 score is pooled, so after week 13 the top 10 average covers 120 scores. It uses every defense, since who was available changes over the season.</p>
 </section>
 </div>
 
-<script src="sleeper-core.js?v=2026-12-02f"></script>
+<script src="sleeper-core.js?v=2026-12-02g"></script>
 <script>
 /* ====================== CORE START (no DOM in here) ====================== */
 const ALIAS = { JAC: "JAX", WSH: "WAS", LA: "LAR", OAK: "LV", SD: "LAC", STL: "LAR" };
@@ -456,11 +456,10 @@ async function computeAll(net, leagueId, opts, progress) {
   const bt = { scoring, season, sched, target, rows: Object.fromEntries(weekRows.map((x) => [x.w, x.rows])) };
   return { bt, leagueName: league.name || "Your league", season: String(season), recent, weeksAhead, past, nGames: games.length, mu: fit.mu, blend, oppWeight: wt.oppWeight, boards, notes, noProj };
 }
-/* Look back: how the default rankings did. For every finished week T from week 2 on, rank it the way the
-   page would have each week it was on the board (made in week k+1 with weeks 1..k learned, k = 1..T-1), with
-   the default sliders and every defense (ownership changes, so free agents only isn't replayed). Then average
-   what the top 5 and top 10 actually scored. Week 3 counts twice, week 4 three times, and so on.
-   Projections are Sleeper's final ones for that week (earlier versions aren't kept). */
+/* Look back: how the default rankings did. Every finished week T from week 2 on gets one ranking, the
+   "this week" board going into it (learned from weeks 1..T-1), with the default sliders and every defense
+   (ownership changes, so free agents only isn't replayed). The top 5 and top 10's actual scores are pooled
+   across weeks: after week 13 that's 60 and 120 scores. */
 const DEFAULT_PCT = [36, 24, 40];
 async function backtest(net, bt, progress) {
   const say = progress || (() => {});
@@ -497,12 +496,13 @@ async function backtest(net, bt, progress) {
   const sums = { 5: 0, 10: 0 }, all = [];
   let sets = 0;
   const perWeek = {};
+  const pool = { 5: [], 10: [] };
   for (let k = 1; k < last; k++) {
     const games = [];
     for (let w = 1; w <= k; w++) games.push(...gamesBy[w]);
     if (games.length < 20) continue;
     const fit = fitEffects(games, 4, 4);
-    for (let T = k + 1; T <= last; T++) {
+    for (let T = k + 1; T <= k + 1; T++) {
       const teams = Object.keys(actual[T]);
       if (teams.length < 10) continue;
       const blend = proj[T] ? wt.blend : 0;
@@ -513,6 +513,7 @@ async function backtest(net, bt, progress) {
         return { t, val: pj === null ? model : (1 - blend) * model + blend * pj, skill: fit.skill.get(t) || 0 };
       }).sort((a, b) => b.val - a.val || b.skill - a.skill || (a.t < b.t ? -1 : 1));
       const avgTop = (n) => mean(ranked.slice(0, n).map((x) => actual[T][x.t]));
+      for (const n of [5, 10]) pool[n].push(...ranked.slice(0, n).map((x) => actual[T][x.t]));
       sums[5] += avgTop(5); sums[10] += avgTop(10); sets++;
       (perWeek[T] = perWeek[T] || { sets: 0, top5: 0, top10: 0 });
       perWeek[T].sets++; perWeek[T].top5 += avgTop(5); perWeek[T].top10 += avgTop(10);
@@ -520,7 +521,7 @@ async function backtest(net, bt, progress) {
   }
   if (!sets) return null;
   for (let T = 2; T <= last; T++) all.push(...Object.values(actual[T]));
-  return { sets, first: 2, last, top5: sums[5] / sets, top10: sums[10] / sets, avgAll: mean(all), perWeek };
+  return { sets, first: 2, last, top5: mean(pool[5]), top10: mean(pool[10]), n5: pool[5].length, n10: pool[10].length, avgAll: mean(all), perWeek };
 }
 /* ======================= CORE END ======================= */
 
@@ -700,7 +701,7 @@ if (typeof document !== "undefined") {
     el.innerHTML = `<h3>How the default rankings have done</h3>
       <p class="lb"><b>Top 5 defenses scored an average of ${r.top5.toFixed(1)} points</b></p>
       <p class="lb"><b>Top 10 defenses scored an average of ${r.top10.toFixed(1)} points</b></p>
-      <p class="tiny">${wk}, ${r.sets} rankings, your league's scoring, default settings, all defenses. Each week counts once for every week it was on the board, so week 3 counts twice and later weeks more. The average defense scored ${r.avgAll.toFixed(1)}.</p>`;
+      <p class="tiny">${wk}: each week's ranking going into that week, with your league's scoring, default settings and all defenses (${r.n5} top-5 and ${r.n10} top-10 scores). The average defense scored ${r.avgAll.toFixed(1)}.</p>`;
     el.hidden = false;
   }
   async function go(sample) {
