@@ -132,7 +132,7 @@ tr.top td { background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-03a";
+  var MINE = "2026-12-03b";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -144,7 +144,7 @@ tr.top td { background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-03a"></script>
+<script src="leagues.js?v=2026-12-03b"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="defense.html" aria-current="page">Defense Streamer</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="trade.html">Trade Calculator</a><a href="odds.html">Playoff Odds</a><a href="power.html">Power Rankings</a><a href="analysis.html">League Analysis</a></div></nav>
@@ -193,7 +193,7 @@ tr.top td { background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
         <p class="hint">Sleeper's own projected defense stats, scored with your league's settings.</p>
       </div>
       <div class="row">
-        <button id="reset" type="button">Reset to recommended (36 / 24 / 40)</button>
+        <button id="reset" type="button">Reset to default (36 / 24 / 40)</button>
         <span class="tiny" id="sumNote">The three always add to 100%.</span>
       </div>
     </div>
@@ -208,15 +208,16 @@ tr.top td { background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
   <section class="panel explain">
     <div><b>How the score works.</b> Each defense's score is the points we expect it to score in your league that week. It mixes the three weights above: how generous the opponent's offense has been, how good the defense itself is, and Sleeper's projection.</div>
     <div>The first two come from every completed game this season, scored with your league's own defense settings. The model estimates defense quality and offense generosity together, so a defense is not credited for facing weak offenses. Early in the season the estimates are pulled toward average.</div>
+    <div><b>Default weights change early in the season.</b> The history model learns from games already played, so with only a week or two it's mostly noise. The default leans on Sleeper's projection early and gives the history model more each week (opponent / defense / Sleeper): week 2 6 / 4 / 90, week 3 12 / 8 / 80, week 4 18 / 12 / 70, week 5 24 / 16 / 60, week 6 30 / 20 / 50, week 7 33 / 22 / 45, and week 8 on 36 / 24 / 40. The sliders open on the current week's default. Moving them makes a custom mix for that run, which isn't saved, and Reset goes back to the week's default.</div>
     <div><b>Season average or last 3 weeks.</b> The history model learns how generous each offense is and how good each defense is from completed games: the whole season by default, or only the last 3 weeks for recent form (a new quarterback, injuries, a hot streak). With fewer games, every team is pulled more toward average, so a single blowout can't swing it too far.</div>
     <div><b>Weather boost</b> (current week only, on the first board). For outdoor games, the National Weather Service forecast around kickoff raises defense scores, since bad weather means fewer points and more mistakes. Wind 12–17 mph adds 3%, 18–22 mph 7%, 23–27 mph 12% and 28+ mph 16%. Rain adds 2% (heavy rain 5%), snow 3% (heavy snow 7%) and below 20°F 2%, up to +20% in all. Both defenses in a game get the same boost. Domes, retractable roofs and international games never count. A green badge shows each boost. Forecasts don't reach further ahead, so later weeks are unchanged.</div>
     <div><b>Free or Unavailable.</b> On this week's board, an unowned defense shows <b>Unavailable</b> once its game has kicked off (ESPN kickoff times, checked every minute), since Sleeper locks it until next week.</div>
     <div>It does not see Vegas lines or the opponent's quarterback news. Use it to build a shortlist, then check those for your top picks.</div>
-    <p><b>How the default rankings have done.</b> After you run, the page looks back at every finished week from week 2 on. It replays the ranking the page would have shown going into each week, with the default settings (36% opponent, 24% defense, 40% Sleeper projection), using only the games played before each ranking, then averages what its top 5 and top 10 actually scored with your league's scoring. Below that, it ranks the same weeks by Sleeper's projections alone, scored your way, so you can see how much the site's blend adds. Each finished week gets one ranking, the one made going into it, and every top-5 and top-10 score is pooled, so after week 13 the top 10 average covers 120 scores. It uses every defense, since who was available changes over the season.</p>
+    <p><b>How the default rankings have done.</b> After you run, the page looks back at every finished week from week 2 on. It replays the ranking the page would have shown going into each week, with that week's default settings (see above, 36 / 24 / 40 from week 8 on), using only the games played before each ranking, then averages what its top 5 and top 10 actually scored with your league's scoring. Below that, it ranks the same weeks by Sleeper's projections alone, scored your way, so you can see how much the site's blend adds. Each finished week gets one ranking, the one made going into it, and every top-5 and top-10 score is pooled, so after week 13 the top 10 average covers 120 scores. It uses every defense, since who was available changes over the season.</p>
 </section>
 </div>
 
-<script src="sleeper-core.js?v=2026-12-03a"></script>
+<script src="sleeper-core.js?v=2026-12-03b"></script>
 <script>
 /* ====================== CORE START (no DOM in here) ====================== */
 const ALIAS = { JAC: "JAX", WSH: "WAS", LA: "LAR", OAK: "LV", SD: "LAC", STL: "LAR" };
@@ -384,7 +385,7 @@ async function fetchSchedule(net, season) {
 /* Everything the page needs, with no DOM. `net.fetchJson(url)` is real or sample data. */
 async function computeAll(net, leagueId, opts, progress) {
   const say = progress || (() => {});
-  const { pct, freeOnly, shrinkDef = 4, shrinkOpp = 4, lastWeek = 18 } = opts;
+  const { freeOnly, shrinkDef = 4, shrinkOpp = 4, lastWeek = 18 } = opts;
   const RECENT_WEEKS = 3;
   const notes = [];
   say("Reading your league…", 1, 4);
@@ -421,7 +422,7 @@ async function computeAll(net, leagueId, opts, progress) {
       games.push([r.team, opp, defPoints(r.stats, scoring)]);
     }
   }
-  if (games.length < (recent ? 40 : 100)) throw new Error(`Only ${games.length} defense games could be read from Sleeper, which is too few. The stats feed may be unavailable right now.`);
+  if (games.length < 20) throw new Error(`Only ${games.length} defense games could be read from Sleeper, which is too few. The stats feed may be unavailable right now.`);
 
   say("Getting projections and ownership…", 4, 4);
   const proj = {};
@@ -437,6 +438,7 @@ async function computeAll(net, leagueId, opts, progress) {
   }
   if (!weeksAhead.some((w) => sched[w] && Object.keys(sched[w]).length)) throw new Error("Could not find the NFL opponents for the coming weeks from any Sleeper source.");
 
+  const pct = opts.pct || defaultPctFor(target);             // no custom sliders: this week's default
   const wt = weightsFrom(pct);
   let blend = Object.keys(proj).length ? wt.blend : 0;
   if (!Object.keys(proj).length) {
@@ -462,13 +464,17 @@ async function computeAll(net, leagueId, opts, progress) {
   const boards = weekBoards(rows, weeksAhead.length, freeOnly && Object.keys(owners).length > 0);
   const noProj = weeksAhead.filter((w) => !proj[w]);                  // shown on those weeks' boards
   const bt = { scoring, season, sched, target, rows: Object.fromEntries(weekRows.map((x) => [x.w, x.rows])) };
-  return { bt, leagueName: league.name || "Your league", season: String(season), recent, weeksAhead, past, nGames: games.length, mu: fit.mu, blend, oppWeight: wt.oppWeight, boards, notes, noProj };
+  return { pct, isDefault: !opts.pct, target, bt, leagueName: league.name || "Your league", season: String(season), recent, weeksAhead, past, nGames: games.length, mu: fit.mu, blend, oppWeight: wt.oppWeight, boards, notes, noProj };
 }
 /* Look back: how the default rankings did. Every finished week T from week 2 on gets one ranking, the
-   "this week" board going into it (learned from weeks 1..T-1), with the default sliders and every defense
+   "this week" board going into it (learned from weeks 1..T-1), with that week's default sliders and every defense
    (ownership changes, so free agents only isn't replayed). The top 5 and top 10's actual scores are pooled
    across weeks: after week 13 that's 60 and 120 scores. */
 const DEFAULT_PCT = [36, 24, 40];
+/* Default sliders by the week being ranked (opponent / defense / Sleeper projection). The history model
+   learns from the weeks already played, so it starts small and grows; week 8 on uses 36 / 24 / 40. */
+const DEFAULT_SCHEDULE = { 2: [6, 4, 90], 3: [12, 8, 80], 4: [18, 12, 70], 5: [24, 16, 60], 6: [30, 20, 50], 7: [33, 22, 45] };
+function defaultPctFor(week) { return (week <= 1 ? [0, 0, 100] : DEFAULT_SCHEDULE[week] || DEFAULT_PCT).slice(); }
 async function backtest(net, bt, progress) {
   const say = progress || (() => {});
   const { scoring, season, sched, target } = bt;
@@ -500,7 +506,6 @@ async function backtest(net, bt, progress) {
     for (const x of r) { const v = projDefPoints(x.stats, scoring); if (v !== null) pw[x.team] = v; }
     if (Object.keys(pw).length) proj[w] = pw;
   }
-  const wt = weightsFrom(DEFAULT_PCT);
   const sums = { 5: 0, 10: 0 }, all = [];
   let sets = 0;
   const perWeek = {};
@@ -517,6 +522,7 @@ async function backtest(net, bt, progress) {
     for (let T = k + 1; T <= k + 1; T++) {
       const teams = Object.keys(actual[T]);
       if (teams.length < 10) continue;
+      const wt = weightsFrom(defaultPctFor(T));             // the default the page used going into week T
       const blend = proj[T] ? wt.blend : 0;
       const ranked = teams.map((t) => {
         const o = opp[T][t];
@@ -608,8 +614,9 @@ const liveNet = {
 /* ------------------------------ page ------------------------------ */
 if (typeof document !== "undefined") {
   const $ = (id) => document.getElementById(id);
-  const REC = [36, 24, 40];
-  let pct = REC.slice();
+  let pct = DEFAULT_PCT.slice();
+  let custom = false;                                       // sliders moved by hand (never saved)
+  let defWeek = 0;                                          // the week whose default the sliders show
   let busy = false;
   const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 
@@ -628,9 +635,19 @@ if (typeof document !== "undefined") {
     if (s === 0) { next[others[0]] = Math.floor(rest / 2); next[others[1]] = rest - Math.floor(rest / 2); }
     else { next[others[0]] = Math.round((pct[others[0]] / s) * rest); next[others[1]] = rest - next[others[0]]; }
     setPct(next);
+    custom = true; drawDefaultNote();
+  }
+  function drawDefaultNote() {
+    const d = defaultPctFor(defWeek || 8);
+    $("reset").textContent = `Reset to ${defWeek && defWeek < 8 ? `week ${defWeek} ` : ""}default (${d.join(" / ")})`;
+    $("reset").disabled = !custom;
+    $("sumNote").textContent = custom ? "Custom weights: press Run to use them. The three always add to 100%." :
+      defWeek && defWeek < 8 ? `Week ${defWeek} default: early in the season Sleeper's projection leads, and the history model grows each week until week 8. The three always add to 100%.` :
+      "Default weights. The three always add to 100%.";
   }
   ["wOpp", "wDef", "wProj"].forEach((id, i) => $(id).addEventListener("input", () => onSlide(i)));
-  $("reset").addEventListener("click", () => setPct(REC.slice()));
+  $("reset").addEventListener("click", () => { custom = false; setPct(defaultPctFor(defWeek || 8)); drawDefaultNote(); });
+  drawDefaultNote();
 
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   function banner(kind, text) { return `<div class="banner ${kind}">${esc(text)}</div>`; }
@@ -748,11 +765,14 @@ if (typeof document !== "undefined") {
     const id = $("leagueId").value.trim();
     if (!sample && !/^\d{6,}$/.test(id)) { $("status").innerHTML = banner("error", "Enter your Sleeper league ID (a long number), then press Run."); return; }
     busy = true; $("run").disabled = true; $("demo").disabled = true;
-    const opts = { pct, freeOnly: $("freeOnly").checked, history: $("history").value };
+    const opts = { pct: custom ? pct : null, freeOnly: $("freeOnly").checked, history: $("history").value };
     try {
       const net = sample ? makeSampleNet() : liveNet;
       const res = await computeAll(net, sample ? "sample" : id, opts, (m, i, n) => SleeperLeagues.progress(m, i, n));
       last = res; lastSample = sample;
+      defWeek = res.target;
+      if (!custom) setPct(res.pct);
+      drawDefaultNote();
       if (!sample) store.set("defenseStreamerLeague", id);
       render(res, sample);
       loadWeather(net, res);
