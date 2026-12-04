@@ -49,7 +49,7 @@ h2, h3 { text-wrap: balance; }
 .sub { color: var(--muted); margin: 6px 0 0; max-width: 62ch; }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
 .controls { display: grid; gap: 18px; grid-template-columns: 1fr; }
-@media (min-width: 860px) { .controls.open { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); } }
+@media (min-width: 860px) { .controls { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); } }
 .sliders[hidden] { display: none !important; }
 .mixline { margin: 14px 0 0; font-size: 15px; color: var(--muted); }
 .mixline b { color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -137,7 +137,7 @@ tr.top td { background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-03d";
+  var MINE = "2026-12-04a";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -149,7 +149,7 @@ tr.top td { background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-03d"></script>
+<script src="leagues.js?v=2026-12-04a"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="defense.html" aria-current="page">Defense Streamer</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="trade.html">Trade Calculator</a><a href="odds.html">Playoff Odds</a><a href="power.html">Power Rankings</a><a href="analysis.html">League Analysis</a></div></nav>
@@ -175,31 +175,31 @@ tr.top td { background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
         <label class="field" for="rows">Rows per week</label>
         <select id="rows"><option value="10">10</option><option value="15" selected>15</option><option value="32">All 32</option></select>
       </div>
-      <p class="mixline" id="mixLine" aria-live="polite"></p>
+      <p class="mixline" id="mixLine" aria-live="polite" hidden></p>
     </div>
-    <div class="sliders" id="sliders" hidden>
+    <div class="sliders" id="sliders">
       <div>
         <label class="field" for="history">History model uses</label>
         <select id="history"><option value="season">Season average</option><option value="recent">Last 3 weeks</option></select>
         <p class="hint">How generous each offense has been and how strong each defense has been: over the whole season, or only recent form.</p>
       </div>
       <div>
-        <div class="slider-head"><label class="name" for="wOpp">Opponent offense gives up</label><span class="pct" id="pOpp">20%</span></div>
-        <input id="wOpp" type="range" min="0" max="100" step="1" value="20">
+        <div class="slider-head"><label class="name" for="wOpp">Opponent offense gives up</label><span class="pct" id="pOpp">30%</span></div>
+        <input id="wOpp" type="range" min="0" max="100" step="1" value="30">
         <p class="hint">How many defense points the opposing offense usually hands out.</p>
       </div>
       <div>
-        <div class="slider-head"><label class="name" for="wDef">Defense's own scoring</label><span class="pct" id="pDef">0%</span></div>
-        <input id="wDef" type="range" min="0" max="100" step="1" value="0">
+        <div class="slider-head"><label class="name" for="wDef">Defense's own scoring</label><span class="pct" id="pDef">10%</span></div>
+        <input id="wDef" type="range" min="0" max="100" step="1" value="10">
         <p class="hint">How many points this defense scores compared with an average one.</p>
       </div>
       <div>
-        <div class="slider-head"><label class="name" for="wProj">Sleeper projection</label><span class="pct" id="pProj">80%</span></div>
-        <input id="wProj" type="range" min="0" max="100" step="1" value="80">
+        <div class="slider-head"><label class="name" for="wProj">Sleeper projection</label><span class="pct" id="pProj">60%</span></div>
+        <input id="wProj" type="range" min="0" max="100" step="1" value="60">
         <p class="hint">Sleeper's own projected defense stats, scored with your league's settings.</p>
       </div>
       <div class="row">
-        <button id="reset" type="button">Reset to default (20 / 0 / 80)</button>
+        <button id="reset" type="button">Reset to default (30 / 10 / 60)</button>
         <span class="tiny" id="sumNote">The three always add to 100%.</span>
       </div>
     </div>
@@ -214,16 +214,16 @@ tr.top td { background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
   <section class="panel explain">
     <div><b>How the score works.</b> Each defense's score is the points we expect it to score in your league that week. It mixes the three weights above: how generous the opponent's offense has been, how good the defense itself is, and Sleeper's projection.</div>
     <div>The first two come from every completed game this season, scored with your league's own defense settings. The model estimates defense quality and offense generosity together, so a defense is not credited for facing weak offenses. Early in the season the estimates are pulled toward average.</div>
-    <div><b>Default weights: 20% opponent, 0% defense, 80% Sleeper projection, every week.</b> They come from a test of all 5,151 possible slider mixes over weeks 2–12 of 2026. Mostly Sleeper's projection, plus a tilt toward defenses facing weak offenses, beat Sleeper's projection alone; the defense's own past scoring added nothing. 20 / 0 / 80 sits in the middle of the best mixes once week-to-week luck is smoothed out. Tap Customize to change the weights or use only the last 3 weeks. A Custom label shows while you do; custom settings aren't saved, and Reset goes back to the default.</div>
+    <div><b>Default weights: 30% opponent, 10% defense, 60% Sleeper projection, every week.</b> Move the sliders to try your own mix. A Custom label shows while you do; custom weights aren't saved, and Reset goes back to the default.</div>
     <div><b>Season average or last 3 weeks.</b> The history model learns how generous each offense is and how good each defense is from completed games: the whole season by default, or only the last 3 weeks for recent form (a new quarterback, injuries, a hot streak). With fewer games, every team is pulled more toward average, so a single blowout can't swing it too far.</div>
     <div><b>Weather boost</b> (current week only, on the first board). For outdoor games, the National Weather Service forecast around kickoff raises defense scores, since bad weather means fewer points and more mistakes. Wind 12–17 mph adds 3%, 18–22 mph 7%, 23–27 mph 12% and 28+ mph 16%. Rain adds 2% (heavy rain 5%), snow 3% (heavy snow 7%) and below 20°F 2%, up to +20% in all. Both defenses in a game get the same boost. Domes, retractable roofs and international games never count. A green badge shows each boost. Forecasts don't reach further ahead, so later weeks are unchanged.</div>
     <div><b>Free or Unavailable.</b> On this week's board, an unowned defense shows <b>Unavailable</b> once its game has kicked off (ESPN kickoff times, checked every minute), since Sleeper locks it until next week.</div>
     <div>It does not see Vegas lines or the opponent's quarterback news. Use it to build a shortlist, then check those for your top picks.</div>
-    <p><b>How the default rankings have done.</b> After you run, the page looks back at every finished week from week 2 on. It replays the ranking the page would have shown going into each week, with the default settings (20 / 0 / 80), using only the games played before each ranking, then averages what its top 5 and top 10 actually scored with your league's scoring. Below that, it ranks the same weeks by Sleeper's projections alone, scored your way, so you can see how much the site's blend adds. Each finished week gets one ranking, the one made going into it, and every top-5 and top-10 score is pooled, so after week 13 the top 10 average covers 120 scores. It uses every defense, since who was available changes over the season.</p>
+    <p><b>How the default rankings have done.</b> After you run, the page looks back at every finished week from week 2 on. It replays the ranking the page would have shown going into each week, with the default settings (30 / 10 / 60), using only the games played before each ranking, then averages what its top 5 and top 10 actually scored with your league's scoring. Below that, it ranks the same weeks by Sleeper's projections alone, scored your way, so you can see how much the site's blend adds. Each finished week gets one ranking, the one made going into it, and every top-5 and top-10 score is pooled, so after week 13 the top 10 average covers 120 scores. It uses every defense, since who was available changes over the season.</p>
 </section>
 </div>
 
-<script src="sleeper-core.js?v=2026-12-03d"></script>
+<script src="sleeper-core.js?v=2026-12-04a"></script>
 <script>
 /* ====================== CORE START (no DOM in here) ====================== */
 const ALIAS = { JAC: "JAX", WSH: "WAS", LA: "LAR", OAK: "LV", SD: "LAC", STL: "LAR" };
@@ -476,11 +476,8 @@ async function computeAll(net, leagueId, opts, progress) {
    "this week" board going into it (learned from weeks 1..T-1), with that week's default sliders and every defense
    (ownership changes, so free agents only isn't replayed). The top 5 and top 10's actual scores are pooled
    across weeks: after week 13 that's 60 and 120 scores. */
-/* Default sliders (opponent / defense / Sleeper projection), every week from week 2. Chosen from a test of all
-   5,151 mixes over weeks 2-12 of 2026: mostly Sleeper's projection plus a tilt toward weak offenses beat
-   Sleeper alone; the defense's own past scoring added nothing. 20 / 0 / 80 sits in the middle of the best
-   mixes once luck is smoothed out. */
-const DEFAULT_PCT = [20, 0, 80];
+/* Default sliders (opponent / defense / Sleeper projection), every week from week 2. */
+const DEFAULT_PCT = [30, 10, 60];
 function defaultPctFor(week) { return DEFAULT_PCT.slice(); }
 async function backtest(net, bt, progress) {
   const say = progress || (() => {});
@@ -650,12 +647,8 @@ if (typeof document !== "undefined") {
     $("reset").textContent = `Reset to default (${d.join(" / ")})`;
     $("reset").disabled = !isCustom();
     $("sumNote").textContent = isCustom() ? "Custom settings: press Run to use them. They aren't saved. The three always add to 100%." : "The three always add to 100%.";
-    const open = !$("sliders").hidden;
-    $("mixLine").innerHTML = (isCustom() ? `<span class="cust">Custom</span>` : "") +
-      `Mix: <b>${pct[0]}% opponent · ${pct[1]}% defense · ${pct[2]}% Sleeper projection</b>${$("history").value === "recent" ? " · last 3 weeks" : ""}${isCustom() ? "" : " (default)"}` +
-      ` · <button type="button" class="lnk" id="custBtn" aria-expanded="${open}">${open ? "Hide" : "Customize"}</button>` +
-      (isCustom() ? ` · <button type="button" class="lnk" id="mixReset">Reset</button>` : "");
-    document.querySelector(".controls").classList.toggle("open", open);
+    $("mixLine").innerHTML = isCustom() ? `<span class="cust">Custom</span>Your own weights for this visit · <button type="button" class="lnk" id="mixReset">Reset</button>` : "";
+    $("mixLine").hidden = !isCustom();
   }
   function resetAll() {
     const rerun = isCustom() && last;
@@ -663,8 +656,7 @@ if (typeof document !== "undefined") {
     if (rerun) go(lastSample);
   }
   $("mixLine").addEventListener("click", (e) => {
-    if (e.target.id === "custBtn") { $("sliders").hidden = !$("sliders").hidden; drawDefaultNote(); }
-    else if (e.target.id === "mixReset") resetAll();
+    if (e.target.id === "mixReset") resetAll();
   });
   ["wOpp", "wDef", "wProj"].forEach((id, i) => $(id).addEventListener("input", () => onSlide(i)));
   $("reset").addEventListener("click", resetAll);
