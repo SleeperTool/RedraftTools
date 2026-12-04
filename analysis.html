@@ -88,7 +88,7 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-04b";
+  var MINE = "2026-12-04c";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -100,7 +100,7 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-04b"></script>
+<script src="leagues.js?v=2026-12-04c"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="defense.html">Defense Streamer</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="trade.html">Trade Calculator</a><a href="odds.html">Playoff Odds</a><a href="power.html">Power Rankings</a><a href="analysis.html" aria-current="page">League Analysis</a></div></nav>
@@ -147,7 +147,7 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
       <h2 id="totwH">Team of the Week Counter</h2>
       <p class="lead">How many times each team put up the week's highest score.</p>
       <div class="controls"><div><label class="f" for="totwSeason">Show</label><select id="totwSeason"></select></div></div>
-      <div class="scroll" style="margin-top:12px"><table class="st"><thead><tr><th>#</th><th>Team</th><th title="Weeks with the league's highest score"><span class="lg">Team of the Week</span><span class="sm">Times</span></th><th class="hide-sm" title="Share of weeks they played">% of weeks</th><th title="Their best weekly score in these seasons">Best week</th></tr></thead><tbody id="totwList"></tbody></table></div>
+      <div class="scroll" style="margin-top:12px"><table class="st"><thead><tr><th>#</th><th>Team</th><th title="Weeks with the league's highest score"><span class="lg">Team of the Week</span><span class="sm">Times</span></th><th class="hide-sm" title="Share of weeks they played">% of weeks</th><th title="The last week they were Team of the Week">Last time</th></tr></thead><tbody id="totwList"></tbody></table></div>
       <p class="hint" id="totwNote"></p>
     </section>
   </div>
@@ -155,11 +155,11 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
     <div><b>Which weeks count.</b> Finished regular-season weeks only. Updates after Monday Night Football: a week counts only once every game of it is final, so nothing here changes during the week. Reload your league after MNF to add the latest week. Playoff weeks are left out. Ties with the median (exactly the median score) count as a tie.</div>
     <div><b>Luck vs Skill Plot.</b> Points for is what your team controls; points against is the luck of who you happened to face. <b>Teams of Destiny</b> score a lot and face little. <b>The Thunderdome</b> scores a lot but keeps running into big scores. <b>Mickey Mouse Teams</b> score little but face little. <b>HELL</b> scores little and gets buried. Both are per game, so All time compares managers with different numbers of seasons fairly, and the average lines move as each week finishes.</div>
     <div><b>Seasons.</b> Past seasons come from Sleeper's link between each season's league and the one before it. If your league was recreated instead of renewed in Sleeper, older seasons won't appear. <b>Current members only</b> (on by default, shown for past seasons and All time) hides managers who aren't in the league this season, and ranks everyone else among themselves. <b>All time</b> adds up every season by manager, so a manager keeps their history even if their team name or roster slot changed. The name shown is their latest team name.</div>
-    <div><b>Team of the Week Counter.</b> Weeks 1–13 of each season count, so a full season has 13 chances and three seasons have 39. Each finished week, the team with the league's highest score is Team of the Week. If two teams tie for the top score, both get credit. Pick a season or All time from its own menu. All time adds up every season by manager, with their latest team name. It always counts every manager who won it, including former members.</div>
+    <div><b>Team of the Week Counter.</b> Weeks 1–13 of each season count, so a full season has 13 chances and three seasons have 39. Each finished week, the team with the league's highest score is Team of the Week. If two teams tie for the top score, both get credit. Pick a season or All time from its own menu. All time adds up every season by manager, with their latest team name. It always counts every manager who won it, including former members. Last time shows the most recent week they won it, for example W10, 25 for week 10 of 2025, or NA if they never have.</div>
     <div><b>Sorting.</b> Tap any column header to sort that table, and tap again to flip the order. Tap # to go back to the standings.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-04b"></script>
+<script src="sleeper-core.js?v=2026-12-04c"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -369,7 +369,7 @@ function totw(sel) {
     const byRid = {};
     for (const t of s.teams) {
       byRid[t.rid] = t;
-      const a = acc[t.key] || (acc[t.key] = { key: t.key, wins: 0, weeks: 0, best: -Infinity, bestAt: "", seasons: new Set(), last: "" });
+      const a = acc[t.key] || (acc[t.key] = { key: t.key, wins: 0, weeks: 0, best: -Infinity, bestAt: "", seasons: new Set(), last: "", lastKey: 0 });
       a.name = t.name; a.owner = t.owner;
     }
     for (const wk of totwWeeks(s)) {
@@ -380,11 +380,11 @@ function totw(sel) {
         const a = acc[byRid[r.rid].key];
         a.weeks++; a.seasons.add(s.season);
         if (r.pts > a.best) { a.best = r.pts; a.bestAt = `${sel.length > 1 ? s.season + " " : ""}wk ${wk.w}`; }
-        if (r.pts === hi) { a.wins++; a.last = `${s.season} week ${wk.w}`; }
+        if (r.pts === hi) { a.wins++; a.last = `W${wk.w}, ${String(s.season).slice(-2)}`; a.lastKey = +s.season * 100 + wk.w; }
       }
     }
   }
-  return Object.values(acc).filter((a) => a.weeks).sort((a, b) => b.wins - a.wins || b.best - a.best);
+  return Object.values(acc).filter((a) => a.weeks).sort((a, b) => b.wins - a.wins || b.lastKey - a.lastKey || b.best - a.best);
 }
 function drawTotw() {
   const v = $("totwSeason").value, allTime = v === "all";
@@ -396,7 +396,7 @@ function drawTotw() {
     if (r.wins !== prev) { rank = i + 1; prev = r.wins; }
     const sub = [r.owner && r.owner !== r.name ? r.owner : "", allTime ? `${r.seasons.size} season${r.seasons.size === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ");
     return `<tr><td>${rank}</td><td class="tm">${esc(r.name)}${sub ? `<small>${esc(sub)}</small>` : ""}</td><td class="big">${r.wins}</td>` +
-      `<td class="hide-sm">${r.weeks ? Math.round((100 * r.wins) / r.weeks) : 0}%</td><td>${n1(r.best)} <span class="mut">${esc(r.bestAt)}</span></td></tr>`;
+      `<td class="hide-sm">${r.weeks ? Math.round((100 * r.wins) / r.weeks) : 0}%</td><td class="${r.last ? "" : "mut"}">${r.last ? esc(r.last) : "NA"}</td></tr>`;
   }).join("") : `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:20px">No finished weeks to show.</td></tr>`;
   const latest = sel.flatMap((s) => totwWeeks(s).map((wk) => ({ s, wk }))).sort((a, b) => +b.s.season - +a.s.season || b.wk.w - a.wk.w)[0];
   let note = weeks ? `${weeks} of ${sel.length * TOTW_LAST} weeks counted (weeks 1–${TOTW_LAST}${allTime ? ` of ${sel.length} seasons` : ""}).` : "";
