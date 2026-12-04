@@ -88,7 +88,7 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-04c";
+  var MINE = "2026-12-04d";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -100,7 +100,7 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-04c"></script>
+<script src="leagues.js?v=2026-12-04d"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="defense.html">Defense Streamer</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="trade.html">Trade Calculator</a><a href="odds.html">Playoff Odds</a><a href="power.html">Power Rankings</a><a href="analysis.html" aria-current="page">League Analysis</a></div></nav>
@@ -155,11 +155,11 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
     <div><b>Which weeks count.</b> Finished regular-season weeks only. Updates after Monday Night Football: a week counts only once every game of it is final, so nothing here changes during the week. Reload your league after MNF to add the latest week. Playoff weeks are left out. Ties with the median (exactly the median score) count as a tie.</div>
     <div><b>Luck vs Skill Plot.</b> Points for is what your team controls; points against is the luck of who you happened to face. <b>Teams of Destiny</b> score a lot and face little. <b>The Thunderdome</b> scores a lot but keeps running into big scores. <b>Mickey Mouse Teams</b> score little but face little. <b>HELL</b> scores little and gets buried. Both are per game, so All time compares managers with different numbers of seasons fairly, and the average lines move as each week finishes.</div>
     <div><b>Seasons.</b> Past seasons come from Sleeper's link between each season's league and the one before it. If your league was recreated instead of renewed in Sleeper, older seasons won't appear. <b>Current members only</b> (on by default, shown for past seasons and All time) hides managers who aren't in the league this season, and ranks everyone else among themselves. <b>All time</b> adds up every season by manager, so a manager keeps their history even if their team name or roster slot changed. The name shown is their latest team name.</div>
-    <div><b>Team of the Week Counter.</b> Weeks 1–13 of each season count, so a full season has 13 chances and three seasons have 39. Each finished week, the team with the league's highest score is Team of the Week. If two teams tie for the top score, both get credit. Pick a season or All time from its own menu. All time adds up every season by manager, with their latest team name. It always counts every manager who won it, including former members. Last time shows the most recent week they won it, for example W10, 25 for week 10 of 2025, or NA if they never have.</div>
+    <div><b>Team of the Week Counter.</b> Regular-season weeks count (weeks 1–14 when the playoffs start in week 15), so a full season has 14 chances and three seasons have 42. Each finished week, the team with the league's highest score is Team of the Week. If two teams tie for the top score, both get credit. Pick a season or All time from its own menu. All time adds up every season by manager, with their latest team name. It always counts every manager who won it, including former members. Last time shows the most recent week they won it, for example W10, 25 for week 10 of 2025, or NA if they never have.</div>
     <div><b>Sorting.</b> Tap any column header to sort that table, and tap again to flip the order. Tap # to go back to the standings.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-04c"></script>
+<script src="sleeper-core.js?v=2026-12-04d"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -360,9 +360,9 @@ function draw() {
       <td class="hide-sm mut">${rec(r.w, r.l, r.t)}</td><td class="hide-sm">${r.xw.toFixed(1)}</td>${luckTd(r.luck)}</tr>`;
   }).join("") : empty(7);
 }
-/* Team of the Week: the week's top scorer, by manager (ties both count). Weeks 1-13 only. */
-const TOTW_LAST = 13;
-const totwWeeks = (s) => s.weeks.filter((wk) => wk.w <= TOTW_LAST);
+/* Team of the Week: the week's top scorer, by manager (ties both count). Regular season only (weeks 1-14 in a
+   league whose playoffs start week 15), read from each season's own settings. */
+const totwWeeks = (s) => s.weeks.filter((wk) => wk.w <= s.regEnd);
 function totw(sel) {
   const acc = {};
   for (const s of sel.slice().sort((a, b) => +a.season - +b.season)) {     // oldest first: latest name wins
@@ -399,7 +399,9 @@ function drawTotw() {
       `<td class="hide-sm">${r.weeks ? Math.round((100 * r.wins) / r.weeks) : 0}%</td><td class="${r.last ? "" : "mut"}">${r.last ? esc(r.last) : "NA"}</td></tr>`;
   }).join("") : `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:20px">No finished weeks to show.</td></tr>`;
   const latest = sel.flatMap((s) => totwWeeks(s).map((wk) => ({ s, wk }))).sort((a, b) => +b.s.season - +a.s.season || b.wk.w - a.wk.w)[0];
-  let note = weeks ? `${weeks} of ${sel.length * TOTW_LAST} weeks counted (weeks 1–${TOTW_LAST}${allTime ? ` of ${sel.length} seasons` : ""}).` : "";
+  const slots = sel.reduce((n, s) => n + s.regEnd, 0);
+  const ends = [...new Set(sel.map((s) => s.regEnd))];
+  let note = weeks ? `${weeks} of ${slots} weeks counted (${ends.length === 1 ? `weeks 1–${ends[0]}` : "each season's regular season"}${allTime ? ` of ${sel.length} seasons` : ""}).` : "";
   if (latest) {
     const t = latest.s.teams, hi = Math.max(...latest.wk.rows.map((r) => r.pts));
     const top = latest.wk.rows.filter((r) => r.pts === hi).map((r) => (t.find((x) => x.rid === r.rid) || {}).name).filter(Boolean);
