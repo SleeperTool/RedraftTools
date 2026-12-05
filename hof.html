@@ -98,6 +98,20 @@ tr.detrow td{white-space:normal;max-width:0;text-align:left;background:var(--sur
 .bg li{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;font-size:14px}
 .bg li .how{color:var(--muted)}.bg li .when{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
 .st td.tm small.tier-sm{display:none}
+.mtn{position:relative;width:100%;max-width:900px;margin:0 auto;aspect-ratio:900/420;border-radius:10px;overflow:hidden;background:linear-gradient(#bcd6e6,#e6eff4 70%)}
+:root[data-theme="dark"] .mtn{background:linear-gradient(#1c3446,#28465a 70%)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .mtn{background:linear-gradient(#1c3446,#28465a 70%)}}
+.mtn svg.rock{position:absolute;inset:0;width:100%;height:100%}
+.face{position:absolute;width:17%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:46% 46% 42% 42%;overflow:hidden;background:#9b9890;
+  box-shadow:inset 0 0 0 3px rgba(60,55,48,.45),0 6px 10px -4px rgba(0,0,0,.45)}
+.face img{width:100%;height:100%;object-fit:cover;filter:grayscale(.55) sepia(.25) contrast(1.08) brightness(.95);display:block}
+.face .ini{display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-family:var(--display);font-weight:700;color:#4a463f;font-size:clamp(16px,4.2vw,40px);background:radial-gradient(circle at 40% 35%,#c9c5bb,#8f8b82)}
+.face .rk{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);background:rgba(40,36,30,.72);color:#f3efe6;font-weight:700;font-size:clamp(10px,1.8vw,14px);padding:0 7px;border-radius:99px}
+.plaques{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:900px;margin:10px auto 0}
+.plaque{text-align:center;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:6px 4px}
+.plaque b{display:block;font-size:14px;line-height:1.2;overflow-wrap:break-word;hyphens:auto}.plaque span{display:block;font-family:var(--display);font-size:22px;font-weight:700;color:var(--accent);line-height:1.1}
+.plaque small{display:block;color:var(--muted);font-size:11px}
+@media(max-width:700px){.plaque b{font-size:12px}.plaque span{font-size:18px}.plaque small{display:none}}
 table.past td{border-top:1px solid var(--line);text-align:left;padding:6px 6px 6px 0;white-space:normal}table.past th{text-align:left}
 table.past input,table.past select{min-height:40px;font-size:15px}table.past input{width:84px}table.past select{min-width:150px}
 table.past button{min-height:40px;padding:4px 12px}
@@ -108,7 +122,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-05d";
+  var MINE = "2026-12-05e";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -120,7 +134,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-05d"></script>
+<script src="leagues.js?v=2026-12-05e"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="defense.html">Defense Streamer</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="trade.html">Trade Calculator</a><a href="odds.html">Playoff Odds</a><a href="power.html">Power Rankings</a><a href="analysis.html">League Analysis</a><a href="hof.html" aria-current="page">Hall of Fame</a></div></nav>
@@ -141,6 +155,12 @@ details#pastBox summary{cursor:pointer;list-style:revert}
   </section>
   <section id="status" aria-live="polite"></section>
   <div id="app" hidden>
+    <section class="panel rush" aria-labelledby="rushH">
+      <h2 id="rushH">Mount Rushmore</h2>
+      <p class="lead">The league's top four careers, carved in stone.</p>
+      <div class="mtn" id="mtn" role="img" aria-label="The top four managers"></div>
+      <div class="plaques" id="plaques"></div>
+    </section>
     <section class="panel" aria-labelledby="hofH">
       <h2 id="hofH">The Hall</h2>
       <p class="lead" id="hofLead"></p>
@@ -172,7 +192,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
     <div><b>Playoffs and the toilet bowl</b> come from each season's brackets in Sleeper. Toilet bowl loser is the team that finishes last in the losers bracket; if a season has no losers bracket, it's the worst regular-season record.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-05d"></script>
+<script src="sleeper-core.js?v=2026-12-05e"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -274,7 +294,7 @@ function buildCareers(H, P, past = []) {
       byRid[t.rid] = t;
       const c = career(t);
       if (!c.names.includes(t.name)) c.names.push(t.name);
-      c.name = t.name; c.owner = t.owner;
+      c.name = t.name; c.owner = t.owner; if (t.avatar || !c.avatar) c.avatar = t.avatar || "";
     }
     const T = {};                                          // rid -> this season
     for (const t of s.teams) T[t.rid] = { rid: t.rid, key: t.key, w: 0, l: 0, t: 0, mw: 0, ml: 0, mt: 0, aw: 0, al: 0, at: 0, xw: 0, pf: 0, pa: 0, games: 0,
@@ -454,10 +474,32 @@ function detail(c) {
     <h4>Tenure</h4>
     <p class="ten">${esc(tenure(c))}</p></div>`;
 }
+/* Mount Rushmore: an original granite ridge with the top four managers' pictures as the carved faces */
+const ROCK = `<svg class="rock" viewBox="0 0 900 420" preserveAspectRatio="none" aria-hidden="true">
+  <path d="M0 420 L0 250 L60 205 L110 150 L170 120 L230 80 L300 58 L380 42 L460 50 L540 40 L620 62 L700 92 L760 130 L820 170 L870 215 L900 240 L900 420 Z" fill="#8d8a83"/>
+  <path d="M0 420 L0 300 L80 270 L150 290 L240 262 L330 285 L430 268 L520 290 L610 266 L700 288 L800 262 L900 280 L900 420 Z" fill="#76736c"/>
+  <path d="M120 150 L200 110 L260 160 L190 210 Z M650 90 L720 120 L700 190 L630 160 Z" fill="#9e9b93" opacity=".55"/>
+  <path d="M0 420 L0 360 L120 340 L260 365 L420 345 L560 368 L720 342 L900 362 L900 420 Z" fill="#5f6b52"/>
+  <path d="M0 420 L0 392 L180 380 L380 398 L600 382 L900 396 L900 420 Z" fill="#4c5843"/>
+</svg>`;
+const SLOTS = [[22, 46], [41, 40], [59, 43], [78, 50]];          // % positions of the four faces, left to right
+function initials(name) { return String(name).split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "?"; }
+function drawRushmore(top) {
+  $("mtn").innerHTML = ROCK + SLOTS.map(([x, y], i) => {
+    const c = top[i];
+    const inner = c && c.avatar ? `<img src="${esc(c.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ini',textContent:this.dataset.i}))" data-i="${esc(initials(c.name))}">`
+      : `<span class="ini">${c ? esc(initials(c.name)) : "?"}</span>`;
+    return `<div class="face" style="left:${x}%;top:${y}%">${inner}<span class="rk">${i + 1}</span></div>`;
+  }).join("");
+  $("mtn").setAttribute("aria-label", top.length ? "Mount Rushmore: " + top.map((c, i) => `${i + 1}. ${c.name}, ${c.score}`).join("; ") : "Not enough seasons yet");
+  $("plaques").innerHTML = SLOTS.map((_, i) => { const c = top[i];
+    return c ? `<div class="plaque"><b>${esc(c.name)}</b><span>${c.score}</span><small>${esc(c.tier)}</small></div>` : `<div class="plaque"><b>Open spot</b><span>–</span><small>Needs two seasons</small></div>`; }).join("");
+}
 function draw() {
   const el = R.careers.filter((c) => c.eligible).sort((a, b) => b.score - a.score || b.titles - a.titles || b.allPct - a.allPct);
   const yrs = R.seasons.map((s) => s.season);
   $("hofLead").textContent = `${yrs.length} season${yrs.length === 1 ? "" : "s"} (${yrs[0]}${yrs.length > 1 ? "–" + yrs[yrs.length - 1] : ""}), ${el.length} eligible manager${el.length === 1 ? "" : "s"}. Full longevity credit at ${R.target} season${R.target === 1 ? "" : "s"}.`;
+  drawRushmore(el.slice(0, 4));
   let rank = 0, prev = null;
   $("hofList").innerHTML = el.map((c, i) => {
     if (c.score !== prev) { rank = i + 1; prev = c.score; }
