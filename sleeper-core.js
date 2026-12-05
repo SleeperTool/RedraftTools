@@ -1297,7 +1297,9 @@
       const teams = (rosters || []).map((r) => {
         const u = um[r.owner_id] || {};
         return { rid: r.roster_id, key: r.owner_id ? String(r.owner_id) : `${lid}:${r.roster_id}`,
-          name: (u.metadata && u.metadata.team_name) || u.display_name || `Team ${r.roster_id}`, owner: u.display_name || "" };
+          name: (u.metadata && u.metadata.team_name) || u.display_name || `Team ${r.roster_id}`, owner: u.display_name || "",
+          // team picture set in this league, else the manager's Sleeper profile picture
+          avatar: (u.metadata && /^https?:\/\//.test(u.metadata.avatar || "") && u.metadata.avatar) || (u.avatar ? `https://sleepercdn.com/avatars/thumbs/${u.avatar}` : "") };
       });
       const wk = [];
       for (let w = 1; w <= lastDone; w++) wk.push(w);
