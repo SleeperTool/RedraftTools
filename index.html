@@ -36,12 +36,12 @@ footer{color:var(--muted);font-size:13px}
 .theme button{min-height:38px;border:0;border-radius:99px;background:transparent;padding:6px 16px;font-weight:600;color:var(--muted)}
 .theme button[aria-checked="true"]{background:var(--accent);color:var(--accent-ink)}
 </style>
-<script src="leagues.js?v=2026-12-05a"></script>
+<script src="leagues.js?v=2026-12-05b"></script>
 <script>
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-05a";
+  var MINE = "2026-12-05b";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -77,6 +77,7 @@ footer{color:var(--muted);font-size:13px}
 <div class="cards">
 <a class="card" href="power.html"><span class="tag">Live</span><h3>Power Rankings</h3><p>Ranks teams by record (50%), points for (30%) and roster strength (20%), with tiers, a weekly chart and a PDF export.</p></a>
 <a class="card" href="analysis.html"><span class="tag">New</span><h3>League Analysis</h3><p>Median and all-play standings, a luck vs skill plot, and Team of the Week and Pooper Team counters.</p></a>
+<a class="card" href="hof.html"><span class="tag">New</span><h3>Hall of Fame</h3><p>Every manager's career scored 0 to 100, with tiers and 100 badges to earn.</p></a>
 </div></section>
 <footer>Not affiliated with Sleeper or the NFL. Data comes from Sleeper's public feeds.</footer>
 </div>

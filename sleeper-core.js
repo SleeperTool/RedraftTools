@@ -1304,13 +1304,22 @@
       const weeks = (await Promise.all(wk.map(async (w) => {
         let rows = [];
         try { rows = (await net.fetchJson(`${API}/league/${lid}/matchups/${w}`)) || []; } catch (e) { rows = []; }
-        rows = rows.map((r) => ({ rid: r.roster_id, pts: num(r.points), mid: r.matchup_id }));
+        rows = rows.map((r) => {
+          let bb = null;                                    // best bench player's points (Hall of Fame badges)
+          if (r.players_points && Array.isArray(r.starters)) {
+            const st = new Set(r.starters.map(String));
+            for (const [p, v] of Object.entries(r.players_points)) if (!st.has(String(p))) bb = Math.max(bb === null ? -Infinity : bb, num(v));
+          }
+          return { rid: r.roster_id, pts: num(r.points), mid: r.matchup_id, bb };
+        });
         return rows.some((r) => r.pts !== 0) ? { w, rows } : null;
       }))).filter(Boolean);
       done++;
       say(`Read ${done} of ${chain.length} season${chain.length === 1 ? "" : "s"}…`, Math.min(total, done + 1), total);
       return { season, leagueId: lid, name: lg.name || "", teams, weeks, regEnd, lastDone, pending,
-        sleeperMedian: !!st.league_average_match, current: lg === chain[0] };
+        sleeperMedian: !!st.league_average_match, current: lg === chain[0], status: lg.status || "",
+        playoffWeekStart: num(st.playoff_week_start, regEnd + 1) || regEnd + 1, playoffTeams: num(st.playoff_teams, 0),
+        waiverBudget: num(st.waiver_budget, 0), rosterSettings: Object.fromEntries((rosters || []).map((r) => [r.roster_id, r.settings || {}])) };
     }));
     return { seasons, notes: [] };
   }
@@ -1655,9 +1664,37 @@
         for (let i = 0; i < ids.length; i += 2) for (const rid of [ids[i], ids[i + 1]])
           pm[w].push({ roster_id: rid, matchup_id: i / 2 + 1, points: Math.round((lvl[rid - 1] + gauss() * 22) * 100) / 100 });
       }
+      // final standings, then a 6-team bracket (weeks 15-17) and a 4-team toilet bowl where losers advance
+      const st = {};
+      for (const r of pRosters) st[r.roster_id] = { w: 0, pf: 0 };
+      for (let w = 1; w <= 14; w++) {
+        const byM = {};
+        for (const row of pm[w]) { (byM[row.matchup_id] = byM[row.matchup_id] || []).push(row); st[row.roster_id].pf += row.points; }
+        for (const [a, b] of Object.values(byM)) st[a.points > b.points ? a.roster_id : b.roster_id].w++;
+      }
+      const order = pRosters.map((r) => r.roster_id).sort((a, b) => st[b].w - st[a].w || st[b].pf - st[a].pf);
+      const game = (w, a, b, mid) => {
+        let pa = Math.round((lvl[a - 1] + gauss() * 22) * 100) / 100, pb = Math.round((lvl[b - 1] + gauss() * 22) * 100) / 100;
+        if (pa === pb) pb += 0.01;
+        (pm[w] = pm[w] || []).push({ roster_id: a, matchup_id: mid, points: pa }, { roster_id: b, matchup_id: mid, points: pb });
+        return pa > pb ? { w: a, l: b } : { w: b, l: a };
+      };
+      const [s1, s2, s3, s4, s5, s6] = order, [b9, b10, b11, b12] = order.slice(8);
+      const g1 = game(15, s3, s6, 1), g2 = game(15, s4, s5, 2), g3 = game(16, s1, g2.w, 1), g4 = game(16, s2, g1.w, 2);
+      const g5 = game(17, g3.w, g4.w, 1), g6 = game(17, g3.l, g4.l, 2);
+      const wb = [{ r: 1, m: 1, t1: s3, t2: s6, ...g1 }, { r: 1, m: 2, t1: s4, t2: s5, ...g2 },
+        { r: 2, m: 3, t1: s1, t2: g2.w, t2_from: { w: 2 }, ...g3 }, { r: 2, m: 4, t1: s2, t2: g1.w, t2_from: { w: 1 }, ...g4 },
+        { r: 3, m: 5, t1: g3.w, t2: g4.w, t1_from: { w: 3 }, t2_from: { w: 4 }, p: 1, ...g5 }, { r: 3, m: 6, t1: g3.l, t2: g4.l, t1_from: { l: 3 }, t2_from: { l: 4 }, p: 3, ...g6 }];
+      const t1 = game(15, b9, b12, 11), t2 = game(15, b10, b11, 12), t3 = game(16, t1.l, t2.l, 11), t4 = game(16, t1.w, t2.w, 12);
+      const lb = [{ r: 1, m: 1, t1: b9, t2: b12, ...t1 }, { r: 1, m: 2, t1: b10, t2: b11, ...t2 },
+        { r: 2, m: 3, t1: t1.l, t2: t2.l, t1_from: { l: 1 }, t2_from: { l: 2 }, p: 1, ...t3 }, { r: 2, m: 4, t1: t1.w, t2: t2.w, t1_from: { w: 1 }, t2_from: { w: 2 }, p: 3, ...t4 }];
+      for (const r of pRosters) {
+        const moves = Math.round(6 + rnd() * 34), spent = rnd() < 0.2 ? 100 : Math.round(rnd() * 95);
+        r.settings = { fpts: Math.round(st[r.roster_id].pf), ppts: Math.round(st[r.roster_id].pf * (1.07 + rnd() * 0.16)), total_moves: moves, waiver_budget_used: spent };
+      }
       past["sample" + yr] = { league: { league_id: "sample" + yr, previous_league_id: prev, status: "complete", name: "Sample league", season: yr,
-        roster_positions: slots, settings: { playoff_week_start: 15, playoff_teams: 6, type: 0 }, scoring_settings: league.scoring_settings },
-        users: pUsers, rosters: pRosters, matchups: pm };
+        roster_positions: slots, settings: { playoff_week_start: 15, playoff_teams: 6, type: 0, waiver_budget: 100 }, scoring_settings: league.scoring_settings },
+        users: pUsers, rosters: pRosters, matchups: pm, wb, lb };
     }
     // NFL schedule (home = first team of each pair) with this week's games tomorrow, and a fake weather
     // service: a few outdoor stadiums get notable weather so Start or Sit has something to show
@@ -1703,9 +1740,12 @@
           if (rest === "/users") return P.users;
           if (rest === "/rosters") return P.rosters;
           if ((m = /^\/matchups\/(\d+)$/.exec(rest))) return P.matchups[+m[1]] || [];
+          if (rest === "/winners_bracket") return P.wb;
+          if (rest === "/losers_bracket") return P.lb;
           return [];
         }
         if (/\/state\/nfl$/.test(url)) return { season: "2026", season_type: "regular", week: cw };
+        if (/_bracket$/.test(url)) return [];                  // current season: no playoffs yet
         if (/\/rosters$/.test(url)) return rosters;
         if (/\/users$/.test(url)) return users;
         if ((m = /\/matchups\/(\d+)$/.exec(url))) return matchups[+m[1]] || [];

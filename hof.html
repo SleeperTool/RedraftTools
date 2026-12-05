@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hall of Fame | Sleeper Tools</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2f4;--surface:#fff;--surface-2:#f6f8f9;--ink:#0f2230;--muted:#5b6f7c;--line:#d6dee3;--accent:#0d6b4d;--accent-ink:#fff;--accent-soft:#dff1ea;--warn-bg:#fff4d6;--warn-ink:#6b4a00;--bad-bg:#fde4e1;--bad-ink:#7a1d12;--display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;--body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c171f;--surface:#14232d;--surface-2:#192c38;--ink:#e8f0f4;--muted:#93a8b5;--line:#28404f;--accent:#3ec99a;--accent-ink:#06231a;--accent-soft:#123a2e;--warn-bg:#3a2f10;--warn-ink:#f2d78a;--bad-bg:#3d1a16;--bad-ink:#f5b3aa;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0c171f;--surface:#14232d;--surface-2:#192c38;--ink:#e8f0f4;--muted:#93a8b5;--line:#28404f;--accent:#3ec99a;--accent-ink:#06231a;--accent-soft:#123a2e;--warn-bg:#3a2f10;--warn-ink:#f2d78a;--bad-bg:#3d1a16;--bad-ink:#f5b3aa;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 var(--body)}
+.sitenav{background:var(--surface);border-bottom:1px solid var(--line)}
+.sitenav .in{max-width:1180px;margin:0 auto;padding:0 16px;display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.sitenav a{color:var(--ink);text-decoration:none;padding:12px;font-weight:600;font-size:15px;min-height:44px;display:inline-flex;align-items:center;border-bottom:3px solid transparent}
+.sitenav a.brand{font-family:var(--display);font-size:24px;margin-right:8px;color:var(--accent)}
+.sitenav a[aria-current="page"]{border-bottom-color:var(--accent)}
+@media all{.sitenav .in{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-right:28px;
+  -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+  .sitenav .in::-webkit-scrollbar{display:none}.sitenav a{flex:0 0 auto;padding:12px 10px;font-size:14px}.sitenav a.brand{font-size:20px;margin-right:2px}}
+.sitenav a.soon{color:var(--muted);font-weight:500;pointer-events:none}
+.sitenav a.soon::after{content:"soon";font-size:11px;margin-left:6px;padding:1px 6px;border-radius:99px;border:1px solid var(--line)}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 40px;display:flex;flex-direction:column;gap:16px}
+h1{font-family:var(--display);font-size:40px;line-height:1;margin:0;text-wrap:balance}
+.sub{color:var(--muted);margin:6px 0 0;max-width:64ch}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.row .grow{flex:2 1 260px}.row .sm{flex:1 1 130px}
+label.f{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+input[type=text],select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--surface-2);color:var(--ink);font:inherit}
+button{font:inherit;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);padding:8px 16px;cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-family:var(--display);font-size:22px;letter-spacing:.03em;font-weight:600;padding:6px 32px}
+button:disabled{opacity:.6;cursor:progress}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.hint{color:var(--muted);font-size:13px;margin:6px 0 0}
+.banner{border-radius:8px;padding:10px 12px;font-size:14px;margin-bottom:8px}
+.banner.error{background:var(--bad-bg);color:var(--bad-ink)}
+.banner.note{background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.banner.sample{background:var(--warn-bg);color:var(--warn-ink)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{text-align:right;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:8px 10px;font-weight:600;white-space:nowrap}
+th:nth-child(1),th:nth-child(2),td:nth-child(1),td:nth-child(2){text-align:left}
+td{padding:9px 10px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+td.tm{font-weight:600}
+td.last{font-family:var(--display);font-size:24px;font-weight:700;color:var(--accent)}
+tr.in td{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
+.explain{font-size:14px;color:var(--muted);display:flex;flex-direction:column;gap:6px}.explain b{color:var(--ink)}
+th button.sort{background:none;border:0;padding:4px 0;min-height:32px;font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:3px}
+th button.sort .arr{opacity:0;font-size:10px}th button.sort:hover .arr{opacity:.45}
+th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacity:1}
+@media(max-width:700px){th button.sort{gap:1px}th:not([aria-sort]) button.sort .arr{display:none}}
+.controls{display:grid;gap:12px;grid-template-columns:minmax(0,320px)}
+.chk{display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:600;font-size:15px;min-height:44px;cursor:pointer;flex-wrap:wrap}
+.chk[hidden]{display:none}.st .sm{display:none}.chk input{width:22px;height:22px;accent-color:var(--accent);margin:0}.chk .hint{margin:0;font-weight:500}
+h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
+.plotscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:8px}
+.plotwrap{position:relative;width:100%}
+#plot{display:block;width:100%;height:auto;touch-action:pan-x pan-y}
+.plotbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 10px}
+.plotbar .hint{margin:0}
+#plot .ax{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:4 4}
+#plot .frame{fill:none;stroke:var(--line)}
+#plot .tick{fill:var(--muted);font:12px var(--body);font-variant-numeric:tabular-nums}
+#plot .atitle{fill:var(--muted);font:600 12px var(--body);letter-spacing:.04em;text-transform:uppercase}
+#plot .quad{font-family:var(--display);font-weight:700;letter-spacing:.06em;text-transform:uppercase;fill:var(--muted);opacity:.85}
+#plot .q-hell{fill:var(--bad-bg);opacity:.55}#plot .q-destiny{fill:var(--accent-soft);opacity:.75}
+#plot .dot{fill:var(--accent);stroke:var(--surface);stroke-width:2}
+#plot .dot.hot{fill:var(--ink)}
+#plot .hit{fill:transparent;cursor:pointer}
+#plot .lbl{fill:var(--ink);font:600 12px var(--body);pointer-events:none}
+.ptip{position:absolute;z-index:3;pointer-events:none;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;box-shadow:0 6px 18px -8px rgba(0,0,0,.4);min-width:170px}
+.ptip b{display:block;font-size:14px;margin-bottom:2px}.ptip .q{color:var(--accent);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.lead{color:var(--muted);font-size:14px;margin:0 0 12px;max-width:80ch}
+.st td.tm{text-align:left;white-space:normal;font-weight:600;min-width:140px}
+.st td.tm small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.st th:nth-child(2){text-align:left}
+.st td.big{font-family:var(--display);font-size:22px;font-weight:700;color:var(--accent)}
+.st td.mut{color:var(--muted)}
+.mv{font-size:12px;font-weight:700;margin-left:4px}.mv.up{color:#1f8a4c}.mv.dn{color:#c0392b}
+.lk.pos{color:#1f8a4c;font-weight:600}.lk.neg{color:#c0392b;font-weight:600}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .mv.up,:root:not([data-theme="light"]) .lk.pos{color:#4fd18b}:root:not([data-theme="light"]) .mv.dn,:root:not([data-theme="light"]) .lk.neg{color:#ff8a7a}}
+:root[data-theme="dark"] .mv.up,:root[data-theme="dark"] .lk.pos{color:#4fd18b}:root[data-theme="dark"] .mv.dn,:root[data-theme="dark"] .lk.neg{color:#ff8a7a}
+@media(max-width:700px){.st td,.st th{padding:8px 4px}.st th{font-size:11px;letter-spacing:.02em}.st .hide-sm{display:none}.st td.tm{min-width:84px;font-size:14px;overflow-wrap:anywhere}.st td.big{font-size:16px}.st td{font-size:14px}.st .lg{display:none}.st .sm{display:inline}.st td:first-child{white-space:nowrap}.mv{margin-left:2px}}
+.bdg{display:inline-block;font-size:12px;font-weight:700;line-height:1.3;padding:2px 8px;border-radius:99px;margin:2px 4px 2px 0;white-space:nowrap;border:1px solid transparent}
+.bdg.good{background:var(--accent-soft);color:var(--accent)}
+.bdg.bad{background:var(--bad-bg);color:var(--bad-ink)}
+.bdg.fun{background:var(--warn-bg);color:var(--warn-ink)}
+.st.hof td.bdgs,.st td.bdgs{white-space:normal;text-align:left;min-width:220px}
+.st.hof th:last-child{text-align:left}
+.st.hof td.tier{font-weight:600;color:var(--ink)}
+tr.mgr{cursor:pointer}tr.mgr:hover td{background:var(--surface-2)}tr.mgr.open td{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
+tr.detrow td{white-space:normal;max-width:0;text-align:left;background:var(--surface-2);padding:14px}
+.det table.brk{width:auto;margin-bottom:6px}.det table.brk th{text-align:left;text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink);padding:4px 14px 4px 0}
+.det table.brk td{border:0;padding:4px 14px 4px 0;font-size:14px}.det table.brk td.v{font-weight:700;text-align:right;min-width:52px}.det table.brk td.d{text-align:left;white-space:normal;color:var(--muted)}
+.det table.brk tr.tot th,.det table.brk tr.tot td{border-top:1px solid var(--line);font-size:16px}.det table.brk tr.tot td.v{color:var(--accent);font-family:var(--display);font-size:22px}
+.det td,.det th,.det li,.det span:not(.bdg){white-space:normal!important}
+.det table.brk{width:100%;max-width:760px;table-layout:auto}.det table.brk th{white-space:nowrap!important;width:1%}.det table.brk td.v{width:1%;white-space:nowrap!important}
+.bg h4{font-family:var(--display);font-size:18px;margin:12px 0 4px}
+.bg ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.bg li{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;font-size:14px}
+.bg li .how{color:var(--muted)}.bg li .when{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+details#badgeGuide summary{cursor:pointer;min-height:36px;display:flex;align-items:center}
+.st td.tm small.tier-sm{display:none}
+@media(max-width:700px){.st td.tm small.tier-sm{display:block;color:var(--accent)}.st td.bdgs{min-width:0}tr.detrow td{padding:10px 6px}.det table.brk td.d{font-size:13px}}
+</style>
+<script>
+/* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
+   copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
+(function () {
+  var MINE = "2026-12-05b";
+  try {
+    fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
+      if (!v || !v.version || v.version === MINE) return;
+      var u = new URL(location.href);
+      if (u.searchParams.get("v") === v.version) return;          // already tried: don't loop
+      u.searchParams.set("v", v.version);
+      location.replace(u.toString());
+    }).catch(function () {});
+  } catch (e) {}
+})();
+</script>
+<script src="leagues.js?v=2026-12-05b"></script>
+</head>
+<body>
+<nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="defense.html">Defense Streamer</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="trade.html">Trade Calculator</a><a href="odds.html">Playoff Odds</a><a href="power.html">Power Rankings</a><a href="analysis.html">League Analysis</a><a href="hof.html" aria-current="page">Hall of Fame</a></div></nav>
+<div class="wrap">
+  <header>
+    <h1>Hall of Fame</h1>
+    <p class="sub">Every manager's career scored 0 to 100, with tiers and 100 badges to earn.</p>
+  </header>
+  <section class="panel" aria-label="League">
+    <div class="row">
+      <div class="grow"><label class="f" for="leagueId">Sleeper league ID</label><input id="leagueId" type="text" inputmode="numeric" autocomplete="off" placeholder="e.g. 1234567890123456789"></div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button id="run" class="primary" type="button">Load league</button>
+      <button id="demo" type="button">Use sample data</button>
+    </div>
+    <p class="hint">Uses every season Sleeper has linked for your league. Regular-season results update after Monday Night Football; playoff results count once the season is complete.</p>
+  </section>
+  <section id="status" aria-live="polite"></section>
+  <div id="app" hidden>
+    <section class="panel" aria-labelledby="hofH">
+      <h2 id="hofH">The Hall</h2>
+      <p class="lead" id="hofLead"></p>
+      <div class="scroll"><table class="st hof"><thead><tr>
+        <th>#</th><th>Manager</th><th title="Hall of Fame score, 0 to 100">Score</th><th class="hide-sm">Tier</th>
+        <th title="Championships">Titles</th><th class="hide-sm" title="Runner-up finishes">2nd</th><th class="hide-sm" title="Playoff record">Playoffs</th>
+        <th class="hide-sm" title="All-play win rate">All-play</th><th class="hide-sm" title="Regular-season record">Record</th><th class="hide-sm" title="Toilet bowl losses">TB</th><th class="hide-sm">Badges</th>
+      </tr></thead><tbody id="hofList"></tbody></table></div>
+      <p class="hint">Tap a manager for their score breakdown and badge case.</p>
+    </section>
+    <section class="panel" aria-labelledby="newH" id="newBox" hidden>
+      <h2 id="newH">Not yet eligible</h2>
+      <p class="lead">Managers need two seasons to be scored. Their badges still count.</p>
+      <div class="scroll"><table class="st"><thead><tr><th>Manager</th><th>Seasons</th><th>Badges</th></tr></thead><tbody id="newList"></tbody></table></div>
+    </section>
+  </div>
+  <section class="panel explain">
+    <div><b>How the score works.</b> Two parts. <b>Body of work</b> (up to about 80): all-play win rate counts most, then regular-season record and how often you make the playoffs. It's measured as a rate, so it's fair to managers with fewer seasons, but with fewer seasons it's pulled toward average (50): full credit takes 6 seasons, or every season Sleeper has if that's fewer. Anyone can earn full credit with time, whenever they joined. <b>Hardware</b> adds to it: a championship is the biggest bonus (12 for the first, then 8, 6, and 4 for each after), a runner-up finish adds 5 (then 3 each), every playoff win adds 1.5, and every toilet bowl loss takes away 4. A consistently elite manager with no ring lands around 72–80; one lucky title on an average résumé lands around 60–68.</div>
+    <div><b>Tiers.</b> Mount Rushmore 90+, First-Ballot Hall of Famer 80–89, Hall of Famer 70–79, Hall of Very Good 60–69, Journeyman 45–59, Practice Squad 30–44, Pooper Hall of Fame under 30.</div>
+    <div><b>Playoffs and the toilet bowl</b> come from each season's brackets in Sleeper. Toilet bowl loser is the team that finishes last in the losers bracket; if a season has no losers bracket, it's the worst regular-season record. Playoff seeds for badges are the playoff teams in regular-season standings order.</div>
+    <div><b>Badges</b> are for fun and don't change the score. The table shows each manager's rarest few; tap a manager for all of them and the seasons they were earned. Badges about a whole season wait until that regular season is finished. Former members are included. All 100 are listed below.</div>
+    <details id="badgeGuide"><summary><b>All 100 badges</b></summary><div id="guideList"></div></details>
+  </section>
+</div>
+<script src="sleeper-core.js?v=2026-12-05b"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+const saved = store.get("oddsLeague"); if (saved) $("leagueId").value = saved;
+function status(kind, text) { $("status").innerHTML = text ? `<div class="banner ${kind}">${esc(text)}</div>` : ""; }
+const pct3 = (x) => (x == null || !isFinite(x) ? "--" : x.toFixed(3).replace(/^0/, ""));
+const rec = (w, l, t) => `${w}-${l}${t ? "-" + t : ""}`;
+const yy = (s) => "’" + String(s).slice(-2);
+const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
+const sd = (a) => { if (a.length < 2) return 0; const m = mean(a); return Math.sqrt(mean(a.map((x) => (x - m) ** 2))); };
+
+/* ---------------- badges: id, name, kind (good / bad / fun), group, how to earn ---------------- */
+const BADGES = [
+  ["champ", "Champion", "good", "Championships and playoffs", "Won a title"],
+  ["dynasty", "Dynasty", "good", "Championships and playoffs", "2+ titles"],
+  ["b2b", "Back-to-Back", "good", "Championships and playoffs", "Titles in consecutive seasons"],
+  ["threepeat", "Three-Peat", "good", "Championships and playoffs", "3 titles in a row"],
+  ["wire", "Wire to Wire", "good", "Championships and playoffs", "#1 seed and champion in the same season"],
+  ["cinderella", "Cinderella", "good", "Championships and playoffs", "Won a title as the lowest playoff seed"],
+  ["luckychamp", "Lucky Champion", "fun", "Championships and playoffs", "Won a title with a below-average all-play record that season"],
+  ["firstyear", "First-Year Champ", "good", "Championships and playoffs", "Won a title in their first season"],
+  ["bridesmaid", "Always the Bridesmaid", "fun", "Championships and playoffs", "2+ runner-up finishes"],
+  ["heartbreak", "Heartbreak Kid", "fun", "Championships and playoffs", "Lost a final by under 5 points"],
+  ["consistent", "Mr. Consistent", "good", "Championships and playoffs", "Made the playoffs every season (3+ seasons)"],
+  ["regular", "Playoff Regular", "good", "Championships and playoffs", "Playoffs in 75%+ of seasons"],
+  ["clutch", "Clutch", "good", "Championships and playoffs", "70%+ playoff win rate (4+ playoff games)"],
+  ["choker", "Choker", "bad", "Championships and playoffs", "3+ playoff trips, 0 playoff wins"],
+  ["topflop", "Top Seed Flop", "bad", "Championships and playoffs", "#1 seed, lost the first playoff game"],
+  ["papertiger", "Paper Tiger", "bad", "Championships and playoffs", "Led the league in points for, lost the first playoff game"],
+  ["revenge", "Revenge Game", "good", "Championships and playoffs", "Beat a team in the playoffs that beat you in the regular season"],
+  ["suffering", "Long Suffering", "bad", "Championships and playoffs", "Never made the playoffs (3+ seasons)"],
+  ["ringless", "Ringless Legend", "good", "Regular-season dominance", "70+ Hall of Fame score, no title"],
+  ["rschamp", "Regular Season Champ", "good", "Regular-season dominance", "Best record in a season"],
+  ["juggernaut", "Juggernaut", "good", "Regular-season dominance", ".800+ win rate in a season"],
+  ["undefeated", "Undefeated", "good", "Regular-season dominance", "Perfect regular season"],
+  ["allplayace", "All-Play Ace", "good", "Regular-season dominance", ".700+ all-play rate in a season"],
+  ["pointsmachine", "Points Machine", "good", "Regular-season dominance", "Led the league in points for in a season"],
+  ["scoringdyn", "Scoring Dynasty", "good", "Regular-season dominance", "Led in points for in 2+ seasons"],
+  ["masher", "Median Masher", "good", "Regular-season dominance", "Beat the weekly median 75%+ of a season"],
+  ["lightson", "Lights Always On", "good", "Regular-season dominance", "A full season without a Pooper week"],
+  ["hotstart", "Hot Start", "good", "Regular-season dominance", "Started 4-0"],
+  ["latesurge", "Late Surge", "good", "Regular-season dominance", "Started 1-4 or worse, made the playoffs"],
+  ["winandin", "Win-and-In", "good", "Regular-season dominance", "Won the final regular-season week to clinch a playoff spot"],
+  ["steady", "Consistency King", "good", "Regular-season dominance", "Steadiest weekly scores in a season"],
+  ["easystreet", "Easy Street", "fun", "Regular-season dominance", "Fewest points against in a season"],
+  ["weeklywinner", "Weekly Winner", "good", "Team of the Week", "First Team of the Week"],
+  ["b2btotw", "Back-to-Back TOTW", "good", "Team of the Week", "Team of the Week in consecutive weeks"],
+  ["hoarder", "TOTW Hoarder", "good", "Team of the Week", "4+ Team of the Week wins in a season"],
+  ["collector", "TOTW Collector", "good", "Team of the Week", "10+ career Team of the Week wins"],
+  ["seasonhigh", "Season High", "good", "Team of the Week", "The season's highest single-week score"],
+  ["record", "League Record", "good", "Team of the Week", "Highest single-week score in league history"],
+  ["club200", "200 Club", "good", "Team of the Week", "Scored 200+ in a week"],
+  ["second", "Always Second", "fun", "Team of the Week", "2nd-highest score of the week, 4+ times in a season"],
+  ["redemption", "Redemption Arc", "good", "Team of the Week", "Pooper one week, Team of the Week the next"],
+  ["horseshoe", "Horseshoe", "fun", "Luck and fate", "2+ more wins than all-play expected in a season"],
+  ["snakebitten", "Snake Bitten", "fun", "Luck and fate", "2+ fewer wins than all-play expected"],
+  ["robbed", "Robbed", "fun", "Luck and fate", "Top 3 in points for, missed the playoffs"],
+  ["backdoor", "Backdoor Bandit", "fun", "Luck and fate", "Made the playoffs with below-average points for"],
+  ["bubble", "Bubble Boy", "fun", "Luck and fate", "Missed the playoffs on a tiebreaker"],
+  ["magnet", "Points Against Magnet", "fun", "Luck and fate", "Most points against in a season"],
+  ["destiny", "Team of Destiny", "good", "Luck and fate", "Finished a season in the Teams of Destiny corner"],
+  ["thunderdome", "Thunderdome Survivor", "good", "Luck and fate", "Made the playoffs from the Thunderdome"],
+  ["escapedhell", "Escaped HELL", "good", "Luck and fate", "Made the playoffs from HELL"],
+  ["mickey", "Mickey Mouse Operation", "fun", "Luck and fate", "Finished a season in the Mickey Mouse corner"],
+  ["wrongplace", "Wrong Place, Wrong Time", "fun", "Luck and fate", "Lost while scoring top 3 that week, 3+ times in a season"],
+  ["dumbluck", "Dumb Luck", "fun", "Luck and fate", "Won with a bottom-3 score that week, 3+ times in a season"],
+  ["feast", "Feast or Famine", "fun", "Luck and fate", "2+ Team of the Week wins and 2+ Pooper weeks in one season"],
+  ["boombust", "Boom or Bust", "fun", "Luck and fate", "Wildest weekly scores in a season"],
+  ["evensteven", "Even Steven", "fun", "Luck and fate", "Exactly .500 in a season"],
+  ["average", "Mr. Average", "fun", "Luck and fate", "All-play between .450 and .550 every season (3+ seasons)"],
+  ["heater", "Heater", "good", "Weekly feats", "5+ game winning streak"],
+  ["freefall", "Freefall", "bad", "Weekly feats", "5+ game losing streak"],
+  ["icewater", "Ice Water", "good", "Weekly feats", "Won 3+ games by under 2 points in a season"],
+  ["nocigar", "Close but No Cigar", "bad", "Weekly feats", "Lost 3+ games by under 2 points in a season"],
+  ["photo", "Photo Finish", "fun", "Weekly feats", "Won a game by under half a point"],
+  ["blowout", "Blowout Artist", "good", "Weekly feats", "Won a game by 50+ points"],
+  ["mollywhopped", "Mollywhopped", "bad", "Weekly feats", "Lost a game by 50+ points"],
+  ["tie", "Tie Game", "fun", "Weekly feats", "Tied a matchup"],
+  ["sweep", "Series Sweep", "good", "Weekly feats", "Beat the same opponent twice in one season"],
+  ["nemesis", "Nemesis", "bad", "Rivalries", "Lost to the same manager 5+ times in your career"],
+  ["ownsyou", "Owns You", "good", "Rivalries", "Beat the same manager 5+ times without ever losing to them"],
+  ["kingslayer", "Kingslayer", "good", "Rivalries", "Beat that season's eventual champion in the regular season"],
+  ["coach", "Coach of the Year", "good", "Coaching and roster", "Best lineup efficiency in a season (points scored ÷ best possible lineup)"],
+  ["setforget", "Set It and Forget It", "bad", "Coaching and roster", "Worst lineup efficiency in a season"],
+  ["bench", "Left It on the Bench", "bad", "Coaching and roster", "Lost by less than your best bench player scored"],
+  ["junkie", "Waiver Wire Junkie", "fun", "Coaching and roster", "Most roster moves in a season"],
+  ["ghost", "Ghost Owner", "bad", "Coaching and roster", "Fewest roster moves in a season"],
+  ["spender", "Big Spender", "fun", "Coaching and roster", "Spent the entire FAAB budget in a season"],
+  ["rebrand", "Rebrand", "fun", "Coaching and roster", "Changed team name"],
+  ["identity", "Identity Crisis", "fun", "Coaching and roster", "3+ different team names"],
+  ["pooper", "Pooper", "bad", "The bottom", "First Pooper week (lowest score of the week)"],
+  ["b2bpooper", "Back-to-Back Pooper", "bad", "The bottom", "Pooper in consecutive weeks"],
+  ["poopcollector", "Pooper Collector", "bad", "The bottom", "10+ career Pooper weeks"],
+  ["poopyear", "Pooper of the Year", "bad", "The bottom", "Most Pooper weeks in a season"],
+  ["seasonlow", "Season Low", "bad", "The bottom", "The season's lowest single-week score"],
+  ["rockbottom", "Rock Bottom", "bad", "The bottom", "Lowest single-week score in league history"],
+  ["lineup", "Did You Set a Lineup?", "bad", "The bottom", "Scored under 60% of that week's league average"],
+  ["fallgrace", "Fall From Grace", "bad", "The bottom", "Team of the Week one week, Pooper the next"],
+  ["misery", "Median Misery", "bad", "The bottom", "Lost to the median 75%+ of a season"],
+  ["doormat", "All-Play Doormat", "bad", "The bottom", "Under .300 all-play in a season"],
+  ["ohfer", "Oh-fer Start", "bad", "The bottom", "Started 0-4"],
+  ["collapse", "Late Collapse", "bad", "The bottom", "Started 5-1 or better, missed the playoffs"],
+  ["eliminated", "Eliminated on the Final Week", "bad", "The bottom", "Lost the final regular-season week and missed the playoffs because of it"],
+  ["basement", "Basement Dweller", "bad", "The bottom", "Worst record in a season"],
+  ["toilet", "Toilet Bowl Loser", "bad", "The bottom", "Lost the toilet bowl"],
+  ["toiletreg", "Toilet Bowl Regular", "bad", "The bottom", "2+ toilet bowl losses"],
+  ["worstfirst", "Worst to First", "good", "Rises and falls", "Toilet bowl loss, then a title the next season"],
+  ["firstworst", "First to Worst", "bad", "Rises and falls", "Title, then a toilet bowl loss the next season"],
+  ["comeback", "Comeback Player", "good", "Rises and falls", "Biggest all-play improvement from one season to the next"],
+  ["fallen", "Fallen Star", "bad", "Rises and falls", "Biggest all-play drop from one season to the next"],
+  ["original", "Original", "fun", "Loyalty", "In the league since its first season in Sleeper"],
+  ["ironman", "Iron Man", "good", "Loyalty", "Played every season Sleeper has (2+ seasons)"],
+  ["veteran", "Grizzled Veteran", "fun", "Loyalty", "5+ seasons"],
+].map(([id, name, kind, group, how]) => ({ id, name, kind, group, how }));
+const B = Object.fromEntries(BADGES.map((b) => [b.id, b]));
+
+const TIERS = [[90, "Mount Rushmore"], [80, "First-Ballot Hall of Famer"], [70, "Hall of Famer"], [60, "Hall of Very Good"],
+  [45, "Journeyman"], [30, "Practice Squad"], [-1, "Pooper Hall of Fame"]];
+const tierOf = (s) => TIERS.find(([lo]) => s >= lo)[1];
+const TITLE_PTS = [12, 8, 6], RUNNER_PTS = [5], PLAYOFF_WIN = 1.5, TOILET = 4;
+
+let H = null, P = null, R = null, OPEN = null;
+
+/* ---------------- playoffs from Sleeper's brackets ---------------- */
+async function loadPlayoffs(net, H) {
+  const API = SleeperCore.API, out = {};
+  await Promise.all(H.seasons.map(async (s) => {
+    if (s.current && s.status !== "complete") return;
+    let wb = [], lb = [];
+    try { [wb, lb] = await Promise.all([net.fetchJson(`${API}/league/${s.leagueId}/winners_bracket`), net.fetchJson(`${API}/league/${s.leagueId}/losers_bracket`)]); } catch (e) {}
+    wb = Array.isArray(wb) ? wb : []; lb = Array.isArray(lb) ? lb : [];
+    const fin = wb.find((m) => m.p === 1 && m.w);
+    let finalPts = null;
+    if (fin) {
+      try {
+        const rows = await net.fetchJson(`${API}/league/${s.leagueId}/matchups/${s.playoffWeekStart + (fin.r || 1) - 1}`) || [];
+        const a = rows.find((r) => r.roster_id === fin.w), b = rows.find((r) => r.roster_id === fin.l);
+        if (a && b) finalPts = { w: +a.points || 0, l: +b.points || 0 };
+      } catch (e) {}
+    }
+    out[s.season] = { wb, lb, fin, finalPts };
+  }));
+  return out;
+}
+
+/* ---------------- careers: everything the score and badges need ---------------- */
+function buildCareers(H, P) {
+  const seasons = H.seasons.slice().sort((a, b) => +a.season - +b.season);
+  const firstSeason = +seasons[0].season, nSeasons = seasons.length;
+  const C = {};                                            // manager key -> career
+  const career = (t) => C[t.key] || (C[t.key] = { key: t.key, names: [], owner: "", seasons: [], badges: [], vs: {},
+    aw: 0, al: 0, at: 0, w: 0, l: 0, t: 0, titles: 0, runners: 0, pw: 0, pl: 0, apps: 0, playoffSeasons: 0, toilets: 0, totw: 0, poop: 0, firstOwn: null });
+  const award = (key, id, season, extra) => { const c = C[key]; if (c) c.badges.push({ id, season, extra }); };
+  let recHigh = null, recLow = null;                       // league records: { key, pts, season, w }
+  const perSeason = [];
+  for (const s of seasons) {
+    const byRid = {};
+    for (const t of s.teams) {
+      byRid[t.rid] = t;
+      const c = career(t);
+      if (!c.names.includes(t.name)) c.names.push(t.name);
+      c.name = t.name; c.owner = t.owner;
+    }
+    const T = {};                                          // rid -> this season
+    for (const t of s.teams) T[t.rid] = { rid: t.rid, key: t.key, w: 0, l: 0, t: 0, mw: 0, ml: 0, mt: 0, aw: 0, al: 0, at: 0, xw: 0, pf: 0, pa: 0, games: 0,
+      scores: [], res: [], totw: 0, poop: 0, second: 0, top3L: 0, bot3W: 0, closeW: 0, closeL: 0, vs: {}, weeks: [] };
+    const weeks = s.weeks.filter((wk) => wk.w <= s.regEnd);
+    let sHigh = null, sLow = null;
+    for (const wk of weeks) {
+      const rows = wk.rows.filter((r) => byRid[r.rid]);
+      if (rows.length < 2) continue;
+      const pts = rows.map((r) => r.pts), sorted = pts.slice().sort((a, b) => b - a), n = rows.length;
+      const med = n % 2 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2, avg = mean(pts);
+      const hi = sorted[0], lo = sorted[n - 1];
+      const byM = {};
+      for (const r of rows) if (r.mid != null) (byM[r.mid] = byM[r.mid] || []).push(r);
+      for (const r of rows) {
+        const x = T[r.rid];
+        const rank = 1 + sorted.filter((v) => v > r.pts).length;
+        const pair = r.mid != null ? byM[r.mid] : null, opp = pair && pair.length === 2 ? pair.find((o) => o !== r) : null;
+        const isTotw = r.pts === hi, isPoop = r.pts === lo;
+        let res = null, margin = null;
+        if (opp) {
+          margin = r.pts - opp.pts; res = margin > 0 ? "W" : margin < 0 ? "L" : "T";
+          x.games++; x.pa += opp.pts;
+          if (res === "W") x.w++; else if (res === "L") x.l++; else x.t++;
+          const ok = T[opp.rid].key, v = x.vs[ok] || (x.vs[ok] = { w: 0, l: 0 });
+          if (res === "W") v.w++; if (res === "L") v.l++;
+          if (res === "W" && margin < 2) x.closeW++;
+          if (res === "L" && -margin < 2) x.closeL++;
+          if (res === "L" && rank <= 3) x.top3L++;
+          if (res === "W" && rank >= n - 2) x.bot3W++;
+        }
+        if (r.pts > med) x.mw++; else if (r.pts < med) x.ml++; else x.mt++;
+        let beat = 0, tie = 0;
+        for (const o of rows) if (o !== r) { if (r.pts > o.pts) beat++; else if (r.pts === o.pts) tie++; }
+        x.aw += beat; x.at += tie; x.al += n - 1 - beat - tie; x.xw += (beat + 0.5 * tie) / (n - 1);
+        x.pf += r.pts; x.scores.push(r.pts);
+        if (isTotw) x.totw++; if (isPoop) x.poop++; if (rank === 2) x.second++;
+        x.res.push(res);
+        x.weeks.push({ w: wk.w, pts: r.pts, res, margin, rank, isTotw, isPoop, avg, bb: r.bb, oppKey: opp ? T[opp.rid].key : null });
+        if (!sHigh || r.pts > sHigh.pts) sHigh = { key: x.key, pts: r.pts, w: wk.w };
+        if (!sLow || r.pts < sLow.pts) sLow = { key: x.key, pts: r.pts, w: wk.w };
+        if (!recHigh || r.pts > recHigh.pts) recHigh = { key: x.key, pts: r.pts, season: s.season, w: wk.w };
+        if (!recLow || r.pts < recLow.pts) recLow = { key: x.key, pts: r.pts, season: s.season, w: wk.w };
+      }
+    }
+    const list = Object.values(T).filter((x) => x.scores.length);
+    const done = !s.current || s.lastDone >= s.regEnd || s.status === "complete";        // whole regular season finished
+    const recW = (x) => x.w + (s.sleeperMedian ? x.mw : 0), recL = (x) => x.l + (s.sleeperMedian ? x.ml : 0), recT = (x) => x.t + (s.sleeperMedian ? x.mt : 0);
+    const recPct = (x) => { const g = recW(x) + recL(x) + recT(x); return g ? (recW(x) + 0.5 * recT(x)) / g : 0; };
+    const standings = list.slice().sort((a, b) => recPct(b) - recPct(a) || b.pf - a.pf);
+    standings.forEach((x, i) => { x.rank = i + 1; x.recPct = recPct(x); x.allPct = x.aw + x.al + x.at ? (x.aw + 0.5 * x.at) / (x.aw + x.al + x.at) : 0; });
+    // playoffs
+    const po = P[s.season];
+    const champRid = po && po.fin ? po.fin.w : null, runnerRid = po && po.fin ? po.fin.l : null;
+    const inPO = new Set(), poW = {}, poL = {}, firstPO = {}, beatInPO = {};
+    if (po && po.fin) {
+      for (const m of po.wb) {
+        for (const t of [m.t1, m.t2]) if (typeof t === "number") inPO.add(t);
+        if ((m.p && m.p !== 1) || !m.w) continue;               // consolation games don't count
+        poW[m.w] = (poW[m.w] || 0) + 1; poL[m.l] = (poL[m.l] || 0) + 1;
+        for (const t of [m.w, m.l]) if (!firstPO[t] || m.r < firstPO[t].r) firstPO[t] = { r: m.r, won: t === m.w };
+        (beatInPO[m.w] = beatInPO[m.w] || []).push(m.l);
+      }
+    }
+    let toiletRid = null;
+    if (po && po.fin) {
+      const tb = po.lb.filter((m) => m.w && m.l);
+      if (tb.length) {
+        const fin = tb.find((m) => m.p === 1);
+        const losersAdvance = fin && [fin.t1_from, fin.t2_from].some((f) => f && "l" in f);
+        if (fin && losersAdvance) toiletRid = fin.l;
+        else { const last = tb.filter((m) => m.p).sort((a, b) => b.p - a.p)[0]; toiletRid = last ? last.l : null; }
+      } else if (standings.length) toiletRid = standings[standings.length - 1].rid;
+    }
+    const playoffSeason = !!(po && po.fin && done);
+    const avgPf = mean(list.map((x) => x.pf / x.scores.length)), avgPa = mean(list.filter((x) => x.games).map((x) => x.pa / x.games));
+    const field = standings.filter((x) => inPO.has(x.rid));
+    const lowSeed = field.length ? field[field.length - 1].rid : null, topSeed = field.length ? field[0].rid : null;
+    const lastIn = field.length ? field[field.length - 1] : null;
+    // career totals
+    for (const x of list) {
+      const c = C[x.key];
+      c.seasons.push(s.season);
+      if (c.firstOwn === null) c.firstOwn = +s.season;
+      c.aw += x.aw; c.al += x.al; c.at += x.at; c.w += recW(x); c.l += recL(x); c.t += recT(x); c.totw += x.totw; c.poop += x.poop;
+      for (const [k, v] of Object.entries(x.vs)) { const cv = c.vs[k] || (c.vs[k] = { w: 0, l: 0 }); cv.w += v.w; cv.l += v.l; }
+      if (playoffSeason) {
+        c.playoffSeasons++;
+        if (inPO.has(x.rid)) c.apps++;
+        c.pw += poW[x.rid] || 0; c.pl += poL[x.rid] || 0;
+        if (x.rid === champRid) c.titles++;
+        if (x.rid === runnerRid) c.runners++;
+        if (x.rid === toiletRid) c.toilets++;
+      }
+    }
+    perSeason.push({ s, T, list, standings, done, playoffSeason, champRid, runnerRid, toiletRid, inPO, poW, poL, firstPO, beatInPO, lowSeed, topSeed, lastIn, avgPf, avgPa, sHigh, sLow, recPct, po });
+  }
+
+  /* ---- badges, season by season ---- */
+  const champKeyBy = {}, toiletKeyBy = {}, allPctBy = {};
+  for (const S of perSeason) {
+    const { s, T, list, standings, done, playoffSeason } = S, yr = s.season;
+    const key = (rid) => T[rid] && T[rid].key;
+    if (S.playoffSeason) { champKeyBy[yr] = key(S.champRid); toiletKeyBy[yr] = key(S.toiletRid); }
+    const most = (f, pick = "max") => { const v = list.map(f); const best = pick === "max" ? Math.max(...v) : Math.min(...v); return list.filter((x) => f(x) === best); };
+    if (done && list.length) {
+      for (const x of most((x) => x.pf)) award(x.key, "pointsmachine", yr);
+      for (const x of most((x) => x.pa, "min").filter((x) => x.games)) award(x.key, "easystreet", yr);
+      for (const x of most((x) => x.pa).filter((x) => x.games)) award(x.key, "magnet", yr);
+      for (const x of most((x) => sd(x.scores), "min")) award(x.key, "steady", yr);
+      for (const x of most((x) => sd(x.scores))) award(x.key, "boombust", yr);
+      const topPoop = Math.max(...list.map((x) => x.poop));
+      if (topPoop > 0) for (const x of list.filter((x) => x.poop === topPoop)) award(x.key, "poopyear", yr);
+      award(standings[0].key, "rschamp", yr);
+      award(standings[standings.length - 1].key, "basement", yr);
+      if (S.sHigh) award(S.sHigh.key, "seasonhigh", yr, `${S.sHigh.pts.toFixed(1)}, wk ${S.sHigh.w}`);
+      if (S.sLow) award(S.sLow.key, "seasonlow", yr, `${S.sLow.pts.toFixed(1)}, wk ${S.sLow.w}`);
+      const rs = s.rosterSettings || {};
+      const eff = list.map((x) => { const st = rs[x.rid] || {}, f = +st.fpts + (+st.fpts_decimal || 0) / 100, p = +st.ppts + (+st.ppts_decimal || 0) / 100; return { x, e: p > 0 && f > 0 ? f / p : null }; }).filter((o) => o.e);
+      if (eff.length >= 4) {
+        const hi = Math.max(...eff.map((o) => o.e)), lo = Math.min(...eff.map((o) => o.e));
+        for (const o of eff) { if (o.e === hi) award(o.x.key, "coach", yr, `${(o.e * 100).toFixed(1)}%`); if (o.e === lo) award(o.x.key, "setforget", yr, `${(o.e * 100).toFixed(1)}%`); }
+      }
+      const moves = list.map((x) => ({ x, m: +((rs[x.rid] || {}).total_moves) })).filter((o) => isFinite(o.m) && (rs[o.x.rid] || {}).total_moves != null);
+      if (moves.length >= 4) {
+        const hi = Math.max(...moves.map((o) => o.m)), lo = Math.min(...moves.map((o) => o.m));
+        for (const o of moves) { if (o.m === hi) award(o.x.key, "junkie", yr, `${o.m} moves`); if (o.m === lo) award(o.x.key, "ghost", yr, `${o.m} moves`); }
+      }
+      if (s.waiverBudget > 0) for (const x of list) if (+((rs[x.rid] || {}).waiver_budget_used) >= s.waiverBudget) award(x.key, "spender", yr);
+    }
+    for (const x of list) {
+      const games = x.w + x.l + x.t, res = x.res.filter(Boolean);
+      allPctBy[x.key] = allPctBy[x.key] || {};
+      if (done) allPctBy[x.key][yr] = x.allPct;
+      if (done) {
+        if (x.recPct >= 0.8) award(x.key, "juggernaut", yr);
+        if (games && x.l === 0 && x.t === 0) award(x.key, "undefeated", yr);
+        if (x.allPct >= 0.7) award(x.key, "allplayace", yr);
+        if (x.allPct < 0.3) award(x.key, "doormat", yr);
+        const mg = x.mw + x.ml + x.mt;
+        if (mg && x.mw / mg >= 0.75) award(x.key, "masher", yr);
+        if (mg && x.ml / mg >= 0.75) award(x.key, "misery", yr);
+        if (x.poop === 0) award(x.key, "lightson", yr);
+        if (games && x.w + x.l + x.t > 0 && x.w + 0.5 * x.t - x.xw >= 2) award(x.key, "horseshoe", yr);
+        if (games && x.w + 0.5 * x.t - x.xw <= -2) award(x.key, "snakebitten", yr);
+        if (games && x.w === x.l) award(x.key, "evensteven", yr);
+        const pfg = x.pf / x.scores.length, pag = x.games ? x.pa / x.games : 0;
+        if (pfg >= S.avgPf && pag < S.avgPa) award(x.key, "destiny", yr);
+        if (pfg < S.avgPf && pag < S.avgPa) award(x.key, "mickey", yr);
+        if (playoffSeason && S.inPO.has(x.rid)) {
+          if (pfg >= S.avgPf && pag >= S.avgPa) award(x.key, "thunderdome", yr);
+          if (pfg < S.avgPf && pag >= S.avgPa) award(x.key, "escapedhell", yr);
+        }
+      }
+      if (x.totw >= 4) award(x.key, "hoarder", yr, `${x.totw}`);
+      if (x.second >= 4) award(x.key, "second", yr, `${x.second}`);
+      if (x.top3L >= 3) award(x.key, "wrongplace", yr);
+      if (x.bot3W >= 3) award(x.key, "dumbluck", yr);
+      if (x.totw >= 2 && x.poop >= 2) award(x.key, "feast", yr);
+      if (x.closeW >= 3) award(x.key, "icewater", yr);
+      if (x.closeL >= 3) award(x.key, "nocigar", yr);
+      // streaks and starts
+      let ws = 0, ls = 0, bw = 0, bl = 0;
+      for (const r of res) { if (r === "W") { ws++; ls = 0; } else if (r === "L") { ls++; ws = 0; } else { ws = ls = 0; } bw = Math.max(bw, ws); bl = Math.max(bl, ls); }
+      if (bw >= 5) award(x.key, "heater", yr, `${bw} straight`);
+      if (bl >= 5) award(x.key, "freefall", yr, `${bl} straight`);
+      const first = (k) => res.slice(0, k), cnt = (a, v) => a.filter((r) => r === v).length;
+      if (res.length >= 4 && cnt(first(4), "W") === 4) award(x.key, "hotstart", yr);
+      if (res.length >= 4 && cnt(first(4), "L") === 4) award(x.key, "ohfer", yr);
+      // weekly feats
+      let prev = null;
+      for (const wk of x.weeks) {
+        if (wk.res === "W" && wk.margin < 0.5) award(x.key, "photo", yr, `wk ${wk.w}`);
+        if (wk.res === "W" && wk.margin >= 50) award(x.key, "blowout", yr, `by ${wk.margin.toFixed(1)}, wk ${wk.w}`);
+        if (wk.res === "L" && -wk.margin >= 50) award(x.key, "mollywhopped", yr, `by ${(-wk.margin).toFixed(1)}, wk ${wk.w}`);
+        if (wk.res === "T") award(x.key, "tie", yr, `wk ${wk.w}`);
+        if (wk.pts >= 200) award(x.key, "club200", yr, `${wk.pts.toFixed(1)}, wk ${wk.w}`);
+        if (wk.avg > 0 && wk.pts < 0.6 * wk.avg) award(x.key, "lineup", yr, `${wk.pts.toFixed(1)}, wk ${wk.w}`);
+        if (wk.res === "L" && wk.bb != null && wk.bb > -wk.margin) award(x.key, "bench", yr, `wk ${wk.w}`);
+        if (prev && prev.w === wk.w - 1) {
+          if (prev.isTotw && wk.isTotw) award(x.key, "b2btotw", yr, `wks ${prev.w}–${wk.w}`);
+          if (prev.isPoop && wk.isPoop) award(x.key, "b2bpooper", yr, `wks ${prev.w}–${wk.w}`);
+          if (prev.isPoop && wk.isTotw) award(x.key, "redemption", yr, `wks ${prev.w}–${wk.w}`);
+          if (prev.isTotw && wk.isPoop) award(x.key, "fallgrace", yr, `wks ${prev.w}–${wk.w}`);
+        }
+        prev = wk;
+      }
+      for (const [ok, v] of Object.entries(x.vs)) if (v.w >= 2 && v.l === 0) award(x.key, "sweep", yr);
+      // playoffs
+      if (playoffSeason) {
+        const made = S.inPO.has(x.rid), isChamp = x.rid === S.champRid;
+        if (isChamp) {
+          award(x.key, "champ", yr);
+          if (x.rid === S.topSeed) award(x.key, "wire", yr);
+          if (x.rid === S.lowSeed) award(x.key, "cinderella", yr);
+          if (x.allPct < 0.5) award(x.key, "luckychamp", yr);
+          if (C[x.key].firstOwn === +yr && +yr > firstSeason) award(x.key, "firstyear", yr);
+        }
+        if (x.rid === S.runnerRid && S.po.finalPts && S.po.finalPts.w - S.po.finalPts.l < 5) award(x.key, "heartbreak", yr, `by ${(S.po.finalPts.w - S.po.finalPts.l).toFixed(1)}`);
+        const fp = S.firstPO[x.rid];
+        if (fp && !fp.won && x.rid === S.topSeed) award(x.key, "topflop", yr);
+        if (fp && !fp.won && done && x.pf === Math.max(...list.map((y) => y.pf))) award(x.key, "papertiger", yr);
+        for (const lost of S.beatInPO[x.rid] || []) { const v = x.vs[key(lost)]; if (v && v.l > 0) { award(x.key, "revenge", yr); break; } }
+        if (x.rid === S.toiletRid) award(x.key, "toilet", yr);
+        if (S.champRid && x.vs[key(S.champRid)] && x.vs[key(S.champRid)].w > 0 && !isChamp) award(x.key, "kingslayer", yr);
+        const pfRank = 1 + list.filter((y) => y.pf > x.pf).length;
+        if (!made && pfRank <= 3) award(x.key, "robbed", yr);
+        if (made && x.pf / x.scores.length < S.avgPf) award(x.key, "backdoor", yr);
+        if (!made && S.lastIn && x.recPct === S.lastIn.recPct) award(x.key, "bubble", yr);
+        if (made && res.length >= 5 && cnt(first(5), "W") <= 1) award(x.key, "latesurge", yr);
+        if (!made && res.length >= 6 && cnt(first(6), "W") >= 5) award(x.key, "collapse", yr);
+        // final week: would the other result have flipped their playoff spot? (regular-season standings order)
+        const last = x.weeks[x.weeks.length - 1];
+        if (last && last.w === s.regEnd && last.res && last.res !== "T" && S.inPO.size) {
+          const cut = S.inPO.size, flip = last.res === "W" ? -1 : 1;
+          const alt = (y) => { const g = recW(y) + recL(y) + recT(y); let w = recW(y); if (y === x) w += flip; if (y.key === last.oppKey) w -= flip; return g ? (w + 0.5 * recT(y)) / g : 0; };
+          const recW = (y) => y.w + (s.sleeperMedian ? y.mw : 0), recL = (y) => y.l + (s.sleeperMedian ? y.ml : 0), recT = (y) => y.t + (s.sleeperMedian ? y.mt : 0);
+          const altRank = 1 + list.filter((y) => y !== x && (alt(y) > alt(x) || (alt(y) === alt(x) && y.pf > x.pf))).length;
+          if (made && last.res === "W" && altRank > cut) award(x.key, "winandin", yr);
+          if (!made && last.res === "L" && altRank <= cut) award(x.key, "eliminated", yr);
+        }
+      }
+    }
+  }
+  if (recHigh) award(recHigh.key, "record", recHigh.season, `${recHigh.pts.toFixed(1)}, wk ${recHigh.w}`);
+  if (recLow) award(recLow.key, "rockbottom", recLow.season, `${recLow.pts.toFixed(1)}, wk ${recLow.w}`);
+  // rises and falls, consecutive seasons
+  const yrs = seasons.map((s) => s.season);
+  for (let i = 1; i < yrs.length; i++) {
+    const a = yrs[i - 1], b = yrs[i];
+    if (+b !== +a + 1) continue;
+    if (toiletKeyBy[a] && toiletKeyBy[a] === champKeyBy[b]) award(champKeyBy[b], "worstfirst", b);
+    if (champKeyBy[a] && champKeyBy[a] === toiletKeyBy[b]) award(champKeyBy[a], "firstworst", b);
+    if (champKeyBy[a] && champKeyBy[a] === champKeyBy[b]) award(champKeyBy[b], "b2b", b);
+    if (i >= 2 && +yrs[i - 2] === +a - 1 && champKeyBy[yrs[i - 2]] && champKeyBy[yrs[i - 2]] === champKeyBy[a] && champKeyBy[a] === champKeyBy[b]) award(champKeyBy[b], "threepeat", b);
+    const deltas = Object.entries(allPctBy).filter(([, v]) => a in v && b in v).map(([k, v]) => [k, v[b] - v[a]]);
+    if (deltas.length >= 4) {
+      const up = Math.max(...deltas.map((d) => d[1])), dn = Math.min(...deltas.map((d) => d[1]));
+      for (const [k, d] of deltas) { if (d === up && d > 0) award(k, "comeback", b, `+${d.toFixed(3).replace(/^0/, "")}`); if (d === dn && d < 0) award(k, "fallen", b, `${d.toFixed(3).replace("-0", "-")}`); }
+    }
+  }
+  /* ---- careers: score and career badges ---- */
+  const latest = seasons[seasons.length - 1];
+  const nTeams = latest.teams.length || 12, pTeams = latest.playoffTeams || Math.round(nTeams / 2);
+  const baseApp = Math.min(0.9, Math.max(0.1, pTeams / nTeams));
+  const target = Math.min(6, nSeasons);
+  for (const c of Object.values(C)) {
+    const n = c.seasons.length;
+    c.allPct = c.aw + c.al + c.at ? (c.aw + 0.5 * c.at) / (c.aw + c.al + c.at) : 0.5;
+    c.recPct = c.w + c.l + c.t ? (c.w + 0.5 * c.t) / (c.w + c.l + c.t) : 0.5;
+    c.appRate = c.playoffSeasons ? c.apps / c.playoffSeasons : baseApp;
+    const Q = 0.6 * (c.allPct - 0.5) / 0.1 + 0.25 * (c.recPct - 0.5) / 0.15 + 0.15 * (c.appRate - baseApp) / 0.3;
+    c.long = Math.min(1, n / target);
+    c.body = Math.max(15, Math.min(82, 50 + 18 * Q * (0.4 + 0.6 * c.long)));
+    c.titlePts = 0; for (let i = 0; i < c.titles; i++) c.titlePts += TITLE_PTS[i] != null ? TITLE_PTS[i] : 4;
+    c.runnerPts = 0; for (let i = 0; i < c.runners; i++) c.runnerPts += RUNNER_PTS[i] != null ? RUNNER_PTS[i] : 3;
+    c.winPts = PLAYOFF_WIN * c.pw; c.toiletPts = -TOILET * c.toilets;
+    c.score = Math.max(0, Math.min(100, Math.round(c.body + c.titlePts + c.runnerPts + c.winPts + c.toiletPts)));
+    c.eligible = n >= 2;
+    const lastS = c.seasons[c.seasons.length - 1];
+    if (c.titles >= 2) award(c.key, "dynasty", lastS, `${c.titles} titles`);
+    if (c.runners >= 2) award(c.key, "bridesmaid", lastS, `${c.runners}×`);
+    if (c.playoffSeasons >= 3 && c.apps === c.playoffSeasons) award(c.key, "consistent", lastS);
+    if (c.playoffSeasons >= 2 && c.apps / c.playoffSeasons >= 0.75) award(c.key, "regular", lastS);
+    if (c.pw + c.pl >= 4 && c.pw / (c.pw + c.pl) >= 0.7) award(c.key, "clutch", lastS, rec(c.pw, c.pl, 0));
+    if (c.apps >= 3 && c.pw === 0) award(c.key, "choker", lastS);
+    if (c.playoffSeasons >= 3 && c.apps === 0) award(c.key, "suffering", lastS);
+    if (c.eligible && c.score >= 70 && c.titles === 0) award(c.key, "ringless", lastS);
+    const pfLeads = c.badges.filter((b) => b.id === "pointsmachine").length;
+    if (pfLeads >= 2) award(c.key, "scoringdyn", lastS, `${pfLeads}×`);
+    const firstTotw = perSeason.flatMap((S) => Object.values(S.T).filter((x) => x.key === c.key && x.totw).map(() => S.s.season))[0];
+    if (firstTotw) award(c.key, "weeklywinner", firstTotw);
+    const firstPoop = perSeason.flatMap((S) => Object.values(S.T).filter((x) => x.key === c.key && x.poop).map(() => S.s.season))[0];
+    if (firstPoop) award(c.key, "pooper", firstPoop);
+    if (c.totw >= 10) award(c.key, "collector", lastS, `${c.totw}`);
+    if (c.poop >= 10) award(c.key, "poopcollector", lastS, `${c.poop}`);
+    if (c.toilets >= 2) award(c.key, "toiletreg", lastS, `${c.toilets}×`);
+    for (const [k, v] of Object.entries(c.vs)) {
+      const o = C[k]; if (!o) continue;
+      if (v.l >= 5) award(c.key, "nemesis", lastS, `${o.name} (${v.w}-${v.l})`);
+      if (v.w >= 5 && v.l === 0) award(c.key, "ownsyou", lastS, `${o.name} (${v.w}-0)`);
+    }
+    const doneSeasons = Object.values(allPctBy[c.key] || {});
+    if (doneSeasons.length >= 3 && doneSeasons.every((p) => p >= 0.45 && p <= 0.55)) award(c.key, "average", lastS);
+    if (c.names.length >= 2) award(c.key, "rebrand", lastS, `${c.names.length} names`);
+    if (c.names.length >= 3) award(c.key, "identity", lastS);
+    if (+c.seasons[0] === firstSeason) award(c.key, "original", c.seasons[0]);
+    if (nSeasons >= 2 && n === nSeasons) award(c.key, "ironman", lastS);
+    if (n >= 5) award(c.key, "veteran", lastS);
+    c.tier = tierOf(c.score);
+  }
+  // rarity: how many managers hold each badge
+  const holders = {};
+  for (const c of Object.values(C)) for (const id of new Set(c.badges.map((b) => b.id))) holders[id] = (holders[id] || 0) + 1;
+  for (const c of Object.values(C)) {
+    const ids = [...new Set(c.badges.map((b) => b.id))];
+    c.top = ids.sort((a, b) => holders[a] - holders[b] || (B[a].kind === "good" ? -1 : 1)).slice(0, 4);
+  }
+  return { careers: Object.values(C), holders, nSeasons, target, seasons, baseApp };
+}
+
+/* ---------------- drawing ---------------- */
+const pill = (id, n) => `<span class="bdg ${B[id].kind}" title="${esc(B[id].how)}">${esc(B[id].name)}${n > 1 ? ` ×${n}` : ""}</span>`;
+const countOf = (c, id) => c.badges.filter((b) => b.id === id).length;
+function detail(c) {
+  const sgn = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1);
+  const parts = [["Body of work", c.body, `All-play ${pct3(c.allPct)} · record ${pct3(c.recPct)} · playoffs ${c.apps} of ${c.playoffSeasons} seasons · longevity ${c.seasons.length} of ${R.target} seasons (${Math.round(c.long * 100)}%)`],
+    ["Championships", c.titlePts, `${c.titles} title${c.titles === 1 ? "" : "s"}`], ["Runner-up", c.runnerPts, `${c.runners} finish${c.runners === 1 ? "" : "es"}`],
+    ["Playoff wins", c.winPts, `${c.pw} win${c.pw === 1 ? "" : "s"} (${rec(c.pw, c.pl, 0)})`], ["Toilet bowls", c.toiletPts, `${c.toilets} loss${c.toilets === 1 ? "" : "es"}`]];
+  const groups = {};
+  for (const b of c.badges) (groups[b.id] = groups[b.id] || []).push(b);
+  const byGroup = {};
+  for (const id of Object.keys(groups)) (byGroup[B[id].group] = byGroup[B[id].group] || []).push(id);
+  const order = [...new Set(BADGES.map((b) => b.group))];
+  const badgeHtml = order.filter((g) => byGroup[g]).map((g) => `<div class="bg"><h4>${esc(g)}</h4><ul>${byGroup[g].sort((a, b) => BADGES.indexOf(B[a]) - BADGES.indexOf(B[b])).map((id) => {
+    const when = groups[id].map((b) => `${yy(b.season)}${b.extra ? ` (${esc(b.extra)})` : ""}`).join(", ");
+    return `<li>${pill(id, groups[id].length)}<span class="how">${esc(B[id].how)}</span><span class="when">${when}</span></li>`;
+  }).join("")}</ul></div>`).join("");
+  return `<div class="det">
+    <table class="brk"><tbody>${parts.map(([k, v, d]) => `<tr><th scope="row">${k}</th><td class="v">${k === "Body of work" ? v.toFixed(1) : sgn(v)}</td><td class="d">${esc(d)}</td></tr>`).join("")}
+      <tr class="tot"><th scope="row">Score</th><td class="v">${c.score}</td><td class="d">${esc(c.tier)} · capped at 0–100</td></tr></tbody></table>
+    <p class="hint">${c.badges.length ? `${new Set(c.badges.map((b) => b.id)).size} different badges, ${c.badges.length} earned in all.` : "No badges yet."}</p>
+    ${badgeHtml}</div>`;
+}
+function draw() {
+  const el = R.careers.filter((c) => c.eligible).sort((a, b) => b.score - a.score || b.titles - a.titles || b.allPct - a.allPct);
+  const yrs = R.seasons.map((s) => s.season);
+  $("hofLead").textContent = `${yrs.length} season${yrs.length === 1 ? "" : "s"} (${yrs[0]}${yrs.length > 1 ? "–" + yrs[yrs.length - 1] : ""}), ${el.length} eligible manager${el.length === 1 ? "" : "s"}. Full longevity credit at ${R.target} season${R.target === 1 ? "" : "s"}.`;
+  let rank = 0, prev = null;
+  $("hofList").innerHTML = el.map((c, i) => {
+    if (c.score !== prev) { rank = i + 1; prev = c.score; }
+    const open = OPEN === c.key;
+    const sub = [c.owner && c.owner !== c.name ? c.owner : "", `${c.seasons.length} seasons`].filter(Boolean).join(" · ");
+    return `<tr class="mgr${open ? " open" : ""}" data-key="${esc(c.key)}" tabindex="0" aria-expanded="${open}"><td>${rank}</td><td class="tm">${esc(c.name)}<small>${esc(sub)}</small><small class="tier-sm">${esc(c.tier)}</small></td>` +
+      `<td class="big">${c.score}</td><td class="hide-sm tier">${esc(c.tier)}</td><td>${c.titles}</td><td class="hide-sm">${c.runners}</td><td class="hide-sm">${rec(c.pw, c.pl, 0)}</td>` +
+      `<td class="hide-sm">${pct3(c.allPct)}</td><td class="hide-sm">${rec(c.w, c.l, c.t)}</td><td class="hide-sm">${c.toilets}</td><td class="hide-sm bdgs">${c.top.map((id) => pill(id, countOf(c, id))).join("")}</td></tr>` +
+      (open ? `<tr class="detrow"><td colspan="11">${detail(c)}</td></tr>` : "");
+  }).join("") || `<tr><td colspan="11" style="text-align:center;color:var(--muted);padding:20px">No manager has two seasons yet.</td></tr>`;
+  const ne = R.careers.filter((c) => !c.eligible);
+  $("newBox").hidden = !ne.length;
+  $("newList").innerHTML = ne.map((c) => `<tr><td class="tm">${esc(c.name)}${c.owner && c.owner !== c.name ? `<small>${esc(c.owner)}</small>` : ""}</td><td>${c.seasons.length}</td><td class="bdgs">${c.top.map((id) => pill(id, countOf(c, id))).join("")}</td></tr>`).join("");
+}
+function drawGuide() {
+  const order = [...new Set(BADGES.map((b) => b.group))];
+  $("guideList").innerHTML = order.map((g) => `<div class="bg"><h4>${esc(g)}</h4><ul>${BADGES.filter((b) => b.group === g).map((b) =>
+    `<li>${pill(b.id, 1)}<span class="how">${esc(b.how)}</span>${R ? `<span class="when">${R.holders[b.id] || 0} manager${(R.holders[b.id] || 0) === 1 ? "" : "s"}</span>` : ""}</li>`).join("")}</ul></div>`).join("");
+}
+async function go(sample) {
+  const id = $("leagueId").value.trim();
+  if (!sample && !/^\d{6,}$/.test(id)) { status("error", "Enter your Sleeper league ID (a long number), then press Load league."); return; }
+  if (!sample) store.set("oddsLeague", id);
+  $("run").disabled = $("demo").disabled = true;
+  try {
+    const net = sample ? SleeperCore.makeSampleNet() : SleeperCore.liveNet;
+    H = await SleeperCore.loadLeagueHistory(net, sample ? "sample" : id, (t, i, n) => SleeperLeagues.progress(t, i, n));
+    status("note", "Reading playoff brackets…");
+    P = await loadPlayoffs(net, H);
+    R = buildCareers(H, P);
+    OPEN = null;
+    const notes = [];
+    if (sample) notes.push("Sample data. These are made-up teams so you can try it. Enter your league ID and press Load league for your real league.");
+    if (R.nSeasons < 3) notes.push(`Sleeper has ${R.nSeasons} season${R.nSeasons === 1 ? "" : "s"} for this league, so scores will move a lot as more seasons are added.`);
+    status(sample ? "sample" : notes.length ? "note" : "", notes.join(" "));
+    $("app").hidden = false;
+    draw(); drawGuide();
+  } catch (e) {
+    const msg = String(e && e.message || e);
+    status("error", /fetch|network|abort/i.test(msg) ? "Could not reach Sleeper. Check the league ID and your connection, then try again." : msg);
+  } finally { $("run").disabled = $("demo").disabled = false; }
+}
+function toggle(row) { const k = row.dataset.key; OPEN = OPEN === k ? null : k; draw(); const again = document.querySelector(`tr.mgr[data-key="${CSS.escape(k)}"]`); if (again) again.focus(); }
+$("hofList").addEventListener("click", (e) => { const r = e.target.closest("tr.mgr"); if (r) toggle(r); });
+$("hofList").addEventListener("keydown", (e) => { const r = e.target.closest("tr.mgr"); if (r && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggle(r); } });
+$("run").addEventListener("click", () => go(false));
+$("demo").addEventListener("click", () => go(true));
+$("leagueId").addEventListener("keydown", (e) => { if (e.key === "Enter") go(false); });
+drawGuide();
+</script>
+</body>
+</html>
