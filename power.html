@@ -43,6 +43,12 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th{text-align:right;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:8px 10px;font-weight:600;white-space:nowrap}
 th:nth-child(1),th:nth-child(2),td:nth-child(1),td:nth-child(2){text-align:left}
 td{padding:9px 10px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+.av{position:relative;flex:none;display:inline-flex;border-radius:50%;overflow:hidden;background:var(--line,#2a3a45)}
+.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+.av-ini{display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-family:var(--display);font-weight:700;color:var(--muted)}
+.av-tile{width:36px;height:36px;margin-top:3px}.av-tile .av-ini{font-size:14px}
+.av-sm{width:24px;height:24px}.av-sm .av-ini{font-size:10px}
+.tmw{display:inline-flex;align-items:center;gap:8px}
 td.tm{font-weight:600}
 td.last{font-family:var(--display);font-size:24px;font-weight:700;color:var(--accent)}
 tr.in td{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
@@ -50,13 +56,13 @@ tr.in td{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
 .meta{font-size:14px;color:var(--muted);margin:0 0 12px}.meta b{color:var(--ink)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
 .tile{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
-.tile .top{display:flex;gap:12px;align-items:flex-start;padding:12px 14px 10px}
+.tile .top{display:flex;gap:10px;align-items:flex-start;padding:12px 14px 10px}
 .tile .rk{font-family:var(--display);font-size:44px;font-weight:700;line-height:.9;min-width:1.4em;color:var(--accent)}
 .tile .mv{font-size:12px;font-weight:600;margin-top:4px;display:flex;align-items:center;gap:2px;color:var(--muted)}
 .mv.up{color:#1f8a4c}.mv.down{color:#c0392b}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .mv.up{color:#4fd18b}:root:not([data-theme="light"]) .mv.down{color:#ff8a7a}}
 :root[data-theme="dark"] .mv.up{color:#4fd18b}:root[data-theme="dark"] .mv.down{color:#ff8a7a}
-.tile .nm{font-family:var(--display);font-size:26px;font-weight:700;line-height:1.05;overflow-wrap:break-word}
+.tile .nm{font-family:var(--display);font-size:26px;font-weight:700;line-height:1.05;overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto}
 .tile .sub2{font-size:14px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
 .tile .sc{margin-left:auto;text-align:right}
 .tile .sc b{font-family:var(--display);font-size:30px;line-height:1;display:block;font-variant-numeric:tabular-nums}
@@ -146,6 +152,7 @@ td .pill{display:inline-block;font-size:12px;font-weight:600;color:#fff;padding:
   .pt-main{flex:1;display:flex;gap:1.5cqw;padding:1.3cqw 1.5cqw;min-height:0}
   .pt-rk{font-family:var(--display);font-size:6.2cqw;font-weight:700;line-height:.9;color:#0d6b4d}
   .pt-mv{font-size:1.7cqw;font-weight:700;margin-top:.7cqw;color:#5b6f7c}.pt-mv.up{color:#1f8a4c}.pt-mv.down{color:#c0392b}
+  .pt-av{position:absolute;left:1.5cqw;bottom:1.2cqw;width:6.5cqw;height:6.5cqw;background:#e3e9ed}.pt-av .av-ini{font-size:2.6cqw;color:#4f6370}
   .pt-nm{font-family:var(--display);font-size:2.9cqw;font-weight:700;line-height:1.05}
   .pt-rec{font-size:1.75cqw;color:#4f6370;margin-top:.5cqw}
   .pt-sc{position:absolute;right:1.5cqw;bottom:1.2cqw;text-align:right;line-height:1}
@@ -174,7 +181,7 @@ td .pill{display:inline-block;font-size:12px;font-weight:600;color:#fff;padding:
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-05g";
+  var MINE = "2026-12-05h";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -186,7 +193,7 @@ td .pill{display:inline-block;font-size:12px;font-weight:600;color:#fff;padding:
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-05g"></script>
+<script src="leagues.js?v=2026-12-05h"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="defense.html">Defense Streamer</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="trade.html">Trade Calculator</a><a href="odds.html">Playoff Odds</a><a href="power.html" aria-current="page">Power Rankings</a><a href="analysis.html">League Analysis</a><a href="hof.html">Hall of Fame</a></div></nav>
@@ -242,7 +249,7 @@ td .pill{display:inline-block;font-size:12px;font-weight:600;color:#fff;padding:
   <div class="band" id="tierDlgBand"><span id="tierDlgTitle"></span><button type="button" id="tierDlgClose" aria-label="Close">×</button></div>
   <div class="body"><div class="range" id="tierDlgRange"></div><p class="desc" id="tierDlgDesc"></p><p class="who" id="tierDlgWho"></p></div>
 </dialog>
-<script src="sleeper-core.js?v=2026-12-05g"></script>
+<script src="sleeper-core.js?v=2026-12-05h"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -267,6 +274,12 @@ function moveHtml(m) {
   if (m < 0) return `<span class="mv down" title="Down ${-m} from last week">▼ ${-m}</span>`;
   return `<span class="mv" title="No change from last week">–</span>`;
 }
+/* team picture, or initials if there isn't one (or it fails to load) */
+function initials(name) { const w = String(name || "?").replace(/[^\p{L}\p{N} ]/gu, "").trim().split(/\s+/); return ((w[0] || "?")[0] + (w[1] ? w[1][0] : "")).toUpperCase(); }
+function av(r, cls) {
+  const ini = `<span class="av-ini">${esc(initials(r.name))}</span>`;
+  return `<span class="av ${cls || ""}">${r.avatar ? `<img src="${esc(r.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}${ini}</span>`;
+}
 let pdfTitle = "Power Rankings";
 function render(b, rows, sample) {
   const lname = b.league.name || "Your league";
@@ -277,11 +290,11 @@ function render(b, rows, sample) {
   $("meta").innerHTML = `<b>${esc(b.league.name || "Your league")}</b> · standings through week ${b.early || b.gp}${b.early ? " (counted early)" : ""} · roster value uses rest-of-season player values (same as the Trade Calculator)`;
   $("tiles").innerHTML = rows.map((r) => `<article class="tile">
     <div class="top"><div><div class="rk">${r.rank}</div>${moveHtml(r.move)}</div>
-      <div style="min-width:0"><div class="nm">${esc(r.name)}</div><div class="sub2">${rec(r)} · ${r.pf.toFixed(1)} PF</div></div>
+      ${av(r, "av-tile")}<div style="min-width:0"><div class="nm">${esc(r.name)}</div><div class="sub2">${rec(r)} · ${r.pf.toFixed(1)} PF</div></div>
       <div class="sc"><b>${r.score.toFixed(1)}</b><span>Score</span></div></div>
     <button type="button" class="tier ${TIER_CLASS[r.tier]}" data-tier="${esc(r.tier)}" aria-label="${esc(r.tier)}: what this tier means">${esc(r.tier)}</button></article>`).join("");
   const z = (v) => (v >= 0 ? "+" : "") + v.toFixed(2);
-  $("body").innerHTML = rows.map((r) => `<tr><td>${r.rank}</td><td class="tm">${esc(r.name)}</td><td><button type="button" class="pill ${TIER_CLASS[r.tier]}" data-tier="${esc(r.tier)}">${esc(r.tier)}</button></td>
+  $("body").innerHTML = rows.map((r) => `<tr><td>${r.rank}</td><td class="tm"><span class="tmw">${av(r, "av-sm")}${esc(r.name)}</span></td><td><button type="button" class="pill ${TIER_CLASS[r.tier]}" data-tier="${esc(r.tier)}">${esc(r.tier)}</button></td>
     <td>${rec(r)}</td><td>${r.pf.toFixed(1)}</td><td>${r.roster.toFixed(1)}</td><td>${z(r.zWin)}</td><td>${z(r.zPf)}</td><td>${z(r.zRoster)}</td><td class="last">${r.score.toFixed(1)}</td></tr>`).join("");
   $("results").hidden = false;
   drawHistory(b, rows);
@@ -307,8 +320,8 @@ function buildPdf(b, rows) {
   document.querySelectorAll("#pdfDoc .pdf-when").forEach((n) => { n.textContent = when; });
   const mv = (m) => m === null ? "" : m > 0 ? `<div class="pt-mv up">▲ ${m}</div>` : m < 0 ? `<div class="pt-mv down">▼ ${-m}</div>` : `<div class="pt-mv">–</div>`;
   $("pdfTiles").innerHTML = rows.map((r) => `<div class="pt"><div class="pt-band" style="background:${TIER_COLOR[r.tier]}">${esc(r.tier)}</div>
-    <div class="pt-main"><div><div class="pt-rk">${r.rank}</div>${mv(r.move)}</div><div><div class="pt-nm">${esc(r.name)}</div><div class="pt-rec">${rec(r)} · ${r.pf.toFixed(1)} PF</div></div></div>
-    <div class="pt-sc"><b>${r.score.toFixed(1)}</b><span>Score</span></div></div>`).join("");
+    <div class="pt-main"><div><div class="pt-rk">${r.rank}</div>${mv(r.move)}</div><div style="min-width:0"><div class="pt-nm">${esc(r.name)}</div><div class="pt-rec">${rec(r)} · ${r.pf.toFixed(1)} PF</div></div></div>
+    ${av(r, "pt-av")}<div class="pt-sc"><b>${r.score.toFixed(1)}</b><span>Score</span></div></div>`).join("");
   $("pdfTiers").innerHTML = tierRanges().map((t) => {
     const who = rows.filter((r) => r.tier === t.name).map((r) => `${r.rank}. ${esc(r.name)} (${r.score.toFixed(1)})`);
     const range = t.lo === -Infinity ? "Score below 30" : t.hi === Infinity ? `Score ${t.lo}+` : `Score ${t.lo}–${(t.hi - 0.1).toFixed(1)}`;

@@ -119,7 +119,7 @@
       const s = r.settings || {};
       return {
         rid: r.roster_id, ownerId: r.owner_id, name: (u.metadata && u.metadata.team_name) || u.display_name || `Team ${r.roster_id}`,
-        owner: u.display_name || "", players: (r.players || []).map(String), taxi: new Set((r.taxi || []).map(String)),
+        owner: u.display_name || "", avatar: avatarOf(u), players: (r.players || []).map(String), taxi: new Set((r.taxi || []).map(String)),
         reserve: new Set((r.reserve || []).map(String)),
         wins: num(s.wins), losses: num(s.losses), ties: num(s.ties), pf: num(s.fpts) + num(s.fpts_decimal) / 100,
       };
@@ -426,6 +426,13 @@
     }
     return out;
   }
+  // team picture set in this league, else the manager's Sleeper profile picture
+  function avatarOf(u) {
+    u = u || {};
+    const m = u.metadata && u.metadata.avatar;
+    if (m && /^https?:\/\//.test(m)) return m;
+    return u.avatar ? `https://sleepercdn.com/avatars/thumbs/${u.avatar}` : "";
+  }
   function powerRankings(b, vals) {
     const rosterScore = {};
     for (const t of b.teams) rosterScore[t.rid] = rosterValue(b, vals, t.players.filter((p) => !t.taxi.has(p)));
@@ -445,7 +452,7 @@
       prevRank = Object.fromEntries(po.map((t, i) => [t.rid, i + 1]));
     }
     return order.map((t, i) => ({
-      rank: i + 1, rid: t.rid, name: t.name, owner: t.owner, wins: now[t.rid].w, losses: now[t.rid].l, ties: now[t.rid].t, pf: now[t.rid].pf,
+      rank: i + 1, rid: t.rid, name: t.name, owner: t.owner, avatar: t.avatar || "", wins: now[t.rid].w, losses: now[t.rid].l, ties: now[t.rid].t, pf: now[t.rid].pf,
       gp: now[t.rid].w + now[t.rid].l + now[t.rid].t, roster: rosterScore[t.rid], ...cur[t.rid], tier: tierFor(cur[t.rid].score),
       move: prevRank ? prevRank[t.rid] - (i + 1) : null,
     }));
@@ -1299,7 +1306,7 @@
         return { rid: r.roster_id, key: r.owner_id ? String(r.owner_id) : `${lid}:${r.roster_id}`,
           name: (u.metadata && u.metadata.team_name) || u.display_name || `Team ${r.roster_id}`, owner: u.display_name || "",
           // team picture set in this league, else the manager's Sleeper profile picture
-          avatar: (u.metadata && /^https?:\/\//.test(u.metadata.avatar || "") && u.metadata.avatar) || (u.avatar ? `https://sleepercdn.com/avatars/thumbs/${u.avatar}` : "") };
+          avatar: avatarOf(u) };
       });
       const wk = [];
       for (let w = 1; w <= lastDone; w++) wk.push(w);
