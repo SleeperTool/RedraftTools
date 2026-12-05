@@ -122,7 +122,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-05e";
+  var MINE = "2026-12-05f";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -134,7 +134,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-05e"></script>
+<script src="leagues.js?v=2026-12-05f"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="defense.html">Defense Streamer</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="trade.html">Trade Calculator</a><a href="odds.html">Playoff Odds</a><a href="power.html">Power Rankings</a><a href="analysis.html">League Analysis</a><a href="hof.html" aria-current="page">Hall of Fame</a></div></nav>
@@ -186,13 +186,13 @@ details#pastBox summary{cursor:pointer;list-style:revert}
     </section>
   </div>
   <section class="panel explain">
-    <div><b>How the score works.</b> Two parts. <b>Body of work</b> (up to about 80): all-play win rate counts most, then regular-season record and how often you make the playoffs. It's measured as a rate, so it's fair to managers with fewer seasons, but with fewer seasons it's pulled toward average (50): full credit takes 6 seasons, or every season Sleeper has if that's fewer. Anyone can earn full credit with time, whenever they joined. <b>Hardware</b> adds to it: a championship is the biggest bonus (12 for the first, then 8, 6, and 4 for each after), a runner-up finish adds 5 (then 3 each), every playoff win adds 1.5, and every toilet bowl loss takes away 4. A consistently elite manager with no ring lands around 72–80; one lucky title on an average résumé lands around 60–68.</div>
+    <div><b>How the score works.</b> Two parts. <b>Body of work</b> (up to about 80): all-play win rate counts most, then regular-season record and how often you make the playoffs. It's measured as a rate, so it's fair to managers with fewer seasons, but with fewer seasons it's pulled toward average (50): full credit takes 6 seasons, or every season Sleeper has if that's fewer, but never fewer than 4. Anyone can earn full credit with time, whenever they joined. <b>Hardware</b> adds to it: a championship is the biggest bonus (18 for the first, then 12, 8, and 6 for each after), a runner-up finish adds 6 (then 3 each), every playoff win adds 1.5, and every toilet bowl loss takes away 4. A consistently elite manager with no ring lands around 72–80; one lucky title on an average résumé lands around 60–68.</div>
     <div><b>Tiers.</b> Mount Rushmore 90+, First-Ballot Hall of Famer 80–89, Hall of Famer 70–79, Hall of Very Good 60–69, Journeyman 45–59, Practice Squad 30–44, Pooper Hall of Fame under 30.</div>
     <div><b>League history before Sleeper.</b> If your league played seasons before Sleeper, open that section under the Hall and pick each year's champion, runner-up and toilet bowl loser. They add titles, runner-ups and toilet bowls and their points. They're saved on this device for this league only.</div>
     <div><b>Playoffs and the toilet bowl</b> come from each season's brackets in Sleeper. Toilet bowl loser is the team that finishes last in the losers bracket; if a season has no losers bracket, it's the worst regular-season record.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-05e"></script>
+<script src="sleeper-core.js?v=2026-12-05f"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -209,7 +209,7 @@ const sd = (a) => { if (a.length < 2) return 0; const m = mean(a); return Math.s
 const TIERS = [[90, "Mount Rushmore"], [80, "First-Ballot Hall of Famer"], [70, "Hall of Famer"], [60, "Hall of Very Good"],
   [45, "Journeyman"], [30, "Practice Squad"], [-1, "Pooper Hall of Fame"]];
 const tierOf = (s) => TIERS.find(([lo]) => s >= lo)[1];
-const TITLE_PTS = [12, 8, 6], RUNNER_PTS = [5], PLAYOFF_WIN = 1.5, TOILET = 4;
+const TITLE_PTS = [18, 12, 8], TITLE_MORE = 6, RUNNER_PTS = [6], RUNNER_MORE = 3, PLAYOFF_WIN = 1.5, TOILET = 4;
 
 let H = null, P = null, R = null, OPEN = null, LID = "";
 /* seasons before Sleeper, entered by hand: [{ season, champ, runner, toilet }] (manager keys), per league, this device */
@@ -410,7 +410,7 @@ function buildCareers(H, P, past = []) {
   const latest = seasons[seasons.length - 1];
   const nTeams = latest.teams.length || 12, pTeams = latest.playoffTeams || Math.round(nTeams / 2);
   const baseApp = Math.min(0.9, Math.max(0.1, pTeams / nTeams));
-  const target = Math.min(6, nSeasons);
+  const target = Math.max(4, Math.min(6, nSeasons));     // full longevity credit: 4 seasons at least, 6 at most
   for (const c of Object.values(C)) {
     const n = c.seasons.length;
     c.allPct = c.aw + c.al + c.at ? (c.aw + 0.5 * c.at) / (c.aw + c.al + c.at) : 0.5;
@@ -419,8 +419,8 @@ function buildCareers(H, P, past = []) {
     const Q = 0.6 * (c.allPct - 0.5) / 0.1 + 0.25 * (c.recPct - 0.5) / 0.15 + 0.15 * (c.appRate - baseApp) / 0.3;
     c.long = Math.min(1, n / target);
     c.body = Math.max(15, Math.min(82, 50 + 18 * Q * (0.4 + 0.6 * c.long)));
-    c.titlePts = 0; for (let i = 0; i < c.titles; i++) c.titlePts += TITLE_PTS[i] != null ? TITLE_PTS[i] : 4;
-    c.runnerPts = 0; for (let i = 0; i < c.runners; i++) c.runnerPts += RUNNER_PTS[i] != null ? RUNNER_PTS[i] : 3;
+    c.titlePts = 0; for (let i = 0; i < c.titles; i++) c.titlePts += TITLE_PTS[i] != null ? TITLE_PTS[i] : TITLE_MORE;
+    c.runnerPts = 0; for (let i = 0; i < c.runners; i++) c.runnerPts += RUNNER_PTS[i] != null ? RUNNER_PTS[i] : RUNNER_MORE;
     c.winPts = PLAYOFF_WIN * c.pw; c.toiletPts = -TOILET * c.toilets;
     c.score = Math.max(0, Math.min(100, Math.round(c.body + c.titlePts + c.runnerPts + c.winPts + c.toiletPts)));
     c.eligible = n >= 2;
