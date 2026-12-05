@@ -36,12 +36,12 @@ footer{color:var(--muted);font-size:13px}
 .theme button{min-height:38px;border:0;border-radius:99px;background:transparent;padding:6px 16px;font-weight:600;color:var(--muted)}
 .theme button[aria-checked="true"]{background:var(--accent);color:var(--accent-ink)}
 </style>
-<script src="leagues.js?v=2026-12-04d"></script>
+<script src="leagues.js?v=2026-12-05a"></script>
 <script>
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-04d";
+  var MINE = "2026-12-05a";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -76,7 +76,7 @@ footer{color:var(--muted);font-size:13px}
 <section class="group" aria-labelledby="analysisH"><h2 class="ghead" id="analysisH">Analysis</h2>
 <div class="cards">
 <a class="card" href="power.html"><span class="tag">Live</span><h3>Power Rankings</h3><p>Ranks teams by record (50%), points for (30%) and roster strength (20%), with tiers, a weekly chart and a PDF export.</p></a>
-<a class="card" href="analysis.html"><span class="tag">New</span><h3>League Analysis</h3><p>Median and all-play standings, a luck vs skill plot and a Team of the Week counter.</p></a>
+<a class="card" href="analysis.html"><span class="tag">New</span><h3>League Analysis</h3><p>Median and all-play standings, a luck vs skill plot, and Team of the Week and Pooper Team counters.</p></a>
 </div></section>
 <footer>Not affiliated with Sleeper or the NFL. Data comes from Sleeper's public feeds.</footer>
 </div>
