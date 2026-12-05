@@ -103,13 +103,17 @@ tr.detrow td{white-space:normal;max-width:0;text-align:left;background:var(--sur
 .bg li .how{color:var(--muted)}.bg li .when{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
 details#badgeGuide summary{cursor:pointer;min-height:36px;display:flex;align-items:center}
 .st td.tm small.tier-sm{display:none}
+table.past td{border-top:1px solid var(--line);text-align:left;padding:6px 6px 6px 0;white-space:normal}table.past th{text-align:left}
+table.past input,table.past select{min-height:40px;font-size:15px}table.past input{width:84px}table.past select{min-width:150px}
+table.past button{min-height:40px;padding:4px 12px}
+details#pastBox summary{cursor:pointer;list-style:revert}
 @media(max-width:700px){.st td.tm small.tier-sm{display:block;color:var(--accent)}.st td.bdgs{min-width:0}tr.detrow td{padding:10px 6px}.det table.brk td.d{font-size:13px}}
 </style>
 <script>
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-05b";
+  var MINE = "2026-12-05c";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -121,7 +125,7 @@ details#badgeGuide summary{cursor:pointer;min-height:36px;display:flex;align-ite
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-05b"></script>
+<script src="leagues.js?v=2026-12-05c"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="defense.html">Defense Streamer</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="trade.html">Trade Calculator</a><a href="odds.html">Playoff Odds</a><a href="power.html">Power Rankings</a><a href="analysis.html">League Analysis</a><a href="hof.html" aria-current="page">Hall of Fame</a></div></nav>
@@ -152,6 +156,14 @@ details#badgeGuide summary{cursor:pointer;min-height:36px;display:flex;align-ite
       </tr></thead><tbody id="hofList"></tbody></table></div>
       <p class="hint">Tap a manager for their score breakdown and badge case.</p>
     </section>
+    <section class="panel" aria-labelledby="pastH">
+      <details id="pastBox"><summary><h2 id="pastH" style="display:inline">League history before Sleeper</h2></summary>
+        <p class="lead">Seasons your league played before it moved to Sleeper. Pick each year's champion, runner-up and toilet bowl loser. They count toward titles, runner-ups, toilet bowls, their badges and the score. Playoff wins and records from those years aren't counted, since Sleeper has no games for them. Saved on this device for this league.</p>
+        <div class="scroll"><table class="past"><thead><tr><th>Year</th><th>Champion</th><th>Runner-up</th><th>Toilet bowl loser</th><th></th></tr></thead><tbody id="pastList"></tbody></table></div>
+        <div class="row" style="margin-top:10px"><button id="pastAdd" type="button">Add a season</button><button id="pastSave" class="primary" type="button">Save</button></div>
+        <p class="hint" id="pastNote"></p>
+      </details>
+    </section>
     <section class="panel" aria-labelledby="newH" id="newBox" hidden>
       <h2 id="newH">Not yet eligible</h2>
       <p class="lead">Managers need two seasons to be scored. Their badges still count.</p>
@@ -161,12 +173,13 @@ details#badgeGuide summary{cursor:pointer;min-height:36px;display:flex;align-ite
   <section class="panel explain">
     <div><b>How the score works.</b> Two parts. <b>Body of work</b> (up to about 80): all-play win rate counts most, then regular-season record and how often you make the playoffs. It's measured as a rate, so it's fair to managers with fewer seasons, but with fewer seasons it's pulled toward average (50): full credit takes 6 seasons, or every season Sleeper has if that's fewer. Anyone can earn full credit with time, whenever they joined. <b>Hardware</b> adds to it: a championship is the biggest bonus (12 for the first, then 8, 6, and 4 for each after), a runner-up finish adds 5 (then 3 each), every playoff win adds 1.5, and every toilet bowl loss takes away 4. A consistently elite manager with no ring lands around 72–80; one lucky title on an average résumé lands around 60–68.</div>
     <div><b>Tiers.</b> Mount Rushmore 90+, First-Ballot Hall of Famer 80–89, Hall of Famer 70–79, Hall of Very Good 60–69, Journeyman 45–59, Practice Squad 30–44, Pooper Hall of Fame under 30.</div>
+    <div><b>League history before Sleeper.</b> If your league played seasons before Sleeper, open that section under the Hall and pick each year's champion, runner-up and toilet bowl loser. They add titles, runner-ups and toilet bowls (with their badges and points), and they count for Back-to-Back, Three-Peat, Worst to First and First to Worst. They're saved on this device for this league only.</div>
     <div><b>Playoffs and the toilet bowl</b> come from each season's brackets in Sleeper. Toilet bowl loser is the team that finishes last in the losers bracket; if a season has no losers bracket, it's the worst regular-season record. Playoff seeds for badges are the playoff teams in regular-season standings order.</div>
     <div><b>Badges</b> are for fun and don't change the score. The table shows each manager's rarest few; tap a manager for all of them and the seasons they were earned. Badges about a whole season wait until that regular season is finished. Former members are included. All 100 are listed below.</div>
     <details id="badgeGuide"><summary><b>All 100 badges</b></summary><div id="guideList"></div></details>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-05b"></script>
+<script src="sleeper-core.js?v=2026-12-05c"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -289,7 +302,51 @@ const TIERS = [[90, "Mount Rushmore"], [80, "First-Ballot Hall of Famer"], [70, 
 const tierOf = (s) => TIERS.find(([lo]) => s >= lo)[1];
 const TITLE_PTS = [12, 8, 6], RUNNER_PTS = [5], PLAYOFF_WIN = 1.5, TOILET = 4;
 
-let H = null, P = null, R = null, OPEN = null;
+let H = null, P = null, R = null, OPEN = null, LID = "";
+/* seasons before Sleeper, entered by hand: [{ season, champ, runner, toilet }] (manager keys), per league, this device */
+const pastKey = () => "hofPast:" + LID;
+function loadPast() { try { const v = JSON.parse(store.get(pastKey()) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+function savePast(list) { store.set(pastKey(), JSON.stringify(list)); }
+function managerOptions(sel) {
+  const list = R.careers.slice().sort((a, b) => a.name.localeCompare(b.name));
+  return `<option value="">—</option>` + list.map((c) => `<option value="${esc(c.key)}"${c.key === sel ? " selected" : ""}>${esc(c.name)}${c.owner && c.owner !== c.name ? ` (${esc(c.owner)})` : ""}</option>`).join("");
+}
+function pastRow(p) {
+  return `<tr><td><input type="text" inputmode="numeric" maxlength="4" placeholder="2022" value="${esc(p.season || "")}" aria-label="Year"></td>` +
+    ["champ", "runner", "toilet"].map((k) => `<td><select data-k="${k}" aria-label="${k === "champ" ? "Champion" : k === "runner" ? "Runner-up" : "Toilet bowl loser"}">${managerOptions(p[k])}</select></td>`).join("") +
+    `<td><button type="button" class="pastDel" aria-label="Remove this season">Remove</button></td></tr>`;
+}
+function drawPast() {
+  const list = loadPast();
+  $("pastList").innerHTML = list.map(pastRow).join("");
+  const first = R.seasons.length ? R.seasons[0].season : "";
+  $("pastNote").textContent = list.length ? `${R.pastUsed.length} season${R.pastUsed.length === 1 ? "" : "s"} counted.` + (list.length > R.pastUsed.length ? ` Years Sleeper already has (${first} on) or blank years are skipped.` : "")
+    : `Sleeper's history starts in ${first}. Add a season for each year before that.`;
+  if (list.length) $("pastBox").open = true;
+}
+function readPast() {
+  return [...$("pastList").querySelectorAll("tr")].map((tr) => {
+    const p = { season: tr.querySelector("input").value.trim() };
+    tr.querySelectorAll("select").forEach((s) => { p[s.dataset.k] = s.value; });
+    return p;
+  }).filter((p) => p.season || p.champ || p.runner || p.toilet);
+}
+function rebuild() { R = buildCareers(H, P, loadPast()); draw(); drawGuide(); drawPast(); }
+$("pastAdd").addEventListener("click", () => {
+  const ys = [...$("pastList").querySelectorAll("input")].map((i) => +i.value).filter(Boolean);
+  const base = ys.length ? Math.min(...ys) : (R.seasons[0] ? +R.seasons[0].season : new Date().getFullYear());
+  $("pastList").insertAdjacentHTML("beforeend", pastRow({ season: String(base - 1) }));
+});
+$("pastList").addEventListener("click", (e) => { const b = e.target.closest(".pastDel"); if (b) b.closest("tr").remove(); });
+$("pastSave").addEventListener("click", () => {
+  const list = readPast();
+  const bad = list.find((p) => !/^\d{4}$/.test(p.season));
+  if (bad) { $("pastNote").textContent = "Each season needs a 4-digit year."; return; }
+  const dup = list.map((p) => p.season).find((y, i, a) => a.indexOf(y) !== i);
+  if (dup) { $("pastNote").textContent = `${dup} is listed twice.`; return; }
+  savePast(list); OPEN = null; rebuild();
+  $("pastNote").textContent = `Saved. ` + $("pastNote").textContent;
+});
 
 /* ---------------- playoffs from Sleeper's brackets ---------------- */
 async function loadPlayoffs(net, H) {
@@ -314,7 +371,7 @@ async function loadPlayoffs(net, H) {
 }
 
 /* ---------------- careers: everything the score and badges need ---------------- */
-function buildCareers(H, P) {
+function buildCareers(H, P, past = []) {
   const seasons = H.seasons.slice().sort((a, b) => +a.season - +b.season);
   const firstSeason = +seasons[0].season, nSeasons = seasons.length;
   const C = {};                                            // manager key -> career
@@ -554,10 +611,22 @@ function buildCareers(H, P) {
       }
     }
   }
+  // seasons before Sleeper (entered by hand): titles, runner-ups and toilet bowls only
+  const sleeperYrs = new Set(seasons.map((s) => String(s.season)));
+  const pastUsed = [];
+  for (const p of past.slice().sort((a, b) => +a.season - +b.season)) {
+    const yr = String(p.season);
+    if (!/^\d{4}$/.test(yr) || sleeperYrs.has(yr)) continue;
+    pastUsed.push(p);
+    const tag = "before Sleeper";
+    if (C[p.champ]) { C[p.champ].titles++; C[p.champ].pastTitles = (C[p.champ].pastTitles || 0) + 1; award(p.champ, "champ", yr, tag); champKeyBy[yr] = p.champ; }
+    if (C[p.runner]) { C[p.runner].runners++; C[p.runner].pastRunners = (C[p.runner].pastRunners || 0) + 1; }
+    if (C[p.toilet]) { C[p.toilet].toilets++; C[p.toilet].pastToilets = (C[p.toilet].pastToilets || 0) + 1; award(p.toilet, "toilet", yr, tag); toiletKeyBy[yr] = p.toilet; }
+  }
   if (recHigh) award(recHigh.key, "record", recHigh.season, `${recHigh.pts.toFixed(1)}, wk ${recHigh.w}`);
   if (recLow) award(recLow.key, "rockbottom", recLow.season, `${recLow.pts.toFixed(1)}, wk ${recLow.w}`);
-  // rises and falls, consecutive seasons
-  const yrs = seasons.map((s) => s.season);
+  // rises and falls, consecutive seasons (hand-entered seasons count for titles and toilet bowls)
+  const yrs = [...new Set(seasons.map((s) => String(s.season)).concat(pastUsed.map((p) => String(p.season))))].sort((a, b) => +a - +b);
   for (let i = 1; i < yrs.length; i++) {
     const a = yrs[i - 1], b = yrs[i];
     if (+b !== +a + 1) continue;
@@ -628,7 +697,7 @@ function buildCareers(H, P) {
     const ids = [...new Set(c.badges.map((b) => b.id))];
     c.top = ids.sort((a, b) => holders[a] - holders[b] || (B[a].kind === "good" ? -1 : 1)).slice(0, 4);
   }
-  return { careers: Object.values(C), holders, nSeasons, target, seasons, baseApp };
+  return { careers: Object.values(C), holders, nSeasons, target, seasons, baseApp, pastUsed };
 }
 
 /* ---------------- drawing ---------------- */
@@ -637,8 +706,8 @@ const countOf = (c, id) => c.badges.filter((b) => b.id === id).length;
 function detail(c) {
   const sgn = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1);
   const parts = [["Body of work", c.body, `All-play ${pct3(c.allPct)} · record ${pct3(c.recPct)} · playoffs ${c.apps} of ${c.playoffSeasons} seasons · longevity ${c.seasons.length} of ${R.target} seasons (${Math.round(c.long * 100)}%)`],
-    ["Championships", c.titlePts, `${c.titles} title${c.titles === 1 ? "" : "s"}`], ["Runner-up", c.runnerPts, `${c.runners} finish${c.runners === 1 ? "" : "es"}`],
-    ["Playoff wins", c.winPts, `${c.pw} win${c.pw === 1 ? "" : "s"} (${rec(c.pw, c.pl, 0)})`], ["Toilet bowls", c.toiletPts, `${c.toilets} loss${c.toilets === 1 ? "" : "es"}`]];
+    ["Championships", c.titlePts, `${c.titles} title${c.titles === 1 ? "" : "s"}${c.pastTitles ? ` (${c.pastTitles} before Sleeper)` : ""}`], ["Runner-up", c.runnerPts, `${c.runners} finish${c.runners === 1 ? "" : "es"}${c.pastRunners ? ` (${c.pastRunners} before Sleeper)` : ""}`],
+    ["Playoff wins", c.winPts, `${c.pw} win${c.pw === 1 ? "" : "s"} (${rec(c.pw, c.pl, 0)})`], ["Toilet bowls", c.toiletPts, `${c.toilets} loss${c.toilets === 1 ? "" : "es"}${c.pastToilets ? ` (${c.pastToilets} before Sleeper)` : ""}`]];
   const groups = {};
   for (const b of c.badges) (groups[b.id] = groups[b.id] || []).push(b);
   const byGroup = {};
@@ -687,14 +756,15 @@ async function go(sample) {
     H = await SleeperCore.loadLeagueHistory(net, sample ? "sample" : id, (t, i, n) => SleeperLeagues.progress(t, i, n));
     status("note", "Reading playoff brackets…");
     P = await loadPlayoffs(net, H);
-    R = buildCareers(H, P);
+    LID = sample ? "sample" : id;
+    R = buildCareers(H, P, loadPast());
     OPEN = null;
     const notes = [];
     if (sample) notes.push("Sample data. These are made-up teams so you can try it. Enter your league ID and press Load league for your real league.");
     if (R.nSeasons < 3) notes.push(`Sleeper has ${R.nSeasons} season${R.nSeasons === 1 ? "" : "s"} for this league, so scores will move a lot as more seasons are added.`);
     status(sample ? "sample" : notes.length ? "note" : "", notes.join(" "));
     $("app").hidden = false;
-    draw(); drawGuide();
+    draw(); drawGuide(); drawPast();
   } catch (e) {
     const msg = String(e && e.message || e);
     status("error", /fetch|network|abort/i.test(msg) ? "Could not reach Sleeper. Check the league ID and your connection, then try again." : msg);
