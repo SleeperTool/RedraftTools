@@ -122,7 +122,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-05f";
+  var MINE = "2026-12-05g";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -134,7 +134,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-05f"></script>
+<script src="leagues.js?v=2026-12-05g"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="defense.html">Defense Streamer</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="trade.html">Trade Calculator</a><a href="odds.html">Playoff Odds</a><a href="power.html">Power Rankings</a><a href="analysis.html">League Analysis</a><a href="hof.html" aria-current="page">Hall of Fame</a></div></nav>
@@ -189,10 +189,10 @@ details#pastBox summary{cursor:pointer;list-style:revert}
     <div><b>How the score works.</b> Two parts. <b>Body of work</b> (up to about 80): all-play win rate counts most, then regular-season record and how often you make the playoffs. It's measured as a rate, so it's fair to managers with fewer seasons, but with fewer seasons it's pulled toward average (50): full credit takes 6 seasons, or every season Sleeper has if that's fewer, but never fewer than 4. Anyone can earn full credit with time, whenever they joined. <b>Hardware</b> adds to it: a championship is the biggest bonus (18 for the first, then 12, 8, and 6 for each after), a runner-up finish adds 6 (then 3 each), every playoff win adds 1.5, and every toilet bowl loss takes away 4. A consistently elite manager with no ring lands around 72–80; one lucky title on an average résumé lands around 60–68.</div>
     <div><b>Tiers.</b> Mount Rushmore 90+, First-Ballot Hall of Famer 80–89, Hall of Famer 70–79, Hall of Very Good 60–69, Journeyman 45–59, Practice Squad 30–44, Pooper Hall of Fame under 30.</div>
     <div><b>League history before Sleeper.</b> If your league played seasons before Sleeper, open that section under the Hall and pick each year's champion, runner-up and toilet bowl loser. They add titles, runner-ups and toilet bowls and their points. They're saved on this device for this league only.</div>
-    <div><b>Playoffs and the toilet bowl</b> come from each season's brackets in Sleeper. Toilet bowl loser is the team that finishes last in the losers bracket; if a season has no losers bracket, it's the worst regular-season record.</div>
+    <div><b>Playoffs and the toilet bowl</b> come from each season's brackets in Sleeper. Toilet bowl loser is the team that finishes last in the losers bracket, decided by the actual scores of those games; if a season has no losers bracket, it's the worst regular-season record.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-05f"></script>
+<script src="sleeper-core.js?v=2026-12-05g"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -266,17 +266,54 @@ async function loadPlayoffs(net, H) {
     try { [wb, lb] = await Promise.all([net.fetchJson(`${API}/league/${s.leagueId}/winners_bracket`), net.fetchJson(`${API}/league/${s.leagueId}/losers_bracket`)]); } catch (e) {}
     wb = Array.isArray(wb) ? wb : []; lb = Array.isArray(lb) ? lb : [];
     const fin = wb.find((m) => m.p === 1 && m.w);
+    // real scores for every playoff week, so results don't depend on how Sleeper labels w/l
+    const maxR = Math.max(0, ...wb.concat(lb).map((m) => +m.r || 0));
+    const pts = {};
+    await Promise.all(Array.from({ length: maxR }, (_, i) => i + 1).map(async (r) => {
+      try {
+        const rows = await net.fetchJson(`${API}/league/${s.leagueId}/matchups/${s.playoffWeekStart + r - 1}`) || [];
+        pts[r] = {}; for (const x of rows) pts[r][x.roster_id] = +x.points || 0;
+      } catch (e) {}
+    }));
     let finalPts = null;
     if (fin) {
-      try {
-        const rows = await net.fetchJson(`${API}/league/${s.leagueId}/matchups/${s.playoffWeekStart + (fin.r || 1) - 1}`) || [];
-        const a = rows.find((r) => r.roster_id === fin.w), b = rows.find((r) => r.roster_id === fin.l);
-        if (a && b) finalPts = { w: +a.points || 0, l: +b.points || 0 };
-      } catch (e) {}
+      const P = pts[fin.r || 1] || {};
+      if (fin.w in P && fin.l in P) finalPts = { w: P[fin.w], l: P[fin.l] };
     }
-    out[s.season] = { wb, lb, fin, finalPts };
+    out[s.season] = { wb, lb, fin, finalPts, pts };
   }));
   return out;
+}
+
+/* Toilet bowl loser. Sleeper flips w/l in a toilet bowl (the "winner" there is the team that kept losing),
+   so go by real scores: in the last round, the team that lost a game and never won one in the losers bracket.
+   Several such teams -> the one with more losses, then the worse regular-season finish. */
+function toiletLoser(tb, pts, standings) {
+  const rank = {}; standings.forEach((x) => { rank[x.rid] = x.rank; });
+  const W = {}, L = {}, games = [];
+  for (const m of tb) {
+    const P = pts[m.r] || {}, a = P[m.t1], b = P[m.t2];
+    let lo = null;
+    if (a != null && b != null && a !== b) lo = a < b ? m.t1 : m.t2;
+    else if (a == null || b == null) return toiletFallback(tb, standings);    // no scores: use Sleeper's labels
+    else lo = (rank[m.t1] || 0) > (rank[m.t2] || 0) ? m.t1 : m.t2;            // exact tie: worse seed
+    const hi = lo === m.t1 ? m.t2 : m.t1;
+    W[hi] = (W[hi] || 0) + 1; L[lo] = (L[lo] || 0) + 1;
+    games.push({ r: m.r, lo });
+  }
+  const maxR = Math.max(...games.map((g) => g.r));
+  const cand = games.filter((g) => g.r === maxR && !W[g.lo]).map((g) => g.lo);
+  const pool = cand.length ? cand : games.filter((g) => g.r === maxR).map((g) => g.lo);
+  pool.sort((x, y) => (L[y] || 0) - (L[x] || 0) || (rank[y] || 0) - (rank[x] || 0));
+  return pool[0] ?? null;
+}
+function toiletFallback(tb, standings) {
+  const fin = tb.find((m) => m.p === 1 && m.w);
+  if (fin) {
+    const fromLosses = [fin.t1_from, fin.t2_from].some((f) => f && "l" in f);
+    return fromLosses ? fin.l : fin.w;
+  }
+  return standings.length ? standings[standings.length - 1].rid : null;
 }
 
 /* ---------------- careers: everything the score and summary need ---------------- */
@@ -361,12 +398,9 @@ function buildCareers(H, P, past = []) {
     }
     let toiletRid = null;
     if (po && po.fin) {
-      const tb = po.lb.filter((m) => m.w && m.l);
+      const tb = po.lb.filter((m) => typeof m.t1 === "number" && typeof m.t2 === "number");
       if (tb.length) {
-        const fin = tb.find((m) => m.p === 1);
-        const losersAdvance = fin && [fin.t1_from, fin.t2_from].some((f) => f && "l" in f);
-        if (fin && losersAdvance) toiletRid = fin.l;
-        else { const last = tb.filter((m) => m.p).sort((a, b) => b.p - a.p)[0]; toiletRid = last ? last.l : null; }
+        toiletRid = toiletLoser(tb, po.pts || {}, standings);
       } else if (standings.length) toiletRid = standings[standings.length - 1].rid;
     }
     const playoffSeason = !!(po && po.fin && done);
