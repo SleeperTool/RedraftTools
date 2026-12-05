@@ -88,7 +88,7 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-04d";
+  var MINE = "2026-12-05a";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -100,14 +100,14 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-04d"></script>
+<script src="leagues.js?v=2026-12-05a"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="defense.html">Defense Streamer</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="trade.html">Trade Calculator</a><a href="odds.html">Playoff Odds</a><a href="power.html">Power Rankings</a><a href="analysis.html" aria-current="page">League Analysis</a></div></nav>
 <div class="wrap">
   <header>
     <h1>League Analysis</h1>
-    <p class="sub">Median and all-play standings, a luck vs skill plot and a Team of the Week counter.</p>
+    <p class="sub">Median and all-play standings, a luck vs skill plot, and Team of the Week and Pooper Team counters.</p>
   </header>
   <section class="panel" aria-label="League">
     <div class="row">
@@ -150,16 +150,24 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
       <div class="scroll" style="margin-top:12px"><table class="st"><thead><tr><th>#</th><th>Team</th><th title="Weeks with the league's highest score"><span class="lg">Team of the Week</span><span class="sm">Times</span></th><th class="hide-sm" title="Share of weeks they played">% of weeks</th><th title="The last week they were Team of the Week">Last time</th></tr></thead><tbody id="totwList"></tbody></table></div>
       <p class="hint" id="totwNote"></p>
     </section>
+    <section class="panel" aria-labelledby="poopH">
+      <h2 id="poopH">Pooper Team Counter</h2>
+      <p class="lead">How many times each team put up the week's lowest score.</p>
+      <div class="controls"><div><label class="f" for="poopSeason">Show</label><select id="poopSeason"></select></div></div>
+      <div class="scroll" style="margin-top:12px"><table class="st"><thead><tr><th>#</th><th>Team</th><th title="Weeks with the league's lowest score"><span class="lg">Pooper Team</span><span class="sm">Times</span></th><th class="hide-sm" title="Share of weeks they played">% of weeks</th><th title="The last week they were the Pooper Team">Last time</th></tr></thead><tbody id="poopList"></tbody></table></div>
+      <p class="hint" id="poopNote"></p>
+    </section>
   </div>
   <section class="panel explain">
     <div><b>Which weeks count.</b> Finished regular-season weeks only. Updates after Monday Night Football: a week counts only once every game of it is final, so nothing here changes during the week. Reload your league after MNF to add the latest week. Playoff weeks are left out. Ties with the median (exactly the median score) count as a tie.</div>
     <div><b>Luck vs Skill Plot.</b> Points for is what your team controls; points against is the luck of who you happened to face. <b>Teams of Destiny</b> score a lot and face little. <b>The Thunderdome</b> scores a lot but keeps running into big scores. <b>Mickey Mouse Teams</b> score little but face little. <b>HELL</b> scores little and gets buried. Both are per game, so All time compares managers with different numbers of seasons fairly, and the average lines move as each week finishes.</div>
     <div><b>Seasons.</b> Past seasons come from Sleeper's link between each season's league and the one before it. If your league was recreated instead of renewed in Sleeper, older seasons won't appear. <b>Current members only</b> (on by default, shown for past seasons and All time) hides managers who aren't in the league this season, and ranks everyone else among themselves. <b>All time</b> adds up every season by manager, so a manager keeps their history even if their team name or roster slot changed. The name shown is their latest team name.</div>
     <div><b>Team of the Week Counter.</b> Regular-season weeks count (weeks 1–14 when the playoffs start in week 15), so a full season has 14 chances and three seasons have 42. Each finished week, the team with the league's highest score is Team of the Week. If two teams tie for the top score, both get credit. Pick a season or All time from its own menu. All time adds up every season by manager, with their latest team name. It always counts every manager who won it, including former members. Last time shows the most recent week they won it, for example W10, 25 for week 10 of 2025, or NA if they never have.</div>
+    <div><b>Pooper Team Counter.</b> The opposite: each finished regular-season week, the team with the league's lowest score is the Pooper Team, with ties both counted. It has its own Show menu for a season or All time, and works the same way as Team of the Week.</div>
     <div><b>Sorting.</b> Tap any column header to sort that table, and tap again to flip the order. Tap # to go back to the standings.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-04d"></script>
+<script src="sleeper-core.js?v=2026-12-05a"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -363,7 +371,7 @@ function draw() {
 /* Team of the Week: the week's top scorer, by manager (ties both count). Regular season only (weeks 1-14 in a
    league whose playoffs start week 15), read from each season's own settings. */
 const totwWeeks = (s) => s.weeks.filter((wk) => wk.w <= s.regEnd);
-function totw(sel) {
+function totw(sel, low = false) {
   const acc = {};
   for (const s of sel.slice().sort((a, b) => +a.season - +b.season)) {     // oldest first: latest name wins
     const byRid = {};
@@ -375,7 +383,7 @@ function totw(sel) {
     for (const wk of totwWeeks(s)) {
       const rows = wk.rows.filter((r) => byRid[r.rid]);
       if (rows.length < 2) continue;
-      const hi = Math.max(...rows.map((r) => r.pts));
+      const hi = low ? Math.min(...rows.map((r) => r.pts)) : Math.max(...rows.map((r) => r.pts));
       for (const r of rows) {
         const a = acc[byRid[r.rid].key];
         a.weeks++; a.seasons.add(s.season);
@@ -386,13 +394,14 @@ function totw(sel) {
   }
   return Object.values(acc).filter((a) => a.weeks).sort((a, b) => b.wins - a.wins || b.lastKey - a.lastKey || b.best - a.best);
 }
-function drawTotw() {
-  const v = $("totwSeason").value, allTime = v === "all";
+// one counter table: "totw" (highest score) or "poop" (lowest score)
+function drawCounter(id, low) {
+  const v = $(id + "Season").value, allTime = v === "all";
   const sel = allTime ? H.seasons : H.seasons.filter((s) => s.season === v);
-  const rows = totw(sel);
+  const rows = totw(sel, low);
   const weeks = sel.reduce((n, s) => n + totwWeeks(s).length, 0);
   let rank = 0, prev = null;
-  $("totwList").innerHTML = rows.length ? rows.map((r, i) => {
+  $(id + "List").innerHTML = rows.length ? rows.map((r, i) => {
     if (r.wins !== prev) { rank = i + 1; prev = r.wins; }
     const sub = [r.owner && r.owner !== r.name ? r.owner : "", allTime ? `${r.seasons.size} season${r.seasons.size === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ");
     return `<tr><td>${rank}</td><td class="tm">${esc(r.name)}${sub ? `<small>${esc(sub)}</small>` : ""}</td><td class="big">${r.wins}</td>` +
@@ -403,19 +412,21 @@ function drawTotw() {
   const ends = [...new Set(sel.map((s) => s.regEnd))];
   let note = weeks ? `${weeks} of ${slots} weeks counted (${ends.length === 1 ? `weeks 1–${ends[0]}` : "each season's regular season"}${allTime ? ` of ${sel.length} seasons` : ""}).` : "";
   if (latest) {
-    const t = latest.s.teams, hi = Math.max(...latest.wk.rows.map((r) => r.pts));
+    const t = latest.s.teams, pts = latest.wk.rows.map((r) => r.pts), hi = low ? Math.min(...pts) : Math.max(...pts);
     const top = latest.wk.rows.filter((r) => r.pts === hi).map((r) => (t.find((x) => x.rid === r.rid) || {}).name).filter(Boolean);
     note += ` Latest: ${top.join(" and ")}, ${latest.s.season} week ${latest.wk.w} (${n1(hi)}).`;
   }
-  $("totwNote").textContent = note;
+  $(id + "Note").textContent = note;
 }
+const drawTotw = () => drawCounter("totw", false);
+const drawPoop = () => drawCounter("poop", true);
 function start(sample) {
   $("app").hidden = false;
   const cur = H.seasons[0].season;
   $("season").innerHTML = H.seasons.map((s) => `<option value="${esc(s.season)}">${esc(s.season)}${s.current ? " (current)" : ""}</option>`).join("") +
     (H.seasons.length > 1 ? `<option value="all">All time</option>` : "");
   $("season").value = cur;
-  $("totwSeason").innerHTML = $("season").innerHTML; $("totwSeason").value = cur;
+  $("totwSeason").innerHTML = $("poopSeason").innerHTML = $("season").innerHTML; $("totwSeason").value = $("poopSeason").value = cur;
   notes = [];
   if (sample) notes.push("Sample data. These are made-up teams so you can try it. Enter your league ID and press Load league for your real league.");
   if (H.seasons.length === 1) notes.push("Sleeper only has this one season for your league, so All time isn't shown.");
@@ -423,7 +434,7 @@ function start(sample) {
   if (!sample && s0 && s0.current && s0.pending) notes.push(`Results through week ${s0.lastDone}. Week ${s0.pending} is added once every game, including Monday Night Football, is final. Reload your league after MNF.`);
   status(sample ? "sample" : notes.length ? "note" : "", notes.join(" "));
   draw();
-  drawTotw();
+  drawTotw(); drawPoop();
 }
 async function go(sample) {
   const id = $("leagueId").value.trim();
@@ -441,6 +452,7 @@ async function go(sample) {
 }
 $("season").addEventListener("change", draw);
 $("totwSeason").addEventListener("change", drawTotw);
+$("poopSeason").addEventListener("change", drawPoop);
 $("activeOnly").addEventListener("change", () => { activeOnly = $("activeOnly").checked; store.set("anActive", activeOnly ? "1" : "0"); draw(); });
 document.addEventListener("click", (e) => {
   const b = e.target.closest("th button.sort"); if (!b || !H) return;
