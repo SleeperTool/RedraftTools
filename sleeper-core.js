@@ -47,13 +47,44 @@
     for (const k of [famKey, "pts_ppr", "pts_half_ppr", "pts_std"]) { if (k in stats) { family = num(stats[k]); break; } }
     if (family === null) for (const k of [famKey, "pts_ppr", "pts_half_ppr", "pts_std"]) { if (row && k in row) { family = num(row[k]); break; } }
     if (pos === "DEF") return family;
-    if (pos === "K" && !Object.keys(scoring).some((k) => /^(fg|xp)/.test(k))) return family;   // league has no kicking settings to apply
+    if (pos === "K") return kickerPoints(stats, scoring, family);
     let calc = 0, found = false;
     for (const [k, w] of Object.entries(scoring)) {
       if (k in stats && typeof w === "number") { calc += num(stats[k]) * w; found = true; }
     }
     if (found && (family === null || calc >= 0.75 * family)) return calc;
     return family;
+  }
+  /* Kickers in the league's own scoring. Trusted as is (no fallback to Sleeper's standard total), so a
+     -4 missed PAT really costs 4. Points per yard work even when the feed has no yardage: made kicks are
+     counted at the middle of their distance range (a 40-49 make = 45 yards). Rows with no kicking detail,
+     or leagues with no kicking settings, use Sleeper's total. */
+  const K_MID = { "0_19": 18, "20_29": 25, "30_39": 35, "40_49": 45, "50p": 53, "50_59": 54, "60p": 61 };
+  function kickStatsFor(st) {
+    const has = (k) => k in st, n = (k) => num(st[k]), out = { ...st };
+    // 50+ in whichever form the league uses
+    if (!has("fgm_50p") && (has("fgm_50_59") || has("fgm_60p"))) out.fgm_50p = n("fgm_50_59") + n("fgm_60p");
+    if (has("fgm_50p") && !has("fgm_50_59") && !has("fgm_60p")) out.fgm_50_59 = n("fgm_50p");
+    if (!has("fgmiss_50p") && (has("fgmiss_50_59") || has("fgmiss_60p"))) out.fgmiss_50p = n("fgmiss_50_59") + n("fgmiss_60p");
+    if (has("fgmiss_50p") && !has("fgmiss_50_59") && !has("fgmiss_60p")) out.fgmiss_50_59 = n("fgmiss_50p");
+    if (!has("fgm_yds") || !has("fgm_yds_over_30")) {
+      let yds = 0, over = 0;
+      for (const [r, mid] of Object.entries(K_MID)) {
+        if (r === "50_59" || r === "60p") { if (has("fgm_50p")) continue; }
+        const m = n("fgm_" + r); yds += m * mid; over += m * Math.max(0, mid - 30);
+      }
+      if (!has("fgm_yds")) out.fgm_yds = yds;
+      if (!has("fgm_yds_over_30")) out.fgm_yds_over_30 = over;
+    }
+    return out;
+  }
+  function kickerPoints(stats, scoring, family) {
+    if (!Object.keys(scoring).some((k) => /^(fg|xp)/.test(k))) return family;
+    if (!Object.keys(stats).some((k) => /^(fg|xp)/.test(k))) return family;
+    const st = kickStatsFor(stats);
+    let calc = 0;
+    for (const [k, w] of Object.entries(scoring)) if (/^(fg|xp)/.test(k) && typeof w === "number" && k in st) calc += num(st[k]) * w;
+    return calc;
   }
   function mainPos(info) {
     const fp = (info && (info.fantasy_positions || [])) || [];
@@ -782,40 +813,90 @@
 
   /* ---------------- kicker rankings (weekly) ----------------
      A 0-100 score, not a projection. Each piece is compared with every kicker playing that week (a z-score),
-     then weighted: Sleeper's projection 45%, chances per game (FG + extra-point tries, in your scoring) 20%,
-     opponent (kicker points his defense allows) 10%, weather and roof 10%, range (50+ yard makes per game)
-     10% (scaled by how much more your league pays for a long field goal; whatever it doesn't use goes to the
-     projection), accuracy 5%. Small samples are pulled toward the league average. Only games before the week count. */
+     then weighted. The weights and the pieces come from the league's own kicking settings:
+       - Sleeper's projection: what's left (about 45%)
+       - chances per game 20%: FG tries valued at the kicker's usual distance in your scoring, plus PAT tries
+       - opponent 10%: kicker points his defense allows
+       - weather and roof 10%
+       - range 10% x how much more a 52-yarder pays than a 35-yarder (none extra = 0, Sleeper's 5 vs 3 = full):
+         50+ tries per game, net of what a 50+ miss costs
+       - accuracy 2.5-10% by how much misses cost (Sleeper's default = 5%): points a game lost to missed FGs and PATs
+     Whatever range and accuracy don't use goes to the projection. Small samples are pulled toward the league
+     average. Only games before the week count. */
   const K_W = { proj: 0.45, att: 0.20, opp: 0.10, wx: 0.10, range: 0.10, acc: 0.05 };
-  const K_PRIOR = { games: 3, fga: 20, fga50: 6 };
+  const K_PRIOR = { games: 3, fga: 20, fga50: 6, xpa: 40, fgmDist: 10 };
   const K_ROOF = { dome: 0.04, retractable: 0.02 };       // indoor kicking: a small boost
   const K_WX_SD = 0.05;                                   // a 5% weather swing counts as one standard deviation
+  const K_DEFAULT = { fgm_0_19: 3, fgm_20_29: 3, fgm_30_39: 3, fgm_40_49: 4, fgm_50p: 5, xpm: 1, fgmiss: -1, xpmiss: -1 };
+  const kickSettings = (sc) => (Object.keys(sc || {}).some((k) => /^(fg|xp)/.test(k)) ? sc : K_DEFAULT);
+  const kBucket = (yd) => (yd < 20 ? "0_19" : yd < 30 ? "20_29" : yd < 40 ? "30_39" : yd < 50 ? "40_49" : null);
   function kickLine(st) {
-    st = st || {};
+    st = kickStatsFor(st || {});
     const has = (k) => k in st, n = (k) => num(st[k]);
-    const m50 = has("fgm_50p") ? n("fgm_50p") : n("fgm_50_59") + n("fgm_60p");
-    const x50 = has("fgmiss_50p") ? n("fgmiss_50p") : n("fgmiss_50_59") + n("fgmiss_60p");
+    const m50 = n("fgm_50p"), x50 = n("fgmiss_50p");
     const ranges = ["0_19", "20_29", "30_39", "40_49"];
     const fgm = has("fgm") ? n("fgm") : ranges.reduce((a, r) => a + n("fgm_" + r), 0) + m50;
     const miss = has("fgmiss") ? n("fgmiss") : ranges.reduce((a, r) => a + n("fgmiss_" + r), 0) + x50;
     const fga = has("fga") ? n("fga") : fgm + miss;
     const xpm = n("xpm"), xpa = has("xpa") ? n("xpa") : xpm + n("xpmiss");
-    return { fgm, fga, xpm, xpa, m50, a50: has("fga_50p") ? n("fga_50p") : m50 + x50 };
+    return { fgm, fga, xpm, xpa, m50, a50: has("fga_50p") ? n("fga_50p") : m50 + x50, yds: n("fgm_yds") };
   }
-  // points a made field goal of `yd` yards is worth in this league (Sleeper's defaults if it has no kicking settings)
+  // points for a made field goal of `yd` yards in this league
   function fgValue(sc, yd) {
-    const any = Object.keys(sc).some((k) => /^fg/.test(k));
-    if (!any) sc = { fgm_0_19: 3, fgm_20_29: 3, fgm_30_39: 3, fgm_40_49: 4, fgm_50p: 5 };
-    const b = yd < 20 ? "fgm_0_19" : yd < 30 ? "fgm_20_29" : yd < 40 ? "fgm_30_39" : yd < 50 ? "fgm_40_49" : null;
+    sc = kickSettings(sc);
+    const b = kBucket(yd);
     let v = num(sc.fgm) + num(sc.fgm_yds) * yd + num(sc.fgm_yds_over_30) * Math.max(0, yd - 30);
-    if (b) v += num(sc[b]);
+    if (b) v += num(sc["fgm_" + b]);
     else v += "fgm_50p" in sc ? num(sc.fgm_50p) : yd >= 60 && "fgm_60p" in sc ? num(sc.fgm_60p) : num(sc.fgm_50_59);
     return v;
   }
-  // how much your league pays extra for a 52-yarder over a 35-yarder: 0 (no extra) .. 1 (Sleeper's default 5 vs 3, or more)
+  // points a missed field goal of `yd` yards costs (a positive number)
+  function fgMissCost(sc, yd) {
+    sc = kickSettings(sc);
+    const b = kBucket(yd);
+    let v = num(sc.fgmiss);
+    if (b) v += num(sc["fgmiss_" + b]);
+    else v += "fgmiss_50p" in sc ? num(sc.fgmiss_50p) : yd >= 60 && "fgmiss_60p" in sc ? num(sc.fgmiss_60p) : num(sc.fgmiss_50_59);
+    return Math.max(0, -v);
+  }
+  // how much more a 52-yarder pays than a 35-yarder: 0 (no extra) .. 1 (Sleeper's default 5 vs 3, or more)
   function longKickBonus(sc) {
     const lo = fgValue(sc, 35), hi = fgValue(sc, 52);
     return lo > 0 ? Math.max(0, Math.min(1, (hi / lo - 1) / (2 / 3))) : 0;
+  }
+  // the league's kicking settings, boiled down to what the score uses
+  function kickerProfile(sc) {
+    const k = kickSettings(sc), xpVal = "xpm" in k ? num(k.xpm) : 1, xpMiss = Math.max(0, -num(k.xpmiss));
+    const bonus = longKickBonus(sc);
+    // what a miss costs (points you don't get + any penalty) vs Sleeper's default (PAT 1+1, 35-yard FG 3+1)
+    const missRatio = ((xpVal + xpMiss) / 2 + (fgValue(sc, 35) + fgMissCost(sc, 35)) / 4) / 2;
+    const acc = Math.max(0.025, Math.min(0.10, K_W.acc * missRatio));
+    const range = K_W.range * bonus;
+    const W = { ...K_W, range, acc, proj: K_W.proj + (K_W.range - range) + (K_W.acc - acc) };
+    return { W, bonus, xpVal, xpMiss, missRatio, standard: k === K_DEFAULT, perYard: num(k.fgm_yds) || num(k.fgm_yds_over_30) ? true : false, sc: k };
+  }
+  // plain-English summary of a league's kicking settings
+  function describeKicking(sc) {
+    if (kickSettings(sc) === K_DEFAULT) return "Sleeper's standard kicker scoring (your league has no kicking settings)";
+    const k = kickSettings(sc), parts = [], s = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + +Math.abs(v).toFixed(2);
+    if (num(k.fgm_yds) || num(k.fgm_yds_over_30)) {
+      const bits = [];
+      if (num(k.fgm)) bits.push(`${+num(k.fgm).toFixed(2)} per field goal`);
+      if (num(k.fgm_yds)) bits.push(`${+num(k.fgm_yds).toFixed(2)} per yard`);
+      if (num(k.fgm_yds_over_30)) bits.push(`${+num(k.fgm_yds_over_30).toFixed(2)} per yard over 30`);
+      const extra = [["40_49", "40–49"], ["50p", "50+"], ["50_59", "50–59"], ["60p", "60+"]].filter(([r]) => num(k["fgm_" + r])).map(([r, l]) => `${s(num(k["fgm_" + r]))} at ${l}`);
+      parts.push("FG " + bits.concat(extra).join(" + "));
+    } else {
+      const v = [["under 40", fgValue(sc, 35)], ["40–49", fgValue(sc, 45)], ["50+", fgValue(sc, 52)]];
+      parts.push(v[0][1] === v[1][1] && v[1][1] === v[2][1] ? `FG ${+v[0][1].toFixed(2)}` : "FG " + v.map(([l, x]) => `${+x.toFixed(2)} ${l}`).join(", "));
+    }
+    parts.push(`PAT ${s("xpm" in k ? num(k.xpm) : 1)}`);
+    if (num(k.xpmiss)) parts.push(`missed PAT ${s(num(k.xpmiss))}`);
+    const m = [25, 35, 45, 52].map((yd) => fgMissCost(sc, yd));
+    if (m.every((x) => x === m[0])) { if (m[0]) parts.push(`missed FG −${+m[0].toFixed(2)}`); }
+    else if (m[0] === m[1] && m[1] === m[2] && !m[3]) parts.push(`missed FG under 50 −${+m[0].toFixed(2)} (50+ misses free)`);
+    else parts.push("missed FG " + [["under 40", m[1]], ["40–49", m[2]], ["50+", m[3]]].map(([l, x]) => `${x ? "−" + +x.toFixed(2) : "0"} ${l}`).join(", "));
+    return parts.join(" · ");
   }
   function roofFor(game) {
     if (!game || awayFromHome(game)) return null;
@@ -876,37 +957,42 @@
         const st = r.stats || {};
         const v = num(projPoints(r, sc, "K"));
         if (!("gp" in st ? num(st.gp) > 0 : v !== 0)) continue;
-        const h = (hist[pid] = hist[pid] || { g: 0, fgm: 0, fga: 0, xpm: 0, xpa: 0, m50: 0, a50: 0, pts: [] });
+        const h = (hist[pid] = hist[pid] || { g: 0, fgm: 0, fga: 0, xpm: 0, xpa: 0, m50: 0, a50: 0, yds: 0, pts: [] });
         const k = kickLine(st);
         h.g++; h.pts.push(v);
-        for (const f of ["fgm", "fga", "xpm", "xpa", "m50", "a50"]) h[f] += k[f];
+        for (const f of ["fgm", "fga", "xpm", "xpa", "m50", "a50", "yds"]) h[f] += k[f];
       }
     }
-    const fgVal = mean([25, 35, 45].map((yd) => fgValue(sc, yd))), xpVal = "xpm" in sc ? num(sc.xpm) : 1;
+    const prof = kickerProfile(sc), W = prof.W, bonus = prof.bonus, xpVal = prof.xpVal;
     const H = Object.values(hist), sum = (f) => H.reduce((a, h) => a + h[f], 0), G = sum("g");
     const lg = {
-      chances: G ? (sum("fga") * fgVal + sum("xpa") * xpVal) / G : 0,
-      acc: sum("fga") >= 30 ? sum("fgm") / sum("fga") : 0.85,
-      a50: G ? sum("a50") / G : 0, acc50: sum("a50") >= 15 ? sum("m50") / sum("a50") : 0.68,
+      fgaPg: G ? sum("fga") / G : 1.8, xpaPg: G ? sum("xpa") / G : 2.3,
+      acc: sum("fga") >= 30 ? sum("fgm") / sum("fga") : 0.85, xpAcc: sum("xpa") >= 50 ? sum("xpm") / sum("xpa") : 0.95,
+      dist: sum("fgm") >= 30 && sum("yds") ? sum("yds") / sum("fgm") : 37,
+      a50: G ? sum("a50") / G : 0.3, acc50: sum("a50") >= 15 ? sum("m50") / sum("a50") : 0.68,
     };
     const dr = histTo >= 1 ? kickerDefense(b, o.rows, o.sched, histTo) : null;
-    const bonus = longKickBonus(sc);
-    const W = { ...K_W, range: K_W.range * bonus, proj: K_W.proj + K_W.range * (1 - bonus) };
+    const v52 = fgValue(sc, 52), c52 = fgMissCost(sc, 52);
     const pids = new Set(Object.keys(proj));
     for (const pid of Object.keys(owner)) if (mainPos(info(pid)) === "K") pids.add(pid);
     const rows = [];
     for (const pid of pids) {
       const inf = Object.keys(info(pid)).length ? info(pid) : rowPl[pid] || {};
       if (mainPos(inf) !== "K") continue;
-      const h = hist[pid] || { g: 0, fgm: 0, fga: 0, xpm: 0, xpa: 0, m50: 0, a50: 0, pts: [] };
+      const h = hist[pid] || { g: 0, fgm: 0, fga: 0, xpm: 0, xpa: 0, m50: 0, a50: 0, yds: 0, pts: [] };
       const nfl = String(inf.team || "").toUpperCase();
       const p = proj[pid] || 0, playing = p > 0;
       const g = (o.sched && o.sched[o.week] && o.sched[o.week][nfl]) || null;
       const oppT = String(oppOf(g, nfl) || opp[pid] || "").toUpperCase();
       const P = K_PRIOR.games;
-      const chances = (h.fga * fgVal + h.xpa * xpVal + P * lg.chances) / (h.g + P);
+      const fgaPg = (h.fga + P * lg.fgaPg) / (h.g + P), xpaPg = (h.xpa + P * lg.xpaPg) / (h.g + P);
+      const dist = ((h.fgm && h.yds ? h.yds : 0) + K_PRIOR.fgmDist * lg.dist) / ((h.fgm && h.yds ? h.fgm : 0) + K_PRIOR.fgmDist);
       const acc = (h.fgm + K_PRIOR.fga * lg.acc) / (h.fga + K_PRIOR.fga);
+      const xpAcc = (h.xpm + K_PRIOR.xpa * lg.xpAcc) / (h.xpa + K_PRIOR.xpa);
       const a50 = (h.a50 + P * lg.a50) / (h.g + P), acc50 = (h.m50 + K_PRIOR.fga50 * lg.acc50) / (h.a50 + K_PRIOR.fga50);
+      const chances = fgaPg * fgValue(sc, dist) + xpaPg * xpVal;                         // what his tries are worth a game
+      const missCost = fgaPg * (1 - acc) * (fgValue(sc, dist) + fgMissCost(sc, dist)) + xpaPg * (1 - xpAcc) * (xpVal + prof.xpMiss);
+      const range = a50 * (acc50 * v52 - (1 - acc50) * c52);                             // net points a game from 50+ tries
       const roof = roofFor(g ? { ...g, season: g.season || b.season, week: g.week || o.week } : null);
       const w = playing && typeof o.wx === "function" ? o.wx(nfl) : null;
       const wxPct = roof ? K_ROOF[roof] || 0 : w && w.pct ? -w.pct : 0;
@@ -916,7 +1002,8 @@
         opp: oppT, oppTeam: oppT, oppRank: dr && oppT ? dr.rank[oppT] || null : null, oppAllowed: dr && oppT ? dr.rating[oppT] : null,
         injury: inf.injury_status || "", proj: p, playing, games: h.g, form: h.g ? mean(h.pts) : null,
         fgm: h.fgm, fga: h.fga, m50: h.m50, a50: h.a50, fgaPg: h.g ? h.fga / h.g : null, xpaPg: h.g ? h.xpa / h.g : null,
-        fgPct: h.fga ? h.fgm / h.fga : null, chances, acc, range: a50 * acc50, roof, wx: w && w.pct ? w : null, wxPct,
+        fgPct: h.fga ? h.fgm / h.fga : null, xpm: h.xpm, xpa: h.xpa, xpPct: h.xpa ? h.xpm / h.xpa : null, dist: h.fgm && h.yds ? h.yds / h.fgm : null,
+        chances, acc: -missCost, missCost, range, roof, wx: w && w.pct ? w : null, wxPct,
         status: playing ? "on" : nfl && teamPlays.size > 20 && !teamPlays.has(nfl) ? "bye" : "out",
         ownerRid: t ? t.rid : null, ownerName: t ? t.name : "", actual: act ? act.pts : result === "final" ? 0 : null,
         played: result === "final" || !!(result === "live" && act && act.played) });
@@ -940,7 +1027,7 @@
     let n = 0;
     for (const r of rows) if (r.playing) r.posRank = ++n;
     if (result === "final") rows.filter((r) => r.actual !== null).slice().sort((a, c) => c.actual - a.actual).forEach((r, i) => { r.actualRank = i + 1; });
-    return { rows, result, histTo, weights: W, bonus, league: lg, n: pool.length };
+    return { rows, result, histTo, weights: W, bonus, profile: prof, settings: describeKicking(sc), league: lg, n: pool.length };
   }
 
   /* ---------------- defense vs position and strength of schedule ----------------
@@ -1958,7 +2045,7 @@
   }
 
   const api = { API, POSITIONS, weeklyDefaultProj, SOS_POS, dynastyRankings, ensureDynastyInputs, defenseRatings, scheduleStrength, sosRanges, loadDefenseData, sosColor, restOfSeasonRankings, SLOT_ACCEPTS, TIERS, liveNet, makeSampleNet, loadLeague, computeValues, bestLineup,
-    lineupStrength, rosterValue, powerRankings, analyzeTrade, earlyFinalWeek, nflWeekFinal, settleToFinishedWeek, recordWithWeek, loadWeekRows, weekPoints, weeklyRankings, kickerRankings, longKickBonus, loadLeagueHistory, analyzeSeasons, startSitOdds, STADIUMS, WX, INTERNATIONAL, weatherPenalty, loadSchedule, gameWeather, gameHours, awayFromHome, weekWeather, teamWeather, addKickoffs, gameLocked, computeDynasty, loadSeasonTotals, ageFactor, powerHistory, powerScores, standingsThrough, evaluateTrade, tradeBalance, tradeSuggestions, projPoints, tierFor, zscores,
+    lineupStrength, rosterValue, powerRankings, analyzeTrade, earlyFinalWeek, nflWeekFinal, settleToFinishedWeek, recordWithWeek, loadWeekRows, weekPoints, weeklyRankings, kickerRankings, longKickBonus, kickerProfile, describeKicking, kickerPoints, loadLeagueHistory, analyzeSeasons, startSitOdds, STADIUMS, WX, INTERNATIONAL, weatherPenalty, loadSchedule, gameWeather, gameHours, awayFromHome, weekWeather, teamWeather, addKickoffs, gameLocked, computeDynasty, loadSeasonTotals, ageFactor, powerHistory, powerScores, standingsThrough, evaluateTrade, tradeBalance, tradeSuggestions, projPoints, tierFor, zscores,
     settings: { BLEND_2027, ROS_OUT_CREDITS, BENCH_CREDIT, BENCH_COUNT, DONE_WEIGHT, FULL_GAMES, BYE_CREDIT, WAIVER_RANK, STAR_POWER, STREAM_DISCOUNT, ROSTER_WEEKS, QUESTIONABLE, DOUBTFUL, WEEKLY_PROJ, RECENT_GAMES } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SleeperCore = api;
