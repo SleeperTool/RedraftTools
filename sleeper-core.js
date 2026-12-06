@@ -814,19 +814,19 @@
   /* ---------------- kicker rankings (weekly) ----------------
      A 0-100 score, not a projection. Each piece is compared with every kicker playing that week (a z-score),
      then weighted. The weights and the pieces come from the league's own kicking settings:
-       - Sleeper's projection: what's left (about 45%)
-       - chances per game 20%: FG tries valued at the kicker's usual distance in your scoring, plus PAT tries
+       - Sleeper's projection: what's left (about 50%)
+       - chances per game 25%: FG tries valued at the kicker's usual distance in your scoring, plus PAT tries
        - opponent 10%: kicker points his defense allows
-       - weather and roof 10%
+     Weather and roof aren't a piece of their own: they change his projection and chances by a percent
+     (dome +4%, retractable roof +2%, current-week forecast down to -30%) before he's compared.
        - range 10% x how much more a 52-yarder pays than a 35-yarder (none extra = 0, Sleeper's 5 vs 3 = full):
          50+ tries per game, net of what a 50+ miss costs
        - accuracy 2.5-10% by how much misses cost (Sleeper's default = 5%): points a game lost to missed FGs and PATs
      Whatever range and accuracy don't use goes to the projection. Small samples are pulled toward the league
      average. Only games before the week count. */
-  const K_W = { proj: 0.45, att: 0.20, opp: 0.10, wx: 0.10, range: 0.10, acc: 0.05 };
+  const K_W = { proj: 0.50, att: 0.25, opp: 0.10, range: 0.10, acc: 0.05 };
   const K_PRIOR = { games: 3, fga: 20, fga50: 6, xpa: 40, fgmDist: 10 };
   const K_ROOF = { dome: 0.04, retractable: 0.02 };       // indoor kicking: a small boost
-  const K_WX_SD = 0.05;                                   // a 5% weather swing counts as one standard deviation
   const K_DEFAULT = { fgm_0_19: 3, fgm_20_29: 3, fgm_30_39: 3, fgm_40_49: 4, fgm_50p: 5, xpm: 1, fgmiss: -1, xpmiss: -1 };
   const kickSettings = (sc) => (Object.keys(sc || {}).some((k) => /^(fg|xp)/.test(k)) ? sc : K_DEFAULT);
   const kBucket = (yd) => (yd < 20 ? "0_19" : yd < 30 ? "20_29" : yd < 40 ? "30_39" : yd < 50 ? "40_49" : null);
@@ -996,6 +996,7 @@
       const roof = roofFor(g ? { ...g, season: g.season || b.season, week: g.week || o.week } : null);
       const w = playing && typeof o.wx === "function" ? o.wx(nfl) : null;
       const wxPct = roof ? K_ROOF[roof] || 0 : w && w.pct ? -w.pct : 0;
+      const wxMult = 1 + wxPct;                            // weather and roof change his points before he's compared
       const t = owner[pid];
       const act = result && o.points[o.week] ? o.points[o.week][pid] : null;
       rows.push({ pid, pos: "K", name: inf.full_name || [inf.first_name, inf.last_name].filter(Boolean).join(" ") || pid, nfl: inf.team || "",
@@ -1003,7 +1004,7 @@
         injury: inf.injury_status || "", proj: p, playing, games: h.g, form: h.g ? mean(h.pts) : null,
         fgm: h.fgm, fga: h.fga, m50: h.m50, a50: h.a50, fgaPg: h.g ? h.fga / h.g : null, xpaPg: h.g ? h.xpa / h.g : null,
         fgPct: h.fga ? h.fgm / h.fga : null, xpm: h.xpm, xpa: h.xpa, xpPct: h.xpa ? h.xpm / h.xpa : null, dist: h.fgm && h.yds ? h.yds / h.fgm : null,
-        chances, acc: -missCost, missCost, range, roof, wx: w && w.pct ? w : null, wxPct,
+        chances, chancesAdj: chances * wxMult, projAdj: p * wxMult, acc: -missCost, missCost, range, roof, wx: w && w.pct ? w : null, wxPct,
         status: playing ? "on" : nfl && teamPlays.size > 20 && !teamPlays.has(nfl) ? "bye" : "out",
         ownerRid: t ? t.rid : null, ownerName: t ? t.name : "", actual: act ? act.pts : result === "final" ? 0 : null,
         played: result === "final" || !!(result === "live" && act && act.played) });
@@ -1015,10 +1016,9 @@
       const m = mean(v), sd = pstdev(v);
       return (r) => (sd > 1e-9 && Number.isFinite(r[f]) ? (r[f] - m) / sd : 0);
     };
-    const z = { proj: zOf("proj"), att: zOf("chances"), opp: zOf("oppAllowed"), range: zOf("range"), acc: zOf("acc") };
+    const z = { proj: zOf("projAdj"), att: zOf("chancesAdj"), opp: zOf("oppAllowed"), range: zOf("range"), acc: zOf("acc") };
     for (const r of rows) {
-      r.z = { proj: z.proj(r), att: z.att(r), opp: r.oppAllowed === null ? 0 : z.opp(r), range: z.range(r), acc: z.acc(r),
-        wx: Math.max(-4, Math.min(2, r.wxPct / K_WX_SD)) };
+      r.z = { proj: z.proj(r), att: z.att(r), opp: r.oppAllowed === null ? 0 : z.opp(r), range: z.range(r), acc: z.acc(r) };
       r.composite = Object.keys(W).reduce((a, k) => a + W[k] * r.z[k], 0);
     }
     const sdC = pstdev(pool.map((r) => r.composite)) || 1, mC = mean(pool.map((r) => r.composite));
