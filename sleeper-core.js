@@ -1031,6 +1031,34 @@
     return { rows, result, histTo, weights: W, bonus, sdC, mC, oppAvg: dr ? dr.avg : null, profile: prof, settings: describeKicking(sc), league: lg, n: pool.length };
   }
 
+  /* Kickers for the fantasy playoffs: the weekly kicker score for each playoff week left (every game played so far
+     counts, Sleeper's projection for that week, his opponent and roof; no forecast that far ahead). Playoff score =
+     the average over those weeks, with a bye or a week he's projected out counting 0, so a kicker who misses a
+     playoff week sinks. */
+  function kickerPlayoffRankings(b, o) {
+    const weeks = [];
+    for (let w = Math.max(o.done + 1, b.regEnd + 1); w <= b.lastWeek; w++) weeks.push(w);
+    const by = {};
+    const per = weeks.map((w) => (b.proj[w] ? kickerRankings(b, { week: w, projRows: b.proj[w], rows: o.rows, points: o.points, done: o.done, sched: o.sched }) : null));
+    per.forEach((kr, i) => {
+      if (!kr) return;
+      for (const r of kr.rows) {
+        const x = (by[r.pid] = by[r.pid] || { ...r, wk: {} });
+        x.wk[weeks[i]] = { score: r.playing ? r.score : 0, playing: r.playing, status: r.status, opp: r.oppTeam, oppRank: r.oppRank, roof: r.roof, proj: r.proj,
+          home: !!(o.sched && o.sched[weeks[i]] && o.sched[weeks[i]][String(r.nfl || "").toUpperCase()] && o.sched[weeks[i]][String(r.nfl || "").toUpperCase()].home === String(r.nfl || "").toUpperCase()) };
+      }
+    });
+    const have = weeks.filter((w, i) => per[i]);
+    const rows = Object.values(by).map((x) => {
+      const sc = have.map((w) => (x.wk[w] ? x.wk[w].score : 0));
+      const played = have.filter((w) => x.wk[w] && x.wk[w].playing).length;
+      return { ...x, score: have.length ? sc.reduce((a, v) => a + v, 0) / have.length : 0, playoffWeeks: played, playing: played > 0 };
+    });
+    rows.sort((a, c) => c.score - a.score || c.proj - a.proj);
+    let n = 0;
+    for (const r of rows) if (r.playing) r.posRank = ++n;
+    return { rows, weeks: have, missing: weeks.filter((w, i) => !per[i]) };
+  }
   /* ---------------- defense vs position and strength of schedule ----------------
      Each NFL defense is rated by the fantasy points (your league's scoring) it has allowed per game to
      each position group: all QBs, RBs, WRs or TEs who played against it, added up for the game. Early
@@ -2046,7 +2074,7 @@
   }
 
   const api = { API, POSITIONS, weeklyDefaultProj, SOS_POS, dynastyRankings, ensureDynastyInputs, defenseRatings, scheduleStrength, sosRanges, loadDefenseData, sosColor, restOfSeasonRankings, SLOT_ACCEPTS, TIERS, liveNet, makeSampleNet, loadLeague, computeValues, bestLineup,
-    lineupStrength, rosterValue, powerRankings, analyzeTrade, earlyFinalWeek, nflWeekFinal, settleToFinishedWeek, recordWithWeek, loadWeekRows, weekPoints, weeklyRankings, kickerRankings, longKickBonus, kickerProfile, describeKicking, kickerPoints, loadLeagueHistory, analyzeSeasons, startSitOdds, STADIUMS, WX, INTERNATIONAL, weatherPenalty, loadSchedule, gameWeather, gameHours, awayFromHome, weekWeather, teamWeather, addKickoffs, gameLocked, computeDynasty, loadSeasonTotals, ageFactor, powerHistory, powerScores, standingsThrough, evaluateTrade, tradeBalance, tradeSuggestions, projPoints, tierFor, zscores,
+    lineupStrength, rosterValue, powerRankings, analyzeTrade, earlyFinalWeek, nflWeekFinal, settleToFinishedWeek, recordWithWeek, loadWeekRows, weekPoints, weeklyRankings, kickerRankings, kickerPlayoffRankings, longKickBonus, kickerProfile, describeKicking, kickerPoints, loadLeagueHistory, analyzeSeasons, startSitOdds, STADIUMS, WX, INTERNATIONAL, weatherPenalty, loadSchedule, gameWeather, gameHours, awayFromHome, weekWeather, teamWeather, addKickoffs, gameLocked, computeDynasty, loadSeasonTotals, ageFactor, powerHistory, powerScores, standingsThrough, evaluateTrade, tradeBalance, tradeSuggestions, projPoints, tierFor, zscores,
     settings: { BLEND_2027, ROS_OUT_CREDITS, BENCH_CREDIT, BENCH_COUNT, DONE_WEIGHT, FULL_GAMES, BYE_CREDIT, WAIVER_RANK, STAR_POWER, STREAM_DISCOUNT, ROSTER_WEEKS, QUESTIONABLE, DOUBTFUL, WEEKLY_PROJ, RECENT_GAMES } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SleeperCore = api;
