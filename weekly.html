@@ -96,6 +96,15 @@ th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacit
 .rosm{display:none}.ph{display:none}@media(max-width:700px){.dk{display:none}.ph{display:inline}}
 @media(max-width:700px){.rk td.mu small{display:none}.rk .sos{min-width:22px;font-size:14px;padding:1px 3px}.rk td.hp,.rk th.hp{display:none}.rosm{display:block}.rk td.tot{font-size:19px}}
 .kbh{font-family:var(--display);font-size:22px;margin:0 0 6px}
+.rk tr.kr{cursor:pointer}.rk tr.kr:hover td{background:color-mix(in srgb,var(--accent-soft) 35%,transparent)}
+.rk tr.kopen td{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
+.rk tr.kdrow td{white-space:normal;text-align:left;padding:4px 10px 14px;border-top:0;background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
+.kbd table{width:100%}.kbd td{border-top:1px solid var(--line);padding:6px 8px;vertical-align:top;white-space:normal}
+.kbd td.kn{font-weight:700;white-space:nowrap;text-align:left}.kbd td.kn small{font-weight:500;color:var(--muted)}
+.kbd td.kv{font-family:var(--display);font-size:18px;font-weight:700;text-align:right;white-space:nowrap;width:1%}
+.kbd td.kx{color:var(--muted);font-size:13px;text-align:left}.kbd tr.kt td{font-weight:700}.kbd tr.kt td.kv{color:var(--accent)}
+.kbd p{margin:8px 0 0;font-size:12px;color:var(--muted)}
+@media(max-width:700px){.rk tr.kdrow td{padding:4px 2px 12px}.kbd td{padding:5px 4px}.kbd td.kx{font-size:12px}}
 .kbt{max-width:460px}.kbt td:first-child{font-weight:600}.kbt tr.kd td{font-weight:700}
 .kup{color:#1f8a4c}.kdn{color:#c0392b}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .kup{color:#4fd18b}:root:not([data-theme="light"]) .kdn{color:#ff8a7a}}
@@ -110,7 +119,7 @@ th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacit
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-06c";
+  var MINE = "2026-12-06d";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -122,7 +131,7 @@ th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacit
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-06c"></script>
+<script src="leagues.js?v=2026-12-06d"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="defense.html">Defense Streamer</a><a href="weekly.html" aria-current="page">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="trade.html">Trade Calculator</a><a href="odds.html">Playoff Odds</a><a href="power.html">Power Rankings</a><a href="analysis.html">League Analysis</a><a href="hof.html">Hall of Fame</a></div></nav>
@@ -178,14 +187,14 @@ th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacit
     <div><b>Strength of schedule (Rest of Season).</b> ROS SOS and Playoff SOS rank all 32 NFL teams for each position by the average rating of the defenses left on their schedule: ROS SOS for the rest of your regular season, Playoff SOS for your fantasy playoff weeks. 1 is the easiest (bright green), 32 the hardest (dark red). Byes are skipped and teammates at the same position share a rank. It updates as games are played.</div>
     <div><b>Export CSV.</b> Downloads the view you're on: the top 20 QBs, 40 RBs, 60 WRs, 20 TEs and 100 Flex in ranking order, plus the top 20 kickers in Weekly, limited to the Show filter. Weekly includes each player's opponent and its rank against his position, projection, average, score, a short weather note for every player it affects (current week with weather on) and both strength-of-schedule ranks. Rest of Season includes season points, games, points per game, projected points per game, byes and projected missed weeks left and both strength-of-schedule ranks; the Score column is left out since it only makes sense on the site.</div>
     <div><b>Score.</b> A blend of Sleeper's projected points for the week you pick and his average: points per game this season, or over his last 3 games if you choose that. The default is 75% projection and 25% average. Starting in 2027, the default follows the week: the average builds up over the first 6 weeks (96/4 in week 2, 87.5/12.5 in week 4, 75/25 from week 7), and a player who missed games gets a share of it based on the games his team has played. Byes don't count. Tap Customize to change the mix or use his last 3 games. A Custom label shows while you do, and the page always reopens with the default. Both use your league's own scoring. Games he didn't play (byes, injuries) don't count against his average. A player with no games yet (a rookie, or someone back from a long injury) uses his projection for the whole score. Starting in 2027, the average phases in over a player's first 6 games (for example, half weight after 3 games), so one dud week 1 doesn't drag down his week 2 score.</div>
-    <div><b>Kickers (K, weekly only).</b> Kickers get a 0–100 score instead of a blend of projection and average, since their points swing so much week to week. 50 is an average kicker that week. Each piece is compared with every kicker playing that week, then weighted, and the weights tune themselves to your league's kicking settings (shown above the list): chances per game 25%, every field goal and extra-point try valued in your scoring, field goals at the kicker's usual distance; the opponent, by kicker points its defense allows per game, 10%; range, 50+ yard tries per game minus what a 50+ miss costs, up to 10%, full only if a 52-yarder pays Sleeper's default (5 vs 3 for a 35-yarder) or more extra, and nothing if long kicks pay the same; accuracy, points a game lost to missed field goals and extra points, 5% with Sleeper's default penalties, up to 10% when misses cost more (a −4 missed PAT) and as little as 2.5% when they cost nothing. Sleeper's projection gets the rest, about 50%. Weather and roof aren't a piece of the score: they change his projection and chances by a percent before he's compared, the way weather lowers points at other positions. A dome adds 4%, a retractable roof 2%, and in the current week wind, rain, snow and cold take away up to 30% (wind hurts kickers the most: −25% at 28+ mph). A badge shows the weather hit. Kicker points everywhere on the site use your league's kicking settings, including points per yard and missed-kick penalties. Small samples are pulled toward the league average: chances and range by 3 average games, accuracy by 20 average field goal tries and 40 extra points, and kick distance by 10 average makes, so one miss doesn't sink a kicker. Only games before the week count. The panel under the K list checks the score against Sleeper's projections in every finished week.</div>
+    <div><b>Kickers (K, weekly only).</b> Kickers get a 0–100 score instead of a blend of projection and average, since their points swing so much week to week. 50 is an average kicker that week. Each piece is compared with every kicker playing that week, then weighted, and the weights tune themselves to your league's kicking settings (shown above the list): chances per game 25%, the points his field goal and extra-point tries are worth at his own make rates, field goals at his usual distance, so misses don't count as chances; the opponent, by kicker points its defense allows per game, 10%; range, 50+ yard tries per game minus what a 50+ miss costs, up to 10%, full only if a 52-yarder pays Sleeper's default (5 vs 3 for a 35-yarder) or more extra, and nothing if long kicks pay the same; accuracy, points a game lost to missed field goals and extra points, 10% with Sleeper's default penalties, up to 15% when misses cost more (a −4 missed PAT) and as little as 5% when they cost nothing. Sleeper's projection gets the rest, about 50%. Weather and roof aren't a piece of the score: they change his projection and chances by a percent before he's compared, the way weather lowers points at other positions. A dome adds 2% and a retractable roof 1% (Sleeper's projection already favors dome kickers), and in the current week wind, rain, snow and cold take away up to 30% (wind hurts kickers the most: −25% at 28+ mph). A badge shows the weather hit. Kicker points everywhere on the site use your league's kicking settings, including points per yard and missed-kick penalties. Small samples are pulled toward the league average: chances and range by 3 average games, accuracy by 10 average field goal tries and 40 extra points, and kick distance by 10 average makes, so one miss doesn't sink a kicker. Only games before the week count. Tap any kicker to see what each piece adds to his score. The panel under the K list checks the score against Sleeper's projections in every finished week.</div>
     <div><b>Weather</b> (current week only). For outdoor games, the National Weather Service forecast around kickoff lowers scores, the same way as on Start or Sit. Wind matters most: up to −22% for QBs, −19% for WR/TE and −3% for RBs in 28+ mph wind. Rain and snow cost a little more, up to a cap of 25% (QB), 22% (WR/TE) and 5% (RB). Domes, retractable roofs and international games never count. A badge shows each player's weather hit, and players are ranked on the lowered score. Turn the switch off to compare.</div>
     <div><b>Changing weeks.</b> Pick any week of the season. For a past week, form only counts games before that week, so the rankings are what they would have said at the time, and the Result column shows what each player actually scored and where he finished at his position. Future weeks use every game played so far.</div>
     <div><b>Owners</b> are today's rosters. Players Sleeper projects for 0 points (bye or out) are left off the list, except when you show one team, where they're listed at the bottom so you can see who's missing. FLEX ranks running backs, receivers and tight ends together. In the current week, a free agent whose game has kicked off shows as <b>Unavailable</b>, since Sleeper locks him until next week; this updates by itself every minute.</div>
     <div><b>Sorting.</b> Tap any column header to sort by it, and tap again to flip the order. Tap # to go back to the rankings.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-06c"></script>
+<script src="sleeper-core.js?v=2026-12-06d"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -316,6 +325,26 @@ function kTitle(r) {
     W.range > 0 ? `Range ${f("range")} (${p(W.range)})` : "", `Accuracy ${f("acc")} (${p(W.acc)})`].filter(Boolean).join(" · ") + " — vs the average kicker this week, in standard deviations" +
     (r.wxPct ? `. Projection and chances ${r.wxPct > 0 ? "raised" : "lowered"} ${Math.round(Math.abs(r.wxPct) * 100)}% for ${r.wx ? r.wx.parts.join(", ") : r.roof === "dome" ? "the dome" : "the retractable roof"}` : "");
 }
+/* tap a kicker: what each piece adds to his score */
+const KOPEN = new Set();
+function kBreakdown(r) {
+  const W = KR.weights, k = 15 / (KR.sdC || 1), L = KR.league;
+  const pts = (key) => k * W[key] * r.z[key];
+  const sg = (x) => (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(1);
+  const pc = (x) => Math.round(x * 100) + "%", w = (key) => Math.round(W[key] * 1000) / 10 + "%";
+  const wxTxt = r.wxPct ? ` (${r.wxPct > 0 ? "+" : "−"}${Math.round(Math.abs(r.wxPct) * 100)}% for ${r.wx ? r.wx.parts.join(", ") : r.roof === "dome" ? "the dome" : "the retractable roof"})` : "";
+  const lines = [
+    ["Projection", w("proj"), `Sleeper projects ${r.proj.toFixed(1)}${r.wxPct ? `, ${(r.projAdj).toFixed(1)} after weather/roof${wxTxt}` : ""}`, pts("proj")],
+    ["Chances", w("att"), `${r.fgaPgR.toFixed(1)} FG tries a game at ${pc(r.accR)} and ~${Math.round(r.distR)} yds, ${r.xpaPgR.toFixed(1)} PATs at ${pc(r.xpAccR)}: ${r.chances.toFixed(1)} pts a game${r.wxPct ? `, ${r.chancesAdj.toFixed(1)} after weather/roof` : ""}`, pts("att")],
+    ["Opponent", w("opp"), r.oppAllowed === null ? "No games to rate his opponent yet" : `${r.oppTeam} allows ${r.oppAllowed.toFixed(1)} kicker pts a game (league ${KR.oppAvg ? KR.oppAvg.toFixed(1) : "avg"})`, pts("opp")],
+    W.range > 0 ? ["Range", w("range"), `${r.m50}/${r.a50} from 50+ this season: worth ${r.range.toFixed(2)} pts a game`, pts("range")] : null,
+    ["Accuracy", w("acc"), `FG ${r.fgm}/${r.fga}${r.fga ? ` (${pc(r.fgPct)}, counted as ${pc(r.accR)})` : ` (counted as league ${pc(r.accR)})`}, PAT ${r.xpm}/${r.xpa}: loses ${r.missCost.toFixed(1)} pts a game to misses`, pts("acc")],
+  ].filter(Boolean);
+  const total = lines.reduce((a, l) => a + l[3], 0);
+  return `<div class="kbd"><table><tbody>${lines.map(([n, wt, d, v]) => `<tr><td class="kn">${n} <small>${wt}</small></td><td class="kv ${v >= 0 ? "kup" : "kdn"}">${sg(v)}</td><td class="kx">${esc(d)}</td></tr>`).join("")}
+    <tr class="kt"><td class="kn">Score</td><td class="kv">${r.score.toFixed(0)}</td><td class="kx">50 (average kicker this week) ${sg(total)}${Math.abs(50 + total - r.score) > 0.6 ? " (capped at 0–100)" : ""}</td></tr></tbody></table>
+    <p>Each line is how far he is from the average kicker this week, in points of score. Small samples are pulled toward the league average (FG ${pc(L.acc)}, PAT ${pc(L.xpAcc)}).</p></div>`;
+}
 function drawKickers() {
   if (!KR) { $("head").innerHTML = ""; $("list").innerHTML = `<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:20px">${hasK() ? "Kicker rankings need Sleeper's projections for this week." : "Your league doesn't start a kicker."}</td></tr>`; $("more").hidden = true; return; }
   const showTeam = /^\d+$/.test(S.show) ? +S.show : null;
@@ -336,12 +365,14 @@ function drawKickers() {
       : `<td class="mu">${sosBadge(r.oppRank, 32, `${r.oppTeam} allows ${r.oppAllowed.toFixed(1)} kicker points per game: ${r.oppRank} of 32 (1 = the most)`)}<small>${esc(r.oppTeam)}</small></td>`;
     const stats = `<span class="rosm">${r.games ? `${r.fgaPg.toFixed(1)} FGA/g · ${r.fgm}/${r.fga} FG · ${r.m50}/${r.a50} from 50+ · ${r.xpm}/${r.xpa} PAT` : "no kicks yet"}</span>`;
     const badge = r.wx ? `<span class="wxb" title="${esc(r.wx.parts.join(", "))}">−${Math.round(r.wx.pct * 100)}%</span>` : "";
-    return `<tr class="${r.playing ? "" : "off"}"><td>${r.playing ? r.posRank : ""}</td>
+    const open = r.playing && KOPEN.has(r.pid);
+    return `<tr class="${r.playing ? "kr" : "off"}${open ? " kopen" : ""}"${r.playing ? ` data-kpid="${esc(r.pid)}" tabindex="0" aria-expanded="${open}"` : ""}><td>${r.playing ? r.posRank : ""}</td>
       <td class="pn"><span class="pos K">K</span>${esc(r.name)}${res === "final" ? "" : injBadge(r.injury)}<small>${esc(tags)}${stats}<span class="own-sm">${own}</span></small></td>
       <td class="own${r.ownerName ? "" : " fa"}">${own}</td>${opp}
       ${r.playing ? `<td>${f1(r.proj)}</td><td class="hp${r.games ? "" : " n0"}">${r.games ? r.fgaPg.toFixed(1) : "--"}</td><td class="hp${r.fga ? "" : " n0"}">${pct0(r.fgPct)}</td>` +
-        `<td class="hp${r.games ? "" : " n0"}">${r.games ? `${r.m50}/${r.a50}` : "--"}</td><td class="hp${r.xpa ? "" : " n0"}">${r.xpa ? `${r.xpm}/${r.xpa}` : "--"}</td><td class="sc" title="${esc(kTitle(r))}">${badge}${r.score.toFixed(0)}</td>`
-        : `<td>0.0</td><td class="hp">--</td><td class="hp">--</td><td class="hp">--</td><td class="hp">--</td><td class="sc">${r.status === "bye" ? "Bye" : "Out"}</td>`}${resCell}</tr>`;
+        `<td class="hp${r.games ? "" : " n0"}">${r.games ? `${r.m50}/${r.a50}` : "--"}</td><td class="hp${r.xpa ? "" : " n0"}">${r.xpa ? `${r.xpm}/${r.xpa}` : "--"}</td><td class="sc">${badge}${r.score.toFixed(0)}</td>`
+        : `<td>0.0</td><td class="hp">--</td><td class="hp">--</td><td class="hp">--</td><td class="hp">--</td><td class="sc">${r.status === "bye" ? "Bye" : "Out"}</td>`}${resCell}</tr>` +
+      (open ? `<tr class="kdrow"><td colspan="${res ? 11 : 10}">${kBreakdown(r)}</td></tr>` : "");
   };
   const shown = on.slice(0, S.limit);
   $("list").innerHTML = shown.map(row).join("") + off.map(row).join("") ||
@@ -772,6 +803,18 @@ drawWeights();
 // kickoffs pass while the page is open: refresh the Free agent / Unavailable labels every minute
 setInterval(() => { if (R && B && S.mode === "week" && S.week === B.cw) drawList(); }, 60000);
 $("more").addEventListener("click", () => { S.limit += PAGE; draw(); });
+function toggleK(e) {
+  if (S.tab !== "K") return;
+  const tr = e.target.closest("tr[data-kpid]"); if (!tr) return;
+  if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return;
+  if (e.type === "keydown") e.preventDefault();
+  const id = tr.dataset.kpid;
+  if (KOPEN.has(id)) KOPEN.delete(id); else KOPEN.add(id);
+  drawKickers();
+  const again = $("list").querySelector(`tr[data-kpid="${id}"]`); if (again) again.focus();
+}
+$("list").addEventListener("click", toggleK);
+$("list").addEventListener("keydown", toggleK);
 $("run").addEventListener("click", () => go(false));
 $("demo").addEventListener("click", () => go(true));
 $("leagueId").addEventListener("keydown", (e) => { if (e.key === "Enter") go(false); });
