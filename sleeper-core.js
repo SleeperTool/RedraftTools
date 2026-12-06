@@ -46,7 +46,8 @@
     let family = null;
     for (const k of [famKey, "pts_ppr", "pts_half_ppr", "pts_std"]) { if (k in stats) { family = num(stats[k]); break; } }
     if (family === null) for (const k of [famKey, "pts_ppr", "pts_half_ppr", "pts_std"]) { if (row && k in row) { family = num(row[k]); break; } }
-    if (pos === "K" || pos === "DEF") return family;
+    if (pos === "DEF") return family;
+    if (pos === "K" && !Object.keys(scoring).some((k) => /^(fg|xp)/.test(k))) return family;   // league has no kicking settings to apply
     let calc = 0, found = false;
     for (const [k, w] of Object.entries(scoring)) {
       if (k in stats && typeof w === "number") { calc += num(stats[k]) * w; found = true; }
@@ -779,6 +780,169 @@
     return { rows, result, form, recentN, histTo, projWeight: pw };
   }
 
+  /* ---------------- kicker rankings (weekly) ----------------
+     A 0-100 score, not a projection. Each piece is compared with every kicker playing that week (a z-score),
+     then weighted: Sleeper's projection 45%, chances per game (FG + extra-point tries, in your scoring) 20%,
+     opponent (kicker points his defense allows) 10%, weather and roof 10%, range (50+ yard makes per game)
+     10% (scaled by how much more your league pays for a long field goal; whatever it doesn't use goes to the
+     projection), accuracy 5%. Small samples are pulled toward the league average. Only games before the week count. */
+  const K_W = { proj: 0.45, att: 0.20, opp: 0.10, wx: 0.10, range: 0.10, acc: 0.05 };
+  const K_PRIOR = { games: 3, fga: 20, fga50: 6 };
+  const K_ROOF = { dome: 0.04, retractable: 0.02 };       // indoor kicking: a small boost
+  const K_WX_SD = 0.05;                                   // a 5% weather swing counts as one standard deviation
+  function kickLine(st) {
+    st = st || {};
+    const has = (k) => k in st, n = (k) => num(st[k]);
+    const m50 = has("fgm_50p") ? n("fgm_50p") : n("fgm_50_59") + n("fgm_60p");
+    const x50 = has("fgmiss_50p") ? n("fgmiss_50p") : n("fgmiss_50_59") + n("fgmiss_60p");
+    const ranges = ["0_19", "20_29", "30_39", "40_49"];
+    const fgm = has("fgm") ? n("fgm") : ranges.reduce((a, r) => a + n("fgm_" + r), 0) + m50;
+    const miss = has("fgmiss") ? n("fgmiss") : ranges.reduce((a, r) => a + n("fgmiss_" + r), 0) + x50;
+    const fga = has("fga") ? n("fga") : fgm + miss;
+    const xpm = n("xpm"), xpa = has("xpa") ? n("xpa") : xpm + n("xpmiss");
+    return { fgm, fga, xpm, xpa, m50, a50: has("fga_50p") ? n("fga_50p") : m50 + x50 };
+  }
+  // points a made field goal of `yd` yards is worth in this league (Sleeper's defaults if it has no kicking settings)
+  function fgValue(sc, yd) {
+    const any = Object.keys(sc).some((k) => /^fg/.test(k));
+    if (!any) sc = { fgm_0_19: 3, fgm_20_29: 3, fgm_30_39: 3, fgm_40_49: 4, fgm_50p: 5 };
+    const b = yd < 20 ? "fgm_0_19" : yd < 30 ? "fgm_20_29" : yd < 40 ? "fgm_30_39" : yd < 50 ? "fgm_40_49" : null;
+    let v = num(sc.fgm) + num(sc.fgm_yds) * yd + num(sc.fgm_yds_over_30) * Math.max(0, yd - 30);
+    if (b) v += num(sc[b]);
+    else v += "fgm_50p" in sc ? num(sc.fgm_50p) : yd >= 60 && "fgm_60p" in sc ? num(sc.fgm_60p) : num(sc.fgm_50_59);
+    return v;
+  }
+  // how much your league pays extra for a 52-yarder over a 35-yarder: 0 (no extra) .. 1 (Sleeper's default 5 vs 3, or more)
+  function longKickBonus(sc) {
+    const lo = fgValue(sc, 35), hi = fgValue(sc, 52);
+    return lo > 0 ? Math.max(0, Math.min(1, (hi / lo - 1) / (2 / 3))) : 0;
+  }
+  function roofFor(game) {
+    if (!game || awayFromHome(game)) return null;
+    const st = STADIUMS[game.home];
+    return st && st[3] !== "open" ? st[3] : null;
+  }
+  // kicker points each NFL defense allows per game (your scoring), pulled toward the average; rank 1 = allows the most
+  function kickerDefense(b, rows, sched, upto) {
+    const info = (pid) => b.db[pid] || b.rowInfo[pid] || {};
+    const allowed = {}, games = {}, teams = new Set();
+    for (const wk of Object.values(sched || {})) for (const t of Object.keys(wk)) teams.add(t);
+    for (let w = 1; w <= upto; w++) {
+      const wk = {};
+      for (const r of (rows && rows[w]) || []) {
+        const pid = rowPid(r);
+        if ((mainPos(info(pid)) || mainPos(r.player || {}) || mainPos(r)) !== "K") continue;
+        const st = r.stats || {};
+        const v = num(projPoints(r, b.scoring, "K"));
+        if (!("gp" in st ? num(st.gp) > 0 : v !== 0)) continue;
+        const tm = String(r.team || info(pid).team || "").toUpperCase();
+        const opp = String(oppOf(sched && sched[w] && sched[w][tm], tm) || r.opponent || "").toUpperCase();
+        if (!opp || opp === tm) continue;
+        wk[opp] = (wk[opp] || 0) + v;
+      }
+      for (const [d, v] of Object.entries(wk)) { allowed[d] = (allowed[d] || 0) + v; games[d] = (games[d] || 0) + 1; teams.add(d); }
+    }
+    const per = Object.keys(allowed).map((d) => allowed[d] / games[d]);
+    const avg = per.length ? mean(per) : 0;
+    const rating = {}, rank = {};
+    for (const t of teams) rating[t] = ((allowed[t] || 0) + SOS_PRIOR * avg) / ((games[t] || 0) + SOS_PRIOR);
+    [...teams].sort((x, y) => rating[y] - rating[x] || (x < y ? -1 : 1)).forEach((t, i) => { rank[t] = i + 1; });
+    return { rating, rank, avg, n: teams.size };
+  }
+  /* o: { week, projRows, rows: {w: raw stats rows}, points: {w: weekPoints}, done, sched, wx(team) -> {pct, parts} or null } */
+  function kickerRankings(b, o) {
+    const info = (pid) => b.db[pid] || b.rowInfo[pid] || {};
+    const sc = b.scoring || {};
+    const owner = {};
+    for (const t of b.teams) for (const pid of t.players) owner[pid] = t;
+    const histTo = Math.min(o.week - 1, o.done);
+    const result = o.week <= o.done ? "final" : o.week === o.done + 1 && o.points[o.week] ? "live" : null;
+    const proj = {}, opp = {}, rowPl = {}, teamPlays = new Set();
+    for (const r of o.projRows || []) {
+      const pid = rowPid(r);
+      if (!pid) continue;
+      if ((mainPos(info(pid)) || mainPos(r.player) || mainPos(r)) !== "K") continue;
+      const v = num(projPoints(r, sc, "K"));
+      rowPl[pid] = r.player || {};
+      if (r.opponent) opp[pid] = String(r.opponent);
+      if (v > 0) { proj[pid] = v; const tm = r.team || (r.player && r.player.team) || info(pid).team; if (tm) teamPlays.add(String(tm).toUpperCase()); }
+    }
+    // each kicker's games before the week
+    const hist = {};
+    for (let w = 1; w <= histTo; w++) {
+      for (const r of (o.rows && o.rows[w]) || []) {
+        const pid = rowPid(r);
+        if (!pid || (mainPos(info(pid)) || mainPos(r.player || {}) || mainPos(r)) !== "K") continue;
+        const st = r.stats || {};
+        const v = num(projPoints(r, sc, "K"));
+        if (!("gp" in st ? num(st.gp) > 0 : v !== 0)) continue;
+        const h = (hist[pid] = hist[pid] || { g: 0, fgm: 0, fga: 0, xpm: 0, xpa: 0, m50: 0, a50: 0, pts: [] });
+        const k = kickLine(st);
+        h.g++; h.pts.push(v);
+        for (const f of ["fgm", "fga", "xpm", "xpa", "m50", "a50"]) h[f] += k[f];
+      }
+    }
+    const fgVal = mean([25, 35, 45].map((yd) => fgValue(sc, yd))), xpVal = "xpm" in sc ? num(sc.xpm) : 1;
+    const H = Object.values(hist), sum = (f) => H.reduce((a, h) => a + h[f], 0), G = sum("g");
+    const lg = {
+      chances: G ? (sum("fga") * fgVal + sum("xpa") * xpVal) / G : 0,
+      acc: sum("fga") >= 30 ? sum("fgm") / sum("fga") : 0.85,
+      a50: G ? sum("a50") / G : 0, acc50: sum("a50") >= 15 ? sum("m50") / sum("a50") : 0.68,
+    };
+    const dr = histTo >= 1 ? kickerDefense(b, o.rows, o.sched, histTo) : null;
+    const bonus = longKickBonus(sc);
+    const W = { ...K_W, range: K_W.range * bonus, proj: K_W.proj + K_W.range * (1 - bonus) };
+    const pids = new Set(Object.keys(proj));
+    for (const pid of Object.keys(owner)) if (mainPos(info(pid)) === "K") pids.add(pid);
+    const rows = [];
+    for (const pid of pids) {
+      const inf = Object.keys(info(pid)).length ? info(pid) : rowPl[pid] || {};
+      if (mainPos(inf) !== "K") continue;
+      const h = hist[pid] || { g: 0, fgm: 0, fga: 0, xpm: 0, xpa: 0, m50: 0, a50: 0, pts: [] };
+      const nfl = String(inf.team || "").toUpperCase();
+      const p = proj[pid] || 0, playing = p > 0;
+      const g = (o.sched && o.sched[o.week] && o.sched[o.week][nfl]) || null;
+      const oppT = String(oppOf(g, nfl) || opp[pid] || "").toUpperCase();
+      const P = K_PRIOR.games;
+      const chances = (h.fga * fgVal + h.xpa * xpVal + P * lg.chances) / (h.g + P);
+      const acc = (h.fgm + K_PRIOR.fga * lg.acc) / (h.fga + K_PRIOR.fga);
+      const a50 = (h.a50 + P * lg.a50) / (h.g + P), acc50 = (h.m50 + K_PRIOR.fga50 * lg.acc50) / (h.a50 + K_PRIOR.fga50);
+      const roof = roofFor(g ? { ...g, season: g.season || b.season, week: g.week || o.week } : null);
+      const w = playing && typeof o.wx === "function" ? o.wx(nfl) : null;
+      const wxPct = roof ? K_ROOF[roof] || 0 : w && w.pct ? -w.pct : 0;
+      const t = owner[pid];
+      const act = result && o.points[o.week] ? o.points[o.week][pid] : null;
+      rows.push({ pid, pos: "K", name: inf.full_name || [inf.first_name, inf.last_name].filter(Boolean).join(" ") || pid, nfl: inf.team || "",
+        opp: oppT, oppTeam: oppT, oppRank: dr && oppT ? dr.rank[oppT] || null : null, oppAllowed: dr && oppT ? dr.rating[oppT] : null,
+        injury: inf.injury_status || "", proj: p, playing, games: h.g, form: h.g ? mean(h.pts) : null,
+        fgm: h.fgm, fga: h.fga, m50: h.m50, a50: h.a50, fgaPg: h.g ? h.fga / h.g : null, xpaPg: h.g ? h.xpa / h.g : null,
+        fgPct: h.fga ? h.fgm / h.fga : null, chances, acc, range: a50 * acc50, roof, wx: w && w.pct ? w : null, wxPct,
+        status: playing ? "on" : nfl && teamPlays.size > 20 && !teamPlays.has(nfl) ? "bye" : "out",
+        ownerRid: t ? t.rid : null, ownerName: t ? t.name : "", actual: act ? act.pts : result === "final" ? 0 : null,
+        played: result === "final" || !!(result === "live" && act && act.played) });
+    }
+    // compare each piece with every kicker playing this week
+    const pool = rows.filter((r) => r.playing);
+    const zOf = (f) => {
+      const v = pool.map((r) => r[f]).filter((x) => x !== null && Number.isFinite(x));
+      const m = mean(v), sd = pstdev(v);
+      return (r) => (sd > 1e-9 && Number.isFinite(r[f]) ? (r[f] - m) / sd : 0);
+    };
+    const z = { proj: zOf("proj"), att: zOf("chances"), opp: zOf("oppAllowed"), range: zOf("range"), acc: zOf("acc") };
+    for (const r of rows) {
+      r.z = { proj: z.proj(r), att: z.att(r), opp: r.oppAllowed === null ? 0 : z.opp(r), range: z.range(r), acc: z.acc(r),
+        wx: Math.max(-4, Math.min(2, r.wxPct / K_WX_SD)) };
+      r.composite = Object.keys(W).reduce((a, k) => a + W[k] * r.z[k], 0);
+    }
+    const sdC = pstdev(pool.map((r) => r.composite)) || 1, mC = mean(pool.map((r) => r.composite));
+    for (const r of rows) r.score = r.playing ? Math.max(0, Math.min(100, 50 + 15 * (r.composite - mC) / sdC)) : 0;
+    rows.sort((a, c) => c.score - a.score || c.proj - a.proj);
+    let n = 0;
+    for (const r of rows) if (r.playing) r.posRank = ++n;
+    if (result === "final") rows.filter((r) => r.actual !== null).slice().sort((a, c) => c.actual - a.actual).forEach((r, i) => { r.actualRank = i + 1; });
+    return { rows, result, histTo, weights: W, bonus, league: lg, n: pool.length };
+  }
+
   /* ---------------- defense vs position and strength of schedule ----------------
      Each NFL defense is rated by the fantasy points (your league's scoring) it has allowed per game to
      each position group: all QBs, RBs, WRs or TEs who played against it, added up for the game. Early
@@ -1027,18 +1191,19 @@
     TEN: ["Nissan Stadium", 36.1665, -86.7713, "open", "America/Chicago"],
     WAS: ["Northwest Stadium", 38.9077, -76.8645, "open", "America/New_York"],
   };
-  // Effect per factor as [QB, WR/TE, RB, DEF] fractions; factors add up to the cap.
-  // QB / WR / TE / RB are penalties (scores go down); DEF is a bonus (bad weather helps defenses).
+  // Effect per factor as [QB, WR/TE, RB, DEF, K] fractions; factors add up to the cap.
+  // QB / WR / TE / RB / K are penalties (scores go down); DEF is a bonus (bad weather helps defenses).
+  // Kickers feel wind the most: misses and fewer long tries.
   const WX = {
-    wind: [[28, [0.22, 0.19, 0.03, 0.16]], [23, [0.15, 0.13, 0.02, 0.12]], [18, [0.09, 0.08, 0.01, 0.07]], [12, [0.04, 0.03, 0, 0.03]]],   // mph, worst first
-    lightRain: [0.02, 0.02, 0.01, 0.02], heavyRain: [0.06, 0.06, 0.03, 0.05],
-    lightSnow: [0.03, 0.03, 0.01, 0.03], heavySnow: [0.08, 0.07, 0.04, 0.07],
-    cold: [0.02, 0.02, 0, 0.02],
-    cap: [0.25, 0.22, 0.05, 0.20],
+    wind: [[28, [0.22, 0.19, 0.03, 0.16, 0.25]], [23, [0.15, 0.13, 0.02, 0.12, 0.17]], [18, [0.09, 0.08, 0.01, 0.07, 0.10]], [12, [0.04, 0.03, 0, 0.03, 0.04]]],   // mph, worst first
+    lightRain: [0.02, 0.02, 0.01, 0.02, 0.03], heavyRain: [0.06, 0.06, 0.03, 0.05, 0.08],
+    lightSnow: [0.03, 0.03, 0.01, 0.03, 0.04], heavySnow: [0.08, 0.07, 0.04, 0.07, 0.10],
+    cold: [0.02, 0.02, 0, 0.02, 0.04],
+    cap: [0.25, 0.22, 0.05, 0.20, 0.30],
     // thresholds over a ~4-hour game: inches of rain / snow, °F
     rainLight: 0.05, rainHeavy: 0.30, snowLight: 0.2, snowHeavy: 1.5, coldF: 20, gustOver: 10,
   };
-  const wxCol = (pos) => (pos === "QB" ? 0 : pos === "RB" ? 2 : pos === "DEF" ? 3 : 1);
+  const wxCol = (pos) => (pos === "QB" ? 0 : pos === "RB" ? 2 : pos === "DEF" ? 3 : pos === "K" ? 4 : 1);
   // summary: { wind, gust, rainIn, snowIn, tempF } -> { pct (0-1), parts: [label...] } for one position
   // (a penalty for QB/RB/WR/TE, a bonus for DEF: the caller decides the sign)
   function weatherPenalty(sum, pos) {
@@ -1636,7 +1801,8 @@
     const league = { league_id: "sample", previous_league_id: "sample2025", status: "in_season",
       name: opts.dynasty ? "Sample dynasty league" : "Sample league", season: "2026", roster_positions: slots,
       settings: { playoff_week_start: 15, playoff_teams: 7, type: opts.dynasty ? 2 : 0, draft_rounds: 4 },
-      scoring_settings: { rec: 1, pass_yd: 0.04, pass_td: 4, rush_yd: 0.1, rush_td: 6, rec_yd: 0.1, rec_td: 6 } };
+      scoring_settings: { rec: 1, pass_yd: 0.04, pass_td: 4, rush_yd: 0.1, rush_td: 6, rec_yd: 0.1, rec_td: 6,
+        fgm_0_19: 3, fgm_20_29: 3, fgm_30_39: 3, fgm_40_49: 4, fgm_50p: 5, xpm: 1, fgmiss: -1, xpmiss: -1 } };
     // NFL opponents: rotate the teams each week (teams on bye still get a listed opponent; harmless)
     const nflOpp = (team, w) => { const order = NFL.slice(w % 32).concat(NFL.slice(0, w % 32)); const i = order.indexOf(team); return order[i % 2 ? i - 1 : i + 1]; };
     // weekly stats feed: rostered players match their matchup points, everyone else gets a fresh score
@@ -1649,8 +1815,23 @@
       return (statsCache[w] = plist.map((p) => {
         const v = p.player_id in known ? known[p.player_id] : (w === cw && rnd() < 0.7) || (p.injury_status === "IR" && w > 6) ? 0 : score(p, w);
         const gp = bye[p.team] === w || (p.injury_status === "IR" && w > 6) || (w === cw && !v) ? 0 : 1;
-        return { player_id: p.player_id, team: p.team, opponent: nflOpp(p.team, w), stats: gp ? { gp, pts_ppr: v } : {} };
+        return { player_id: p.player_id, team: p.team, opponent: nflOpp(p.team, w), stats: gp ? { gp, pts_ppr: v, ...(p.position === "K" ? kickStats(p, w, v) : {}) } : {} };
       }));
+    };
+    // a made-up kicking line that adds up to about v points (own hash, so other sample numbers don't change)
+    const kickStats = (p, w, v) => {
+      let h = ((+p.player_id || 7) * 2654435761 + w * 40503) >>> 0;
+      const r = () => { h = (h * 1103515245 + 12345) >>> 0; return (h >>> 8) / 16777216; };
+      const st = { fgm_0_19: 0, fgm_20_29: 0, fgm_30_39: 0, fgm_40_49: 0, fgm_50p: 0, fgmiss: 0, fgmiss_50p: 0 };
+      st.xpm = Math.min(Math.floor(v), Math.floor(r() * 5)); st.xpa = st.xpm + (r() < 0.06 ? 1 : 0);
+      let left = v - st.xpm;
+      while (left >= 3) {
+        const x = r(), k = left >= 5 && x < 0.16 ? "fgm_50p" : left >= 4 && x < 0.45 ? "fgm_40_49" : x < 0.75 ? "fgm_30_39" : "fgm_20_29";
+        st[k]++; left -= k === "fgm_50p" ? 5 : k === "fgm_40_49" ? 4 : 3;
+      }
+      if (r() < 0.3) { st.fgmiss++; if (r() < 0.4) st.fgmiss_50p++; }
+      st.fgm = st.fgm_0_19 + st.fgm_20_29 + st.fgm_30_39 + st.fgm_40_49 + st.fgm_50p; st.fga = st.fgm + st.fgmiss;
+      return st;
     };
     const projRows = (w) => plist.map((p) => {
       let v = bye[p.team] === w ? 0 : p._mu * (0.9 + 0.2 * (((+p.player_id || 7) * 9301 + w * 49297) % 233280) / 233280);   // same numbers whatever order weeks are fetched
@@ -1777,7 +1958,7 @@
   }
 
   const api = { API, POSITIONS, weeklyDefaultProj, SOS_POS, dynastyRankings, ensureDynastyInputs, defenseRatings, scheduleStrength, sosRanges, loadDefenseData, sosColor, restOfSeasonRankings, SLOT_ACCEPTS, TIERS, liveNet, makeSampleNet, loadLeague, computeValues, bestLineup,
-    lineupStrength, rosterValue, powerRankings, analyzeTrade, earlyFinalWeek, nflWeekFinal, settleToFinishedWeek, recordWithWeek, loadWeekRows, weekPoints, weeklyRankings, loadLeagueHistory, analyzeSeasons, startSitOdds, STADIUMS, WX, INTERNATIONAL, weatherPenalty, loadSchedule, gameWeather, gameHours, awayFromHome, weekWeather, teamWeather, addKickoffs, gameLocked, computeDynasty, loadSeasonTotals, ageFactor, powerHistory, powerScores, standingsThrough, evaluateTrade, tradeBalance, tradeSuggestions, projPoints, tierFor, zscores,
+    lineupStrength, rosterValue, powerRankings, analyzeTrade, earlyFinalWeek, nflWeekFinal, settleToFinishedWeek, recordWithWeek, loadWeekRows, weekPoints, weeklyRankings, kickerRankings, longKickBonus, loadLeagueHistory, analyzeSeasons, startSitOdds, STADIUMS, WX, INTERNATIONAL, weatherPenalty, loadSchedule, gameWeather, gameHours, awayFromHome, weekWeather, teamWeather, addKickoffs, gameLocked, computeDynasty, loadSeasonTotals, ageFactor, powerHistory, powerScores, standingsThrough, evaluateTrade, tradeBalance, tradeSuggestions, projPoints, tierFor, zscores,
     settings: { BLEND_2027, ROS_OUT_CREDITS, BENCH_CREDIT, BENCH_COUNT, DONE_WEIGHT, FULL_GAMES, BYE_CREDIT, WAIVER_RANK, STAR_POWER, STREAM_DISCOUNT, ROSTER_WEEKS, QUESTIONABLE, DOUBTFUL, WEEKLY_PROJ, RECENT_GAMES } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SleeperCore = api;
