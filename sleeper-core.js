@@ -814,17 +814,17 @@
   /* ---------------- kicker rankings (weekly) ----------------
      A 0-100 score, not a projection. Each piece is compared with every kicker playing that week (a z-score),
      then weighted. The weights and the pieces come from the league's own kicking settings:
-       - Sleeper's projection: what's left (about 50%)
+       - what's left (about 50%), split evenly: Sleeper's projection and his season average (your scoring)
        - chances per game 25%: points his FG and PAT tries are worth at his own make rates, FGs at his usual distance
        - opponent 10%: kicker points his defense allows
-     Weather and roof aren't a piece of their own: they change his projection and chances by a percent
+     Weather and roof aren't a piece of their own: they change his projection, average and chances by a percent
      (dome +2%, retractable roof +1%, current-week forecast down to -30%) before he's compared.
        - range 10% x how much more a 52-yarder pays than a 35-yarder (none extra = 0, Sleeper's 5 vs 3 = full):
          50+ tries per game, net of what a 50+ miss costs
        - accuracy 5-15% by how much misses cost (Sleeper's default = 10%): points a game lost to missed FGs and PATs
      Whatever range and accuracy don't use goes to the projection. Small samples are pulled toward the league
      average. Only games before the week count. */
-  const K_W = { proj: 0.50, att: 0.25, opp: 0.10, range: 0.10, acc: 0.10 };
+  const K_W = { proj: 0.45, att: 0.25, opp: 0.10, range: 0.10, acc: 0.10 };   // adds to 100%
   const K_PRIOR = { games: 3, fga: 10, fga50: 6, xpa: 40, fgmDist: 10 };
   const K_ROOF = { dome: 0.02, retractable: 0.01 };       // indoor kicking: a small boost (Sleeper already projects dome kickers higher)
   const K_DEFAULT = { fgm_0_19: 3, fgm_20_29: 3, fgm_30_39: 3, fgm_40_49: 4, fgm_50p: 5, xpm: 1, fgmiss: -1, xpmiss: -1 };
@@ -865,14 +865,16 @@
     return lo > 0 ? Math.max(0, Math.min(1, (hi / lo - 1) / (2 / 3))) : 0;
   }
   // the league's kicking settings, boiled down to what the score uses
-  function kickerProfile(sc) {
+  function kickerProfile(sc, opt = {}) {
     const k = kickSettings(sc), xpVal = "xpm" in k ? num(k.xpm) : 1, xpMiss = Math.max(0, -num(k.xpmiss));
     const bonus = longKickBonus(sc);
     // what a miss costs (points you don't get + any penalty) vs Sleeper's default (PAT 1+1, 35-yard FG 3+1)
     const missRatio = ((xpVal + xpMiss) / 2 + (fgValue(sc, 35) + fgMissCost(sc, 35)) / 4) / 2;
     const acc = Math.max(0.05, Math.min(0.15, K_W.acc * missRatio));
     const range = K_W.range * bonus;
-    const W = { ...K_W, range, acc, proj: K_W.proj + (K_W.range - range) + (K_W.acc - acc) };
+    const P = K_W.proj + (K_W.range - range) + (K_W.acc - acc);          // the projection's share after range and accuracy
+    // split evenly between Sleeper's projection and his season average (opt.noAvg: all projection, for the look-back)
+    const W = { ...K_W, range, acc, proj: opt.noAvg ? P : P / 2, avg: opt.noAvg ? 0 : P / 2 };
     return { W, bonus, xpVal, xpMiss, missRatio, standard: k === K_DEFAULT, perYard: num(k.fgm_yds) || num(k.fgm_yds_over_30) ? true : false, sc: k };
   }
   // plain-English summary of a league's kicking settings
@@ -963,8 +965,9 @@
         for (const f of ["fgm", "fga", "xpm", "xpa", "m50", "a50", "yds"]) h[f] += k[f];
       }
     }
-    const prof = kickerProfile(sc), W = prof.W, bonus = prof.bonus, xpVal = prof.xpVal;
+    const prof = kickerProfile(sc, { noAvg: o.noAvg }), W = prof.W, bonus = prof.bonus, xpVal = prof.xpVal;
     const H = Object.values(hist), sum = (f) => H.reduce((a, h) => a + h[f], 0), G = sum("g");
+    const lgPpg = G ? H.reduce((a, h) => a + h.pts.reduce((x, y) => x + y, 0), 0) / G : null;
     const lg = {
       fgaPg: G ? sum("fga") / G : 1.8, xpaPg: G ? sum("xpa") / G : 2.3,
       acc: sum("fga") >= 30 ? sum("fgm") / sum("fga") : 0.85, xpAcc: sum("xpa") >= 50 ? sum("xpm") / sum("xpa") : 0.95,
@@ -997,6 +1000,8 @@
       const w = playing && typeof o.wx === "function" ? o.wx(nfl) : null;
       const wxPct = roof ? K_ROOF[roof] || 0 : w && w.pct ? -w.pct : 0;
       const wxMult = 1 + wxPct;                            // weather and roof change his points before he's compared
+      // season average (your scoring), pulled toward the league average by 3 games; no games yet league-wide: his projection
+      const avgR = lgPpg === null ? p : (h.pts.reduce((x, y) => x + y, 0) + P * lgPpg) / (h.g + P);
       const t = owner[pid];
       const act = result && o.points[o.week] ? o.points[o.week][pid] : null;
       rows.push({ pid, pos: "K", name: inf.full_name || [inf.first_name, inf.last_name].filter(Boolean).join(" ") || pid, nfl: inf.team || "",
@@ -1005,7 +1010,7 @@
         fgm: h.fgm, fga: h.fga, m50: h.m50, a50: h.a50, fgaPg: h.g ? h.fga / h.g : null, xpaPg: h.g ? h.xpa / h.g : null,
         fgPct: h.fga ? h.fgm / h.fga : null, xpm: h.xpm, xpa: h.xpa, xpPct: h.xpa ? h.xpm / h.xpa : null, dist: h.fgm && h.yds ? h.yds / h.fgm : null,
         fgaPgR: fgaPg, xpaPgR: xpaPg, accR: acc, xpAccR: xpAcc, distR: dist, a50R: a50, acc50R: acc50,
-        chances, chancesAdj: chances * wxMult, projAdj: p * wxMult, acc: -missCost, missCost, range, roof, wx: w && w.pct ? w : null, wxPct,
+        chances, chancesAdj: chances * wxMult, projAdj: p * wxMult, avgR, avgAdj: avgR * wxMult, acc: -missCost, missCost, range, roof, wx: w && w.pct ? w : null, wxPct,
         status: playing ? "on" : nfl && teamPlays.size > 20 && !teamPlays.has(nfl) ? "bye" : "out",
         ownerRid: t ? t.rid : null, ownerName: t ? t.name : "", actual: act ? act.pts : result === "final" ? 0 : null,
         played: result === "final" || !!(result === "live" && act && act.played) });
@@ -1017,9 +1022,9 @@
       const m = mean(v), sd = pstdev(v);
       return (r) => (sd > 1e-9 && Number.isFinite(r[f]) ? (r[f] - m) / sd : 0);
     };
-    const z = { proj: zOf("projAdj"), att: zOf("chancesAdj"), opp: zOf("oppAllowed"), range: zOf("range"), acc: zOf("acc") };
+    const z = { proj: zOf("projAdj"), avg: zOf("avgAdj"), att: zOf("chancesAdj"), opp: zOf("oppAllowed"), range: zOf("range"), acc: zOf("acc") };
     for (const r of rows) {
-      r.z = { proj: z.proj(r), att: z.att(r), opp: r.oppAllowed === null ? 0 : z.opp(r), range: z.range(r), acc: z.acc(r) };
+      r.z = { proj: z.proj(r), avg: z.avg(r), att: z.att(r), opp: r.oppAllowed === null ? 0 : z.opp(r), range: z.range(r), acc: z.acc(r) };
       r.composite = Object.keys(W).reduce((a, k) => a + W[k] * r.z[k], 0);
     }
     const sdC = pstdev(pool.map((r) => r.composite)) || 1, mC = mean(pool.map((r) => r.composite));
@@ -1028,7 +1033,7 @@
     let n = 0;
     for (const r of rows) if (r.playing) r.posRank = ++n;
     if (result === "final") rows.filter((r) => r.actual !== null).slice().sort((a, c) => c.actual - a.actual).forEach((r, i) => { r.actualRank = i + 1; });
-    return { rows, result, histTo, weights: W, bonus, sdC, mC, oppAvg: dr ? dr.avg : null, profile: prof, settings: describeKicking(sc), league: lg, n: pool.length };
+    return { rows, result, histTo, weights: W, bonus, sdC, mC, lgPpg, oppAvg: dr ? dr.avg : null, profile: prof, settings: describeKicking(sc), league: lg, n: pool.length };
   }
 
   /* Kickers for the fantasy playoffs: the weekly kicker score for each playoff week left (every game played so far
