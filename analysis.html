@@ -80,6 +80,11 @@ th button.sort .arr{opacity:0;font-size:10px}th button.sort:hover .arr{opacity:.
 th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacity:1}
 @media(max-width:700px){th button.sort{gap:1px}th:not([aria-sort]) button.sort .arr{display:none}}
 .controls{display:grid;gap:12px;grid-template-columns:minmax(0,320px)}
+.atabs{display:flex;gap:6px;flex-wrap:wrap;position:sticky;top:0;z-index:5;padding:8px 0;background:var(--bg)}
+.atabs button{flex:1 1 auto;min-width:0;padding:10px 8px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:700;font-size:15px;cursor:pointer;white-space:nowrap}
+.atabs button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+@media(max-width:520px){.atabs{gap:4px}.atabs button{font-size:12.5px;padding:9px 2px;letter-spacing:-.01em}}
+[data-at][hidden]{display:none}
 .chk{display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:600;font-size:15px;min-height:44px;cursor:pointer;flex-wrap:wrap}
 .chk[hidden]{display:none}.st .sm{display:none}.chk input{width:22px;height:22px;accent-color:var(--accent);margin:0}.chk .hint{margin:0;font-weight:500}
 h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
@@ -116,7 +121,7 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-07c";
+  var MINE = "2026-12-07d";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -128,14 +133,14 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-07c"></script>
+<script src="leagues.js?v=2026-12-07d"></script>
 </head>
 <body>
-<nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="defense.html">Defense Streamer</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="trade.html">Trade Calculator</a><a href="odds.html">Playoff Odds</a><a href="power.html">Power Rankings</a><a href="analysis.html" aria-current="page">League Analysis</a><a href="hof.html">Hall of Fame</a></div></nav>
+<nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html">Power Rankings</a><a href="odds.html">Playoff Odds</a><a href="analysis.html" aria-current="page">League Analysis</a><a href="hof.html">Hall of Fame</a></div></nav>
 <div class="wrap">
   <header>
     <h1>League Analysis</h1>
-    <p class="sub">Median and all-play standings, a luck vs skill plot, and Team of the Week and Pooper Team counters.</p>
+    <p class="sub">Standings, luck, weekly awards and head-to-head records for every season and all time.</p>
   </header>
   <section class="panel" aria-label="League">
     <div class="row">
@@ -149,58 +154,65 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
   </section>
   <section id="status" aria-live="polite"></section>
   <div id="app" hidden>
-    <section class="panel" aria-label="Season">
+    <nav class="atabs" role="tablist" aria-label="League Analysis sections">
+      <button type="button" role="tab" data-at="stand" aria-selected="true">Standings</button>
+      <button type="button" role="tab" data-at="luck" aria-selected="false">Luck</button>
+      <button type="button" role="tab" data-at="awards" aria-selected="false">Awards</button>
+      <button type="button" role="tab" data-at="h2h" aria-selected="false">Head-to-Head</button>
+    </nav>
+    <section class="panel" aria-label="Season" id="seasonPanel">
       <div class="controls"><div><label class="f" for="season">Season</label><select id="season"></select></div></div>
       <label class="chk" id="activeBox"><input id="activeOnly" type="checkbox"> Current members only <span class="hint" id="activeHint"></span></label>
       <p class="hint" id="seasonNote"></p>
     </section>
-    <section class="panel" aria-labelledby="medH">
+    <section class="panel" aria-labelledby="medH" data-at="stand">
       <h2 id="medH">Median Scoring Standings</h2>
       <p class="lead">Every week each team plays its real opponent and also the league median. Score above the median is a second win, below it is a second loss. The arrow shows the change from the real head-to-head standings. Luck is real wins minus wins against the median: positive means a team has won more games than its scoring earned.</p>
       <div class="scroll"><table class="st"><thead id="medHead"></thead><tbody id="medList"></tbody></table></div>
     </section>
-    <section class="panel" aria-labelledby="allH">
+    <section class="panel" aria-labelledby="allH" data-at="stand">
       <h2 id="allH">All Play Standings</h2>
       <p class="lead">Every week each team plays every other team. Beat 9 of 11 teams and that week counts 9-2. It shows who would lead with no schedule luck. Luck is real wins minus expected wins (all-play win rate times games played).</p>
       <div class="scroll"><table class="st"><thead id="allHead"></thead><tbody id="allList"></tbody></table></div>
     </section>
-    <section class="panel" aria-labelledby="plotH">
+    <section class="panel" aria-labelledby="plotH" data-at="luck">
       <h2 id="plotH">Luck vs Skill Plot</h2>
       <p class="lead">Points for per game runs left to right; that's the skill you control. Points against per game runs bottom to top; that's the luck of who you faced. The lines cross at the league average, so every team lands in one of four corners. Tap or hover a dot for its numbers.</p>
       <div class="plotbar"><button id="plotExport" type="button">Export image</button><span class="hint" id="plotSwipe" hidden>Swipe sideways to see the whole plot.</span></div>
       <div class="plotscroll" id="plotScroll"><div class="plotwrap" id="plotWrap"><svg id="plot" role="img" aria-labelledby="plotH plotDesc"></svg><div class="ptip" id="ptip" hidden></div></div></div>
       <p class="hint" id="plotDesc"></p>
     </section>
-    <section class="panel" aria-labelledby="totwH">
-      <h2 id="totwH">Team of the Week Counter</h2>
-      <p class="lead">How many times each team put up the week's highest score.</p>
-      <div class="controls"><div><label class="f" for="totwSeason">Show</label><select id="totwSeason"></select></div></div>
-      <div class="scroll" style="margin-top:12px"><table class="st"><thead><tr><th>#</th><th>Team</th><th title="Weeks with the league's highest score"><span class="lg">Team of the Week</span><span class="sm">Times</span></th><th class="hide-sm" title="Share of weeks they played">% of weeks</th><th title="The last week they were Team of the Week">Last time</th></tr></thead><tbody id="totwList"></tbody></table></div>
-      <p class="hint" id="totwNote"></p>
-    </section>
-    <section class="panel" aria-labelledby="poopH">
-      <h2 id="poopH">Pooper Team Counter</h2>
-      <p class="lead">How many times each team put up the week's lowest score.</p>
-      <div class="controls"><div><label class="f" for="poopSeason">Show</label><select id="poopSeason"></select></div></div>
-      <div class="scroll" style="margin-top:12px"><table class="st"><thead><tr><th>#</th><th>Team</th><th title="Weeks with the league's lowest score"><span class="lg">Pooper Team</span><span class="sm">Times</span></th><th class="hide-sm" title="Share of weeks they played">% of weeks</th><th title="The last week they were the Pooper Team">Last time</th></tr></thead><tbody id="poopList"></tbody></table></div>
-      <p class="hint" id="poopNote"></p>
-    </section>
-    <section class="panel" aria-labelledby="vsH">
-      <h2 id="vsH">Head-to-Head Matrix</h2>
-      <p class="lead">Every game between two teams, playoffs included. Read across a row: each cell is that team's record against the team at the top of the column. Green means the row team has the better of it, red the worse.</p>
-      <div class="controls"><div><label class="f" for="vsSeason">Show</label><select id="vsSeason"></select></div></div>
-      <div class="vsscroll" style="margin-top:12px"><table class="vs" id="vsTable"></table></div>
-      <p class="hint" id="vsNote"></p>
-    </section>
-    <section class="panel" aria-labelledby="wiH">
+    <section class="panel" aria-labelledby="wiH" data-at="luck">
       <h2 id="wiH">What If Matrix</h2>
       <p class="lead">What if a team had someone else's schedule? Read across a row: each cell is that team's record if it had played the column team's regular-season schedule, with its own weekly scores. The diagonal is each team's real record. Green means the row team would have done better than it really did, red worse.</p>
       <div class="controls"><div><label class="f" for="wiSeason">Show</label><select id="wiSeason"></select></div></div>
       <div class="vsscroll" style="margin-top:12px"><table class="vs wi" id="wiTable"></table></div>
       <p class="hint" id="wiNote"></p>
     </section>
+    <section class="panel" aria-labelledby="totwH" data-at="awards">
+      <h2 id="totwH">Team of the Week Counter</h2>
+      <p class="lead">How many times each team put up the week's highest score.</p>
+      <div class="controls"><div><label class="f" for="totwSeason">Show</label><select id="totwSeason"></select></div></div>
+      <div class="scroll" style="margin-top:12px"><table class="st"><thead><tr><th>#</th><th>Team</th><th title="Weeks with the league's highest score"><span class="lg">Team of the Week</span><span class="sm">Times</span></th><th class="hide-sm" title="Share of weeks they played">% of weeks</th><th title="The last week they were Team of the Week">Last time</th></tr></thead><tbody id="totwList"></tbody></table></div>
+      <p class="hint" id="totwNote"></p>
+    </section>
+    <section class="panel" aria-labelledby="poopH" data-at="awards">
+      <h2 id="poopH">Pooper Team Counter</h2>
+      <p class="lead">How many times each team put up the week's lowest score.</p>
+      <div class="controls"><div><label class="f" for="poopSeason">Show</label><select id="poopSeason"></select></div></div>
+      <div class="scroll" style="margin-top:12px"><table class="st"><thead><tr><th>#</th><th>Team</th><th title="Weeks with the league's lowest score"><span class="lg">Pooper Team</span><span class="sm">Times</span></th><th class="hide-sm" title="Share of weeks they played">% of weeks</th><th title="The last week they were the Pooper Team">Last time</th></tr></thead><tbody id="poopList"></tbody></table></div>
+      <p class="hint" id="poopNote"></p>
+    </section>
+    <section class="panel" aria-labelledby="vsH" data-at="h2h">
+      <h2 id="vsH">Head-to-Head Matrix</h2>
+      <p class="lead">Every game between two teams, playoffs included. Read across a row: each cell is that team's record against the team at the top of the column. Green means the row team has the better of it, red the worse.</p>
+      <div class="controls"><div><label class="f" for="vsSeason">Show</label><select id="vsSeason"></select></div></div>
+      <div class="vsscroll" style="margin-top:12px"><table class="vs" id="vsTable"></table></div>
+      <p class="hint" id="vsNote"></p>
+    </section>
   </div>
   <section class="panel explain">
+    <div><b>Sections.</b> Standings has the median and all-play tables; Luck has the luck vs skill plot and the What If schedule matrix; Awards has the Team of the Week and Pooper Team counters; Head-to-Head has every team's record against every other. The Season menu and Current members only box sit on Standings and Luck; Current members only also applies to All time in the matrices. The page remembers the last section you opened.</div>
     <div><b>Which weeks count.</b> Finished regular-season weeks only. Updates after Monday Night Football: a week counts only once every game of it is final, so nothing here changes during the week. Reload your league after MNF to add the latest week. Playoff weeks are left out. Ties with the median (exactly the median score) count as a tie.</div>
     <div><b>Luck vs Skill Plot.</b> Points for is what your team controls; points against is the luck of who you happened to face. <b>Teams of Destiny</b> score a lot and face little. <b>The Thunderdome</b> scores a lot but keeps running into big scores. <b>Mickey Mouse Teams</b> score little but face little. <b>HELL</b> scores little and gets buried. Both are per game, so All time compares managers with different numbers of seasons fairly, and the average lines move as each week finishes.</div>
     <div><b>Seasons.</b> Past seasons come from Sleeper's link between each season's league and the one before it. If your league was recreated instead of renewed in Sleeper, older seasons won't appear. <b>Current members only</b> (on by default, shown for past seasons and All time) hides managers who aren't in the league this season, and ranks everyone else among themselves. <b>All time</b> adds up every season by manager, so a manager keeps their history even if their team name or roster slot changed. The name shown is their latest team name.</div>
@@ -211,7 +223,7 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
     <div><b>Sorting.</b> Tap any column header to sort that table, and tap again to flip the order. Tap # to go back to the standings.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-07c"></script>
+<script src="sleeper-core.js?v=2026-12-07d"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -521,7 +533,7 @@ function drawVs() {
   const games = list.reduce((n, t) => n + t.g, 0) / 2;
   const hidden = allTime && activeOnly ? new Set(sel.flatMap((s) => s.teams.map((t) => t.key)).filter((k) => !act.has(k))).size : 0;
   $("vsNote").textContent = `${Math.round(games)} games${po ? `, ${po} of them in the playoffs (marked with a corner)` : ""}${allTime ? ` over ${sel.length} seasons` : ""}, teams ordered by record in these games. ` +
-    (hidden ? `Former members are hidden (the Current members only box above); their games against current members aren't counted. ` : "") +
+    (hidden ? `Former members are hidden (the Current members only box on the Standings tab); their games against current members aren't counted. ` : "") +
     `Playoffs means the winners bracket, including its placement games; toilet bowl games aren't counted. Swipe sideways on a phone to see every team.`;
 }
 /* What If matrix: rec[col][row] = the column team's record playing the row team's regular-season schedule with its
@@ -587,6 +599,18 @@ function drawWi() {
 }
 const drawTotw = () => drawCounter("totw", false);
 const drawPoop = () => drawCounter("poop", true);
+/* sections: Standings, Luck, Awards, Head-to-Head (remembered; #luck etc. in the address opens one) */
+const AT = ["stand", "luck", "awards", "h2h"];
+let atab = AT.includes(location.hash.slice(1)) ? location.hash.slice(1) : AT.includes(store.get("anTab")) ? store.get("anTab") : "stand";
+function showTab(t, push) {
+  atab = t; store.set("anTab", t);
+  document.querySelectorAll(".atabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.at === t));
+  document.querySelectorAll("section[data-at]").forEach((x) => { x.hidden = x.dataset.at !== t; });
+  $("seasonPanel").hidden = !(t === "stand" || t === "luck");     // the Season menu drives standings and the plot
+  if (push) history.replaceState(null, "", "#" + t);
+  if (H && t === "luck") drawPlot();                               // the plot sizes itself to its (now visible) box
+}
+document.querySelector(".atabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-at]"); if (b) showTab(b.dataset.at, true); });
 function start(sample) {
   $("app").hidden = false;
   const cur = H.seasons[0].season;
@@ -602,6 +626,7 @@ function start(sample) {
   status(sample ? "sample" : notes.length ? "note" : "", notes.join(" "));
   draw();
   drawTotw(); drawPoop(); drawVs(); drawWi();
+  showTab(atab, false);
 }
 async function go(sample) {
   const id = $("leagueId").value.trim();
