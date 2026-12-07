@@ -59,6 +59,11 @@ button:disabled{opacity:.6;cursor:progress}
 .vs td.n{color:var(--muted)}
 .vs tr.tot th,.vs tr.tot td{border-top:2px solid var(--line);font-weight:700;background:var(--surface)}
 .vs tr.tot td{font-family:var(--display);font-size:15px}
+.vs td.ov,.vs th.ov{border-left:2px solid var(--line);font-weight:700;background:var(--surface);min-width:64px}
+.vs th.ov{white-space:normal;max-width:76px;line-height:1.15}
+.vs td.ov{font-family:var(--display);font-size:15px}
+.vs td.ov small{display:block;font-family:var(--body,inherit);font-size:11px;font-weight:600;color:var(--muted)}
+.vs td.po{background-image:linear-gradient(225deg,var(--accent) 0 6px,transparent 6px)}
 .vs.wi td.me{font-weight:800;box-shadow:inset 0 0 0 2px var(--accent);background:var(--surface)}
 .vs tr.tot td small{display:block;font-family:var(--body,inherit);font-size:11px;font-weight:600;color:var(--muted)}
 @media(max-width:700px){.vs th,.vs td{padding:5px 3px;font-size:13px}.vs th.rh{min-width:100px;max-width:112px;font-size:12px}.vs th.rh .av{width:20px;height:20px}.vs th.rh .rw{gap:4px}.vs thead th{min-width:44px}.vs thead th .nm{max-width:50px}}
@@ -111,7 +116,7 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-07b";
+  var MINE = "2026-12-07c";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -123,7 +128,7 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-07b"></script>
+<script src="leagues.js?v=2026-12-07c"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="defense.html">Defense Streamer</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="trade.html">Trade Calculator</a><a href="odds.html">Playoff Odds</a><a href="power.html">Power Rankings</a><a href="analysis.html" aria-current="page">League Analysis</a><a href="hof.html">Hall of Fame</a></div></nav>
@@ -182,14 +187,14 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
     </section>
     <section class="panel" aria-labelledby="vsH">
       <h2 id="vsH">Head-to-Head Matrix</h2>
-      <p class="lead">Every regular-season game between two teams. Read down a column: each cell is that column team's record against the row team. Green means the column team has the better of it, red the worse.</p>
+      <p class="lead">Every game between two teams, playoffs included. Read across a row: each cell is that team's record against the team at the top of the column. Green means the row team has the better of it, red the worse.</p>
       <div class="controls"><div><label class="f" for="vsSeason">Show</label><select id="vsSeason"></select></div></div>
       <div class="vsscroll" style="margin-top:12px"><table class="vs" id="vsTable"></table></div>
       <p class="hint" id="vsNote"></p>
     </section>
     <section class="panel" aria-labelledby="wiH">
       <h2 id="wiH">What If Matrix</h2>
-      <p class="lead">What if a team had someone else's schedule? Each cell is the column team's record if it had played the row team's regular-season schedule, with its own weekly scores. Down the diagonal is each team's real record. Green means the column team would have done better than it really did, red worse.</p>
+      <p class="lead">What if a team had someone else's schedule? Read across a row: each cell is that team's record if it had played the column team's regular-season schedule, with its own weekly scores. The diagonal is each team's real record. Green means the row team would have done better than it really did, red worse.</p>
       <div class="controls"><div><label class="f" for="wiSeason">Show</label><select id="wiSeason"></select></div></div>
       <div class="vsscroll" style="margin-top:12px"><table class="vs wi" id="wiTable"></table></div>
       <p class="hint" id="wiNote"></p>
@@ -200,13 +205,13 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
     <div><b>Luck vs Skill Plot.</b> Points for is what your team controls; points against is the luck of who you happened to face. <b>Teams of Destiny</b> score a lot and face little. <b>The Thunderdome</b> scores a lot but keeps running into big scores. <b>Mickey Mouse Teams</b> score little but face little. <b>HELL</b> scores little and gets buried. Both are per game, so All time compares managers with different numbers of seasons fairly, and the average lines move as each week finishes.</div>
     <div><b>Seasons.</b> Past seasons come from Sleeper's link between each season's league and the one before it. If your league was recreated instead of renewed in Sleeper, older seasons won't appear. <b>Current members only</b> (on by default, shown for past seasons and All time) hides managers who aren't in the league this season, and ranks everyone else among themselves. <b>All time</b> adds up every season by manager, so a manager keeps their history even if their team name or roster slot changed. The name shown is their latest team name.</div>
     <div><b>Team of the Week Counter.</b> Regular-season weeks count (weeks 1–14 when the playoffs start in week 15), so a full season has 14 chances and three seasons have 42. Each finished week, the team with the league's highest score is Team of the Week. If two teams tie for the top score, both get credit. Pick a season or All time from its own menu. All time adds up every season by manager, with their latest team name. It always counts every manager who won it, including former members. Last time shows the most recent week they won it, for example W10, 25 for week 10 of 2025, or NA if they never have.</div>
-    <div><b>Head-to-Head Matrix.</b> Every regular-season game between two teams, from each season's real matchups. Each cell is the column team's record against the row team, so read down a column for one team's record against everyone. Green: the column team leads the series; red: it trails; gray: even; a dot: they haven't played. The bottom row is each team's overall record in those games. All time follows each manager across seasons and hides former members when Current members only is checked. Playoff and toilet bowl games aren't counted.</div>
-    <div><b>What If Matrix.</b> What each team's record would be with another team's regular-season schedule. Each team keeps its own weekly scores and only the opponents change: the column team plays whoever the row team played that week, and in the week the row team played the column team, it plays the row team instead. The diagonal is each team's real record. Green: better than its real record; red: worse; gray: the same. The bottom row is each team's average record over every schedule in the league, and luck is its real wins minus that average. All time only counts seasons both teams were in the league, each cell compared with the column team's real record over the same weeks, and hides former members when Current members only is checked.</div>
+    <div><b>Head-to-Head Matrix.</b> Every game between two teams, from each season's real matchups, playoffs included (the winners bracket, with its placement games; toilet bowl games aren't counted). Read across a row: each cell is the row team's record against the column team. Green: the row team leads the series; red: it trails; gray: even; a dot: they haven't played; a corner mark: at least one of the games was in the playoffs. The last column is each team's overall record in those games. All time follows each manager across seasons and hides former members when Current members only is checked.</div>
+    <div><b>What If Matrix.</b> What each team's record would be with another team's regular-season schedule. Read across a row: each cell is the row team's record if it had played the column team's schedule. It keeps its own weekly scores and only the opponents change: it plays whoever the column team played that week, and in the week the column team played the row team, it plays the column team instead. The diagonal is each team's real record. Green: better than its real record over the same weeks; red: worse; gray: the same. The last column is each team's average record over every schedule in the league, and luck is its real wins minus that average. All time only counts seasons both teams were in the league and hides former members when Current members only is checked.</div>
     <div><b>Pooper Team Counter.</b> The opposite: each finished regular-season week, the team with the league's lowest score is the Pooper Team, with ties both counted. It has its own Show menu for a season or All time, and works the same way as Team of the Week.</div>
     <div><b>Sorting.</b> Tap any column header to sort that table, and tap again to flip the order. Tap # to go back to the standings.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-07b"></script>
+<script src="sleeper-core.js?v=2026-12-07c"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -461,26 +466,35 @@ function drawCounter(id, low) {
    rec[col][row] = the column team's record against the row team. */
 function vsData(sel, only) {
   const team = {}, rec = {};
-  const add = (a, b, r) => { const x = ((rec[a] = rec[a] || {})[b] = rec[a][b] || { w: 0, l: 0, t: 0 }); x[r]++; };
+  let po = 0;
+  const add = (a, b, r, p) => { const x = ((rec[a] = rec[a] || {})[b] = rec[a][b] || { w: 0, l: 0, t: 0, pw: 0, pl: 0, pt: 0 }); x[r]++; if (p) x["p" + r]++; };
+  const game = (byRid, a, b, p) => {
+    const A = byRid[a.rid].key, B = byRid[b.rid].key;
+    const ra = a.pts > b.pts ? "w" : a.pts < b.pts ? "l" : "t", rb = ra === "w" ? "l" : ra === "l" ? "w" : "t";
+    add(A, B, ra, p); add(B, A, rb, p);
+    team[A][ra]++; team[B][rb]++; team[A].g++; team[B].g++;
+    if (p) po++;
+  };
   for (const s of sel.slice().sort((a, b) => +a.season - +b.season)) {     // oldest first: latest name and picture win
     const byRid = {};
     for (const t of s.teams) { byRid[t.rid] = t; const x = (team[t.key] = team[t.key] || { key: t.key, w: 0, l: 0, t: 0, g: 0 }); x.name = t.name; x.owner = t.owner; x.avatar = t.avatar || ""; }
     for (const wk of totwWeeks(s)) {
       const games = {};
       for (const r of wk.rows) if (r.mid !== null && r.mid !== undefined && byRid[r.rid]) (games[r.mid] = games[r.mid] || []).push(r);
-      for (const g of Object.values(games)) {
-        if (g.length !== 2) continue;
-        const [a, b] = g, A = byRid[a.rid].key, B = byRid[b.rid].key;
-        const ra = a.pts > b.pts ? "w" : a.pts < b.pts ? "l" : "t", rb = ra === "w" ? "l" : ra === "l" ? "w" : "t";
-        add(A, B, ra); add(B, A, rb);
-        team[A][ra]++; team[B][rb]++; team[A].g++; team[B].g++;
-      }
+      for (const g of Object.values(games)) if (g.length === 2) game(byRid, g[0], g[1], false);
+    }
+    // playoff games: Sleeper's winners bracket (round r is played in week playoffWeekStart + r - 1), scores in s.poPts
+    for (const m of s.wb || []) {
+      if (typeof m.t1 !== "number" || typeof m.t2 !== "number" || !byRid[m.t1] || !byRid[m.t2]) continue;
+      const P = (s.poPts || {})[+m.r || 1];
+      if (!P || !(m.t1 in P) || !(m.t2 in P) || (P[m.t1] === 0 && P[m.t2] === 0)) continue;
+      game(byRid, { rid: m.t1, pts: P[m.t1] }, { rid: m.t2, pts: P[m.t2] }, true);
     }
   }
   const list = Object.values(team).filter((t) => t.g && (!only || only.has(t.key)));
   const pct = (t) => (t.w + t.t / 2) / t.g;
   list.sort((a, b) => pct(b) - pct(a) || b.w - a.w || a.name.localeCompare(b.name));
-  return { list, rec };
+  return { list, rec, po };
 }
 const vsRec = (x) => (x ? `${x.w}-${x.l}${x.t ? "-" + x.t : ""}` : "");
 function vsAv(t) {
@@ -492,23 +506,23 @@ function drawVs() {
   const sel = allTime ? H.seasons : H.seasons.filter((s) => s.season === v);
   const act = activeKeys();
   const only = allTime && activeOnly ? act : null;
-  const { list, rec } = vsData(sel, only);
-  if (list.length < 2) { $("vsTable").innerHTML = `<tbody><tr><td style="padding:20px;color:var(--muted)">No finished regular-season games to show.</td></tr></tbody>`; $("vsNote").textContent = ""; return; }
-  const head = `<thead><tr><th class="rh" scope="col">Row team ↓<br>Column team →</th>${list.map((c) => `<th scope="col" title="${esc(c.name)}">${vsAv(c)}<span class="nm">${esc(c.name)}</span></th>`).join("")}</tr></thead>`;
+  const { list, rec, po } = vsData(sel, only);
+  if (list.length < 2) { $("vsTable").innerHTML = `<tbody><tr><td style="padding:20px;color:var(--muted)">No finished games to show.</td></tr></tbody>`; $("vsNote").textContent = ""; return; }
+  const poTxt = (x) => (x.pw + x.pl + x.pt ? `, ${x.pw}-${x.pl}${x.pt ? "-" + x.pt : ""} in the playoffs` : "");
+  const head = `<thead><tr><th class="rh" scope="col">Record of ↓<br>against →</th>${list.map((c) => `<th scope="col" title="${esc(c.name)}">${vsAv(c)}<span class="nm">${esc(c.name)}</span></th>`).join("")}<th scope="col" class="ov">Overall</th></tr></thead>`;
   const body = list.map((r) => `<tr><th class="rh" scope="row"><span class="rw">${vsAv(r)}<span>${esc(r.name)}</span></span></th>${list.map((c) => {
     if (c.key === r.key) return `<td class="x" aria-label="same team"></td>`;
-    const x = rec[c.key] && rec[c.key][r.key];
-    if (!x) return `<td class="n" title="${esc(c.name)} hasn't played ${esc(r.name)}">·</td>`;
+    const x = rec[r.key] && rec[r.key][c.key];
+    if (!x) return `<td class="n" title="${esc(r.name)} hasn't played ${esc(c.name)}">·</td>`;
     const cls = x.w > x.l ? "w" : x.w < x.l ? "l" : "e";
-    return `<td class="${cls}" title="${esc(c.name)} is ${vsRec(x)} vs ${esc(r.name)}">${vsRec(x)}</td>`;
-  }).join("")}</tr>`).join("");
-  const tot = `<tr class="tot"><th class="rh" scope="row">Overall</th>${list.map((c) => `<td title="${esc(c.name)}'s record in these games">${vsRec(c)}</td>`).join("")}</tr>`;
-  $("vsTable").innerHTML = head + `<tbody>${body}${tot}</tbody>`;
+    return `<td class="${cls}${x.pw + x.pl + x.pt ? " po" : ""}" title="${esc(r.name)} is ${vsRec(x)} vs ${esc(c.name)}${poTxt(x)}">${vsRec(x)}</td>`;
+  }).join("")}<td class="ov" title="${esc(r.name)}'s record in these games">${vsRec(r)}</td></tr>`).join("");
+  $("vsTable").innerHTML = head + `<tbody>${body}</tbody>`;
   const games = list.reduce((n, t) => n + t.g, 0) / 2;
   const hidden = allTime && activeOnly ? new Set(sel.flatMap((s) => s.teams.map((t) => t.key)).filter((k) => !act.has(k))).size : 0;
-  $("vsNote").textContent = `${Math.round(games)} regular-season games${allTime ? ` over ${sel.length} seasons` : ""}, teams ordered by record in these games. ` +
+  $("vsNote").textContent = `${Math.round(games)} games${po ? `, ${po} of them in the playoffs (marked with a corner)` : ""}${allTime ? ` over ${sel.length} seasons` : ""}, teams ordered by record in these games. ` +
     (hidden ? `Former members are hidden (the Current members only box above); their games against current members aren't counted. ` : "") +
-    `Playoff and toilet bowl games aren't included. Swipe sideways on a phone to see every team.`;
+    `Playoffs means the winners bracket, including its placement games; toilet bowl games aren't counted. Swipe sideways on a phone to see every team.`;
 }
 /* What If matrix: rec[col][row] = the column team's record playing the row team's regular-season schedule with its
    own scores. In a week the row team played the column team, the column team plays the row team instead. Only weeks
@@ -549,27 +563,26 @@ function drawWi() {
   const { list, rec, base } = wiData(sel, only);
   if (list.length < 2) { $("wiTable").innerHTML = `<tbody><tr><td style="padding:20px;color:var(--muted)">No finished regular-season weeks to show.</td></tr></tbody>`; $("wiNote").textContent = ""; return; }
   const pct = (x) => (x.w + x.l + x.t ? (x.w + x.t / 2) / (x.w + x.l + x.t) : 0);
-  const head = `<thead><tr><th class="rh" scope="col">Row team's schedule ↓<br>Column team →</th>${list.map((c) => `<th scope="col" title="${esc(c.name)}">${vsAv(c)}<span class="nm">${esc(c.name)}</span></th>`).join("")}</tr></thead>`;
-  const body = list.map((r) => `<tr><th class="rh" scope="row"><span class="rw">${vsAv(r)}<span>${esc(r.name)}</span></span></th>${list.map((c) => {
-    const x = rec[c.key] && rec[c.key][r.key];
-    if (c.key === r.key) return `<td class="me" title="${esc(c.name)}'s real record">${vsRec(c)}</td>`;
-    if (!x) return `<td class="n" title="${esc(c.name)} and ${esc(r.name)} weren't in the league together">·</td>`;
-    const real = base[c.key][r.key];                   // his real record over the same weeks (All time: seasons they shared)
+  const avgOf = (t) => {                              // average record over every schedule (his own included)
+    const xs = list.map((o) => rec[t.key] && rec[t.key][o.key]).filter(Boolean);
+    const n = xs.length, w = xs.reduce((a, x) => a + x.w + x.t / 2, 0) / n, g = xs.reduce((a, x) => a + x.w + x.l + x.t, 0) / n;
+    return { w, l: g - w, luck: t.w + t.t / 2 - w };
+  };
+  const avg = list.map(avgOf);
+  const head = `<thead><tr><th class="rh" scope="col">Record of ↓<br>with → schedule</th>${list.map((c) => `<th scope="col" title="${esc(c.name)}'s schedule">${vsAv(c)}<span class="nm">${esc(c.name)}</span></th>`).join("")}<th scope="col" class="ov">Average schedule</th></tr></thead>`;
+  const body = list.map((r, i) => `<tr><th class="rh" scope="row"><span class="rw">${vsAv(r)}<span>${esc(r.name)}</span></span></th>${list.map((c) => {
+    const x = rec[r.key] && rec[r.key][c.key];
+    if (c.key === r.key) return `<td class="me" title="${esc(r.name)}'s real record">${vsRec(r)}</td>`;
+    if (!x) return `<td class="n" title="${esc(r.name)} and ${esc(c.name)} weren't in the league together">·</td>`;
+    const real = base[r.key][c.key];                   // his real record over the same weeks (All time: seasons they shared)
     const d = (x.w + x.t / 2) - (real.w + real.t / 2);
     const cls = Math.abs(d) < 1e-9 ? "e" : d > 0 ? "w" : "l";
-    return `<td class="${cls}" title="${esc(c.name)} would be ${vsRec(x)} with ${esc(r.name)}'s schedule (really ${vsRec(real)} in those weeks)">${vsRec(x)}</td>`;
-  }).join("")}</tr>`).join("");
-  // average record over every schedule (his own included)
-  const avg = list.map((c) => {
-    const xs = list.map((r) => rec[c.key] && rec[c.key][r.key]).filter(Boolean);
-    const n = xs.length, w = xs.reduce((a, x) => a + x.w + x.t / 2, 0) / n, g = xs.reduce((a, x) => a + x.w + x.l + x.t, 0) / n;
-    return { w, l: g - w, luck: c.w + c.t / 2 - w };
-  });
-  const tot = `<tr class="tot"><th class="rh" scope="row">Average schedule</th>${list.map((c, i) => { const a = avg[i]; return `<td title="${esc(c.name)}'s average record across every schedule; really ${vsRec(c)}">${a.w.toFixed(1)}-${a.l.toFixed(1)}<small>${a.luck >= 0.05 ? "+" : a.luck <= -0.05 ? "−" : "±"}${Math.abs(a.luck).toFixed(1)} luck</small></td>`; }).join("")}</tr>`;
-  $("wiTable").innerHTML = head + `<tbody>${body}${tot}</tbody>`;
+    return `<td class="${cls}" title="${esc(r.name)} would be ${vsRec(x)} with ${esc(c.name)}'s schedule (really ${vsRec(real)} in those weeks)">${vsRec(x)}</td>`;
+  }).join("")}<td class="ov" title="${esc(r.name)}'s average record across every schedule; really ${vsRec(r)}">${avg[i].w.toFixed(1)}-${avg[i].l.toFixed(1)}<small>${avg[i].luck >= 0.05 ? "+" : avg[i].luck <= -0.05 ? "−" : "±"}${Math.abs(avg[i].luck).toFixed(1)} luck</small></td></tr>`).join("");
+  $("wiTable").innerHTML = head + `<tbody>${body}</tbody>`;
   const lucky = list.map((c, i) => ({ c, l: avg[i].luck })).sort((a, b) => b.l - a.l);
-  $("wiNote").textContent = `${allTime ? `${sel.length} seasons. ` : ""}Each team keeps its own weekly scores; only the opponents change. In a week the row team played the column team, the column team plays the row team instead. ` +
-    `The bottom row is each team's average record over every schedule in the league, and luck is real wins minus that average: ${lucky[0].c.name} has been helped most by its schedule (${lucky[0].l >= 0 ? "+" : "−"}${Math.abs(lucky[0].l).toFixed(1)} wins), ${lucky[lucky.length - 1].c.name} hurt most (${lucky[lucky.length - 1].l >= 0 ? "+" : "−"}${Math.abs(lucky[lucky.length - 1].l).toFixed(1)}). ` +
+  $("wiNote").textContent = `${allTime ? `${sel.length} seasons. ` : ""}Each team keeps its own weekly scores; only the opponents change. In the week a team met the column team, it plays the column team instead. ` +
+    `The last column is each team's average record over every schedule in the league, and luck is real wins minus that average: ${lucky[0].c.name} has been helped most by its schedule (${lucky[0].l >= 0 ? "+" : "−"}${Math.abs(lucky[0].l).toFixed(1)} wins), ${lucky[lucky.length - 1].c.name} hurt most (${lucky[lucky.length - 1].l >= 0 ? "+" : "−"}${Math.abs(lucky[lucky.length - 1].l).toFixed(1)}). ` +
     (allTime ? "All time only counts seasons both teams were in the league, so a pair's cells can cover fewer games than a team's real record. " : "") + "Playoff and toilet bowl games aren't included.";
 }
 const drawTotw = () => drawCounter("totw", false);
@@ -598,6 +611,21 @@ async function go(sample) {
   try {
     const net = sample ? SleeperCore.makeSampleNet() : SleeperCore.liveNet;
     H = await SleeperCore.loadLeagueHistory(net, sample ? "sample" : id, (t, i, n) => SleeperLeagues.progress(t, i, n));
+    // playoff games for the head-to-head matrix: each season's winners bracket
+    // (the season history stops at the regular season, so playoff weeks' scores are read here)
+    await Promise.all(H.seasons.map(async (s) => {
+      const API = "https://api.sleeper.app/v1";
+      try { s.wb = (await net.fetchJson(`${API}/league/${s.leagueId}/winners_bracket`)) || []; } catch (e) { s.wb = []; }
+      s.poPts = {};
+      const rounds = [...new Set(s.wb.filter((m) => typeof m.t1 === "number" && typeof m.t2 === "number").map((m) => +m.r || 1))];
+      await Promise.all(rounds.map(async (r) => {
+        try {
+          const rows = (await net.fetchJson(`${API}/league/${s.leagueId}/matchups/${s.playoffWeekStart + r - 1}`)) || [];
+          const P = {}; for (const x of rows) P[x.roster_id] = +x.points || 0;
+          if (Object.values(P).some((v) => v)) s.poPts[r] = P;          // only weeks that have been played
+        } catch (e) {}
+      }));
+    }));
     start(sample);
   } catch (e) {
     const msg = String(e && e.message || e);
