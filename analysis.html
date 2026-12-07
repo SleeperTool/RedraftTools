@@ -39,6 +39,27 @@ button:disabled{opacity:.6;cursor:progress}
 .banner.note{background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
 .banner.sample{background:var(--warn-bg);color:var(--warn-ink)}
 .scroll{overflow-x:auto}
+.vsscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:8px}
+.vs{border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums;width:100%}
+.vs th{text-transform:none;letter-spacing:normal}
+.vs th,.vs td{padding:6px 5px;text-align:center;border-bottom:1px solid var(--line);border-right:1px solid var(--line);white-space:nowrap;font-size:14px}
+.vs thead th{background:var(--surface);vertical-align:bottom;font-size:11px;font-weight:600;color:var(--muted);min-width:52px;max-width:64px}
+.vs thead th .nm{display:block;overflow:hidden;text-overflow:ellipsis;max-width:62px;margin:3px auto 0;color:var(--ink)}
+.vs th.rh{position:sticky;left:0;z-index:1;background:var(--surface);text-align:left;font-weight:600;color:var(--ink);min-width:120px;max-width:170px;white-space:normal;line-height:1.15;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
+.vs th.rh .rw > span:last-child{min-width:0}
+.vs thead th.rh{z-index:2;font-size:11px;color:var(--muted);vertical-align:bottom}
+.vs th.rh .rw{display:flex;align-items:center;gap:6px}
+.vs .av{position:relative;display:inline-flex;flex:none;width:24px;height:24px;border-radius:50%;overflow:hidden;background:var(--line);vertical-align:middle}
+.vs .av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+.vs .av i{display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-style:normal;font-size:10px;font-weight:700;color:var(--muted)}
+.vs td.w{background:color-mix(in srgb,#1f8a4c 22%,transparent);font-weight:700}
+.vs td.l{background:color-mix(in srgb,#c0392b 18%,transparent)}
+.vs td.e{background:color-mix(in srgb,var(--muted) 12%,transparent)}
+.vs td.x{color:var(--muted);background:repeating-linear-gradient(135deg,transparent 0 5px,color-mix(in srgb,var(--line) 70%,transparent) 5px 6px)}
+.vs td.n{color:var(--muted)}
+.vs tr.tot th,.vs tr.tot td{border-top:2px solid var(--line);font-weight:700;background:var(--surface)}
+.vs tr.tot td{font-family:var(--display);font-size:15px}
+@media(max-width:700px){.vs th,.vs td{padding:5px 3px;font-size:13px}.vs th.rh{min-width:100px;max-width:112px;font-size:12px}.vs th.rh .av{width:20px;height:20px}.vs th.rh .rw{gap:4px}.vs thead th{min-width:44px}.vs thead th .nm{max-width:50px}}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th{text-align:right;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:8px 10px;font-weight:600;white-space:nowrap}
 th:nth-child(1),th:nth-child(2),td:nth-child(1),td:nth-child(2){text-align:left}
@@ -88,7 +109,7 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-06h";
+  var MINE = "2026-12-07a";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -100,7 +121,7 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-06h"></script>
+<script src="leagues.js?v=2026-12-07a"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="defense.html">Defense Streamer</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="trade.html">Trade Calculator</a><a href="odds.html">Playoff Odds</a><a href="power.html">Power Rankings</a><a href="analysis.html" aria-current="page">League Analysis</a><a href="hof.html">Hall of Fame</a></div></nav>
@@ -157,17 +178,25 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
       <div class="scroll" style="margin-top:12px"><table class="st"><thead><tr><th>#</th><th>Team</th><th title="Weeks with the league's lowest score"><span class="lg">Pooper Team</span><span class="sm">Times</span></th><th class="hide-sm" title="Share of weeks they played">% of weeks</th><th title="The last week they were the Pooper Team">Last time</th></tr></thead><tbody id="poopList"></tbody></table></div>
       <p class="hint" id="poopNote"></p>
     </section>
+    <section class="panel" aria-labelledby="vsH">
+      <h2 id="vsH">Head-to-Head Matrix</h2>
+      <p class="lead">Every regular-season game between two teams. Read down a column: each cell is that column team's record against the row team. Green means the column team has the better of it, red the worse.</p>
+      <div class="controls"><div><label class="f" for="vsSeason">Show</label><select id="vsSeason"></select></div></div>
+      <div class="vsscroll" style="margin-top:12px"><table class="vs" id="vsTable"></table></div>
+      <p class="hint" id="vsNote"></p>
+    </section>
   </div>
   <section class="panel explain">
     <div><b>Which weeks count.</b> Finished regular-season weeks only. Updates after Monday Night Football: a week counts only once every game of it is final, so nothing here changes during the week. Reload your league after MNF to add the latest week. Playoff weeks are left out. Ties with the median (exactly the median score) count as a tie.</div>
     <div><b>Luck vs Skill Plot.</b> Points for is what your team controls; points against is the luck of who you happened to face. <b>Teams of Destiny</b> score a lot and face little. <b>The Thunderdome</b> scores a lot but keeps running into big scores. <b>Mickey Mouse Teams</b> score little but face little. <b>HELL</b> scores little and gets buried. Both are per game, so All time compares managers with different numbers of seasons fairly, and the average lines move as each week finishes.</div>
     <div><b>Seasons.</b> Past seasons come from Sleeper's link between each season's league and the one before it. If your league was recreated instead of renewed in Sleeper, older seasons won't appear. <b>Current members only</b> (on by default, shown for past seasons and All time) hides managers who aren't in the league this season, and ranks everyone else among themselves. <b>All time</b> adds up every season by manager, so a manager keeps their history even if their team name or roster slot changed. The name shown is their latest team name.</div>
     <div><b>Team of the Week Counter.</b> Regular-season weeks count (weeks 1–14 when the playoffs start in week 15), so a full season has 14 chances and three seasons have 42. Each finished week, the team with the league's highest score is Team of the Week. If two teams tie for the top score, both get credit. Pick a season or All time from its own menu. All time adds up every season by manager, with their latest team name. It always counts every manager who won it, including former members. Last time shows the most recent week they won it, for example W10, 25 for week 10 of 2025, or NA if they never have.</div>
+    <div><b>Head-to-Head Matrix.</b> Every regular-season game between two teams, from each season's real matchups. Each cell is the column team's record against the row team, so read down a column for one team's record against everyone. Green: the column team leads the series; red: it trails; gray: even; a dot: they haven't played. The bottom row is each team's overall record in those games. All time follows each manager across seasons and hides former members when Current members only is checked. Playoff and toilet bowl games aren't counted.</div>
     <div><b>Pooper Team Counter.</b> The opposite: each finished regular-season week, the team with the league's lowest score is the Pooper Team, with ties both counted. It has its own Show menu for a season or All time, and works the same way as Team of the Week.</div>
     <div><b>Sorting.</b> Tap any column header to sort that table, and tap again to flip the order. Tap # to go back to the standings.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-06h"></script>
+<script src="sleeper-core.js?v=2026-12-07a"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -418,6 +447,59 @@ function drawCounter(id, low) {
   }
   $(id + "Note").textContent = note;
 }
+/* Head-to-head matrix: regular-season games only, by manager (so All time follows a manager across seasons).
+   rec[col][row] = the column team's record against the row team. */
+function vsData(sel, only) {
+  const team = {}, rec = {};
+  const add = (a, b, r) => { const x = ((rec[a] = rec[a] || {})[b] = rec[a][b] || { w: 0, l: 0, t: 0 }); x[r]++; };
+  for (const s of sel.slice().sort((a, b) => +a.season - +b.season)) {     // oldest first: latest name and picture win
+    const byRid = {};
+    for (const t of s.teams) { byRid[t.rid] = t; const x = (team[t.key] = team[t.key] || { key: t.key, w: 0, l: 0, t: 0, g: 0 }); x.name = t.name; x.owner = t.owner; x.avatar = t.avatar || ""; }
+    for (const wk of totwWeeks(s)) {
+      const games = {};
+      for (const r of wk.rows) if (r.mid !== null && r.mid !== undefined && byRid[r.rid]) (games[r.mid] = games[r.mid] || []).push(r);
+      for (const g of Object.values(games)) {
+        if (g.length !== 2) continue;
+        const [a, b] = g, A = byRid[a.rid].key, B = byRid[b.rid].key;
+        const ra = a.pts > b.pts ? "w" : a.pts < b.pts ? "l" : "t", rb = ra === "w" ? "l" : ra === "l" ? "w" : "t";
+        add(A, B, ra); add(B, A, rb);
+        team[A][ra]++; team[B][rb]++; team[A].g++; team[B].g++;
+      }
+    }
+  }
+  const list = Object.values(team).filter((t) => t.g && (!only || only.has(t.key)));
+  const pct = (t) => (t.w + t.t / 2) / t.g;
+  list.sort((a, b) => pct(b) - pct(a) || b.w - a.w || a.name.localeCompare(b.name));
+  return { list, rec };
+}
+const vsRec = (x) => (x ? `${x.w}-${x.l}${x.t ? "-" + x.t : ""}` : "");
+function vsAv(t) {
+  const ini = String(t.name || "?").replace(/[^\p{L}\p{N} ]/gu, "").trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase() || "?";
+  return `<span class="av">${t.avatar ? `<img src="${esc(t.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}<i>${esc(ini)}</i></span>`;
+}
+function drawVs() {
+  const v = $("vsSeason").value, allTime = v === "all";
+  const sel = allTime ? H.seasons : H.seasons.filter((s) => s.season === v);
+  const act = activeKeys();
+  const only = allTime && activeOnly ? act : null;
+  const { list, rec } = vsData(sel, only);
+  if (list.length < 2) { $("vsTable").innerHTML = `<tbody><tr><td style="padding:20px;color:var(--muted)">No finished regular-season games to show.</td></tr></tbody>`; $("vsNote").textContent = ""; return; }
+  const head = `<thead><tr><th class="rh" scope="col">Row team ↓<br>Column team →</th>${list.map((c) => `<th scope="col" title="${esc(c.name)}">${vsAv(c)}<span class="nm">${esc(c.name)}</span></th>`).join("")}</tr></thead>`;
+  const body = list.map((r) => `<tr><th class="rh" scope="row"><span class="rw">${vsAv(r)}<span>${esc(r.name)}</span></span></th>${list.map((c) => {
+    if (c.key === r.key) return `<td class="x" aria-label="same team"></td>`;
+    const x = rec[c.key] && rec[c.key][r.key];
+    if (!x) return `<td class="n" title="${esc(c.name)} hasn't played ${esc(r.name)}">·</td>`;
+    const cls = x.w > x.l ? "w" : x.w < x.l ? "l" : "e";
+    return `<td class="${cls}" title="${esc(c.name)} is ${vsRec(x)} vs ${esc(r.name)}">${vsRec(x)}</td>`;
+  }).join("")}</tr>`).join("");
+  const tot = `<tr class="tot"><th class="rh" scope="row">Overall</th>${list.map((c) => `<td title="${esc(c.name)}'s record in these games">${vsRec(c)}</td>`).join("")}</tr>`;
+  $("vsTable").innerHTML = head + `<tbody>${body}${tot}</tbody>`;
+  const games = list.reduce((n, t) => n + t.g, 0) / 2;
+  const hidden = allTime && activeOnly ? new Set(sel.flatMap((s) => s.teams.map((t) => t.key)).filter((k) => !act.has(k))).size : 0;
+  $("vsNote").textContent = `${Math.round(games)} regular-season games${allTime ? ` over ${sel.length} seasons` : ""}, teams ordered by record in these games. ` +
+    (hidden ? `Former members are hidden (the Current members only box above); their games against current members aren't counted. ` : "") +
+    `Playoff and toilet bowl games aren't included. Swipe sideways on a phone to see every team.`;
+}
 const drawTotw = () => drawCounter("totw", false);
 const drawPoop = () => drawCounter("poop", true);
 function start(sample) {
@@ -426,7 +508,7 @@ function start(sample) {
   $("season").innerHTML = H.seasons.map((s) => `<option value="${esc(s.season)}">${esc(s.season)}${s.current ? " (current)" : ""}</option>`).join("") +
     (H.seasons.length > 1 ? `<option value="all">All time</option>` : "");
   $("season").value = cur;
-  $("totwSeason").innerHTML = $("poopSeason").innerHTML = $("season").innerHTML; $("totwSeason").value = $("poopSeason").value = cur;
+  $("totwSeason").innerHTML = $("poopSeason").innerHTML = $("vsSeason").innerHTML = $("season").innerHTML; $("totwSeason").value = $("poopSeason").value = $("vsSeason").value = cur;
   notes = [];
   if (sample) notes.push("Sample data. These are made-up teams so you can try it. Enter your league ID and press Load league for your real league.");
   if (H.seasons.length === 1) notes.push("Sleeper only has this one season for your league, so All time isn't shown.");
@@ -434,7 +516,7 @@ function start(sample) {
   if (!sample && s0 && s0.current && s0.pending) notes.push(`Results through week ${s0.lastDone}. Week ${s0.pending} is added once every game, including Monday Night Football, is final. Reload your league after MNF.`);
   status(sample ? "sample" : notes.length ? "note" : "", notes.join(" "));
   draw();
-  drawTotw(); drawPoop();
+  drawTotw(); drawPoop(); drawVs();
 }
 async function go(sample) {
   const id = $("leagueId").value.trim();
@@ -453,7 +535,8 @@ async function go(sample) {
 $("season").addEventListener("change", draw);
 $("totwSeason").addEventListener("change", drawTotw);
 $("poopSeason").addEventListener("change", drawPoop);
-$("activeOnly").addEventListener("change", () => { activeOnly = $("activeOnly").checked; store.set("anActive", activeOnly ? "1" : "0"); draw(); });
+$("vsSeason").addEventListener("change", drawVs);
+$("activeOnly").addEventListener("change", () => { activeOnly = $("activeOnly").checked; store.set("anActive", activeOnly ? "1" : "0"); draw(); drawVs(); });
 document.addEventListener("click", (e) => {
   const b = e.target.closest("th button.sort"); if (!b || !H) return;
   const S = SORTS[b.dataset.t], k = b.dataset.sort;
