@@ -46,7 +46,7 @@ td{padding:9px 10px;border-top:1px solid var(--line);text-align:right;white-spac
 .av{position:relative;flex:none;display:inline-flex;border-radius:50%;overflow:hidden;background:var(--line,#2a3a45)}
 .av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
 .av-ini{display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-family:var(--display);font-weight:700;color:var(--muted)}
-.av-tile{width:36px;height:36px;margin-top:3px}.av-tile .av-ini{font-size:14px}
+.av-tile{width:36px;height:36px;margin-top:2px}.av-tile .av-ini{font-size:14px}
 .av-sm{width:24px;height:24px}.av-sm .av-ini{font-size:10px}
 .tmw{display:inline-flex;align-items:center;gap:8px}
 td.tm{font-weight:600}
@@ -56,17 +56,18 @@ tr.in td{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
 .meta{font-size:14px;color:var(--muted);margin:0 0 12px}.meta b{color:var(--ink)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
 .tile{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
-.tile .top{display:flex;gap:10px;align-items:flex-start;padding:12px 14px 10px}
-.tile .rk{font-family:var(--display);font-size:44px;font-weight:700;line-height:.9;min-width:1.4em;color:var(--accent)}
+.tile .top{display:flex;gap:8px;align-items:flex-start;padding:12px 12px 10px}
+.tile .rk{font-family:var(--display);font-size:44px;font-weight:700;line-height:.9;min-width:1.05em;font-variant-numeric:tabular-nums;color:var(--accent)}
 .tile .mv{font-size:12px;font-weight:600;margin-top:4px;display:flex;align-items:center;gap:2px;color:var(--muted)}
 .mv.up{color:#1f8a4c}.mv.down{color:#c0392b}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .mv.up{color:#4fd18b}:root:not([data-theme="light"]) .mv.down{color:#ff8a7a}}
 :root[data-theme="dark"] .mv.up{color:#4fd18b}:root[data-theme="dark"] .mv.down{color:#ff8a7a}
 .tile .nm{font-family:var(--display);font-size:26px;font-weight:700;line-height:1.05;overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto}
 .tile .sub2{font-size:14px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
-.tile .sc{margin-left:auto;text-align:right}
+.tile .sc{margin-left:auto;text-align:right;flex:none}
 .tile .sc b{font-family:var(--display);font-size:30px;line-height:1;display:block;font-variant-numeric:tabular-nums}
 .tile .sc span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+@media(max-width:520px){.tile .sc b{font-size:27px}.tile .rk{font-size:40px}}
 .tier{margin-top:auto;padding:8px 14px;font-family:var(--display);font-size:20px;font-weight:700;letter-spacing:.02em;color:#fff;text-transform:uppercase}
 .t-thanos{background:#5b2a86}.t-juggernaut{background:#0d6b4d}.t-contender{background:#1f5fa8}.t-hopeful{background:#2a8a8a}.t-purgatory{background:#b8711d}.t-pit{background:#8e1b1b}
 .legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -181,7 +182,7 @@ td .pill{display:inline-block;font-size:12px;font-weight:600;color:#fff;padding:
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-06g";
+  var MINE = "2026-12-06h";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -193,7 +194,7 @@ td .pill{display:inline-block;font-size:12px;font-weight:600;color:#fff;padding:
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-06g"></script>
+<script src="leagues.js?v=2026-12-06h"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="defense.html">Defense Streamer</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="trade.html">Trade Calculator</a><a href="odds.html">Playoff Odds</a><a href="power.html" aria-current="page">Power Rankings</a><a href="analysis.html">League Analysis</a><a href="hof.html">Hall of Fame</a></div></nav>
@@ -249,7 +250,7 @@ td .pill{display:inline-block;font-size:12px;font-weight:600;color:#fff;padding:
   <div class="band" id="tierDlgBand"><span id="tierDlgTitle"></span><button type="button" id="tierDlgClose" aria-label="Close">×</button></div>
   <div class="body"><div class="range" id="tierDlgRange"></div><p class="desc" id="tierDlgDesc"></p><p class="who" id="tierDlgWho"></p></div>
 </dialog>
-<script src="sleeper-core.js?v=2026-12-06g"></script>
+<script src="sleeper-core.js?v=2026-12-06h"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
