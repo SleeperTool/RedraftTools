@@ -490,13 +490,46 @@
     }));
   }
 
+  /* Final regular-season power rankings (the current season once week regEnd is done, or any past season).
+     Record and points for through the last regular-season week (from the weekly matchups), and each team's
+     roster as it stood that week, rated by what its players scored that season: points per game played,
+     from Sleeper's weekly player points, at a full-season pace. Movement is against the week before. */
+  function finalValues(b) {
+    const W = b.regEnd, tot = {}, n = {}, players = {};
+    for (let w = 1; w <= W; w++) for (const row of b.matchups[w] || []) {
+      for (const [pid, v] of Object.entries(row.players_points || {})) if (num(v) !== 0) { tot[pid] = (tot[pid] || 0) + num(v); n[pid] = (n[pid] || 0) + 1; }
+    }
+    for (const pid of Object.keys(tot)) {
+      const pos = mainPos(b.db[pid] || b.rowInfo[pid] || {});
+      if (pos) players[pid] = { pid, pos, fv: (tot[pid] / n[pid]) * W };
+    }
+    return { players };
+  }
+  const rosterAt = (b, w, t) => { const row = (b.matchups[w] || []).find((r) => r.roster_id === t.rid); return row && row.players && row.players.length ? row.players.map(String) : t.players; };
+  function powerFinal(b) {
+    const W = b.regEnd, fv = finalValues(b);
+    const build = (w) => {
+      const rec = standingsThrough(b, w);
+      return { rec, rows: b.teams.map((t) => { const r = rec[t.rid], g = r.w + r.l + r.t;
+        return { rid: t.rid, winPct: g ? (r.w + 0.5 * r.t) / g : 0.5, pf: r.pf, roster: rosterValue(b, fv, rosterAt(b, w, t), "fv") }; }) };
+    };
+    const now = build(W), cur = powerScores(now.rows), prev = W >= 2 ? powerScores(build(W - 1).rows) : null;
+    const order = b.teams.slice().sort((x, y) => cur[y.rid].score - cur[x.rid].score);
+    const prevRank = prev ? Object.fromEntries(b.teams.slice().sort((x, y) => prev[y.rid].score - prev[x.rid].score).map((t, i) => [t.rid, i + 1])) : null;
+    const rows = order.map((t, i) => { const r = now.rec[t.rid], rs = now.rows.find((x) => x.rid === t.rid);
+      return { rank: i + 1, rid: t.rid, name: t.name, owner: t.owner, avatar: t.avatar || "", wins: r.w, losses: r.l, ties: r.t, pf: r.pf, gp: r.w + r.l + r.t,
+        roster: rs.roster, ...cur[t.rid], tier: tierFor(cur[t.rid].score), move: prevRank ? prevRank[t.rid] - (i + 1) : null }; });
+    return { rows, vals: fv, week: W };
+  }
+  // the regular season is over for this league (every regular-season week has been played)
+  const regularSeasonDone = (b) => (b.early || b.gp) >= b.regEnd || b.cw > b.lastWeek;
   // power score for every week played: that week's record and points for, plus the roster the team
   // actually had that week (from Sleeper's weekly matchups), rated by what each player has done and
   // is projected to do. The last week is replaced by the current rankings so the line ends on today's score.
-  function powerHistory(b, vals, current) {
+  function powerHistory(b, vals, current, key = "seasonValue", lastWeek) {
     const weeks = [], series = {}, ranks = {};
     for (const t of b.teams) { series[t.rid] = []; ranks[t.rid] = []; }
-    const last = b.early || b.gp;
+    const last = Math.min(lastWeek || b.early || b.gp, b.regEnd);
     for (let w = 1; w <= last; w++) {
       let sc;
       if (w === last && current) sc = Object.fromEntries(current.map((r) => [r.rid, r.score]));
@@ -506,7 +539,7 @@
         for (const row of b.matchups[w] || []) rosterAt[row.roster_id] = (row.players || []).map(String);
         const rows = b.teams.map((t) => {
           const r = rec[t.rid], g = r.w + r.l + r.t;
-          return { rid: t.rid, winPct: g ? (r.w + 0.5 * r.t) / g : 0.5, pf: r.pf, roster: rosterValue(b, vals, rosterAt[t.rid] || t.players, "seasonValue") };
+          return { rid: t.rid, winPct: g ? (r.w + 0.5 * r.t) / g : 0.5, pf: r.pf, roster: rosterValue(b, vals, rosterAt[t.rid] || t.players, key) };
         });
         const ps = powerScores(rows);
         sc = Object.fromEntries(rows.map((r) => [r.rid, ps[r.rid].score]));
@@ -1980,6 +2013,14 @@
         pm[w] = [];
         for (let i = 0; i < ids.length; i += 2) for (const rid of [ids[i], ids[i + 1]])
           pm[w].push({ roster_id: rid, matchup_id: i / 2 + 1, points: Math.round((lvl[rid - 1] + gauss() * 22) * 100) / 100 });
+        // lineups and player points (this season's rosters, split by a fixed hash so other sample numbers don't change)
+        for (const row of pm[w]) {
+          const pl = (rosters[row.roster_id - 1] || {}).players || [];
+          row.players = pl.slice();
+          const wt = pl.map((pid, j) => (j < 9 ? 1 + (((+pid || j) * 2654435761 + w * 97) >>> 0) % 100 / 100 : 0));
+          const sum = wt.reduce((a, x) => a + x, 0) || 1;
+          row.players_points = Object.fromEntries(pl.map((pid, j) => [pid, Math.round((row.points * wt[j]) / sum * 100) / 100]));
+        }
       }
       // final standings, then a 6-team bracket (weeks 15-17) and a 4-team toilet bowl where losers advance
       const st = {};
@@ -2085,7 +2126,7 @@
   }
 
   const api = { API, POSITIONS, weeklyDefaultProj, SOS_POS, dynastyRankings, ensureDynastyInputs, defenseRatings, scheduleStrength, sosRanges, loadDefenseData, sosColor, restOfSeasonRankings, SLOT_ACCEPTS, TIERS, liveNet, makeSampleNet, loadLeague, computeValues, bestLineup,
-    lineupStrength, rosterValue, powerRankings, analyzeTrade, earlyFinalWeek, nflWeekFinal, settleToFinishedWeek, recordWithWeek, loadWeekRows, weekPoints, weeklyRankings, kickerRankings, kickerPlayoffRankings, longKickBonus, kickerProfile, describeKicking, kickerPoints, loadLeagueHistory, analyzeSeasons, startSitOdds, STADIUMS, WX, INTERNATIONAL, weatherPenalty, loadSchedule, gameWeather, gameHours, awayFromHome, weekWeather, teamWeather, addKickoffs, gameLocked, computeDynasty, loadSeasonTotals, ageFactor, powerHistory, powerScores, standingsThrough, evaluateTrade, tradeBalance, tradeSuggestions, projPoints, tierFor, zscores,
+    lineupStrength, rosterValue, powerRankings, analyzeTrade, earlyFinalWeek, nflWeekFinal, settleToFinishedWeek, recordWithWeek, loadWeekRows, weekPoints, weeklyRankings, kickerRankings, kickerPlayoffRankings, longKickBonus, kickerProfile, describeKicking, kickerPoints, loadLeagueHistory, analyzeSeasons, startSitOdds, STADIUMS, WX, INTERNATIONAL, weatherPenalty, loadSchedule, gameWeather, gameHours, awayFromHome, weekWeather, teamWeather, addKickoffs, gameLocked, computeDynasty, loadSeasonTotals, ageFactor, powerHistory, powerFinal, regularSeasonDone, powerScores, standingsThrough, evaluateTrade, tradeBalance, tradeSuggestions, projPoints, tierFor, zscores,
     settings: { BLEND_2027, ROS_OUT_CREDITS, BENCH_CREDIT, BENCH_COUNT, DONE_WEIGHT, FULL_GAMES, BYE_CREDIT, WAIVER_RANK, STAR_POWER, STREAM_DISCOUNT, ROSTER_WEEKS, QUESTIONABLE, DOUBTFUL, WEEKLY_PROJ, RECENT_GAMES } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SleeperCore = api;

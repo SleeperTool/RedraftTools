@@ -115,6 +115,7 @@ td .pill{display:inline-block;font-size:12px;font-weight:600;color:#fff;padding:
 /* ---------- export / print ---------- */
 .printhead,.printfoot{display:none}
 .exportbar{display:flex;justify-content:flex-end;gap:8px;margin-bottom:8px}
+.seasonbar{display:flex;align-items:center;gap:8px;margin-right:auto}.seasonbar .f{margin:0}.seasonbar select{min-width:150px;width:auto}
 .exportbar button{font-weight:600}
 @media print{
   @page{size:letter;margin:.45in}
@@ -182,7 +183,7 @@ td .pill{display:inline-block;font-size:12px;font-weight:600;color:#fff;padding:
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-07d";
+  var MINE = "2026-12-09a";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -194,7 +195,7 @@ td .pill{display:inline-block;font-size:12px;font-weight:600;color:#fff;padding:
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-07d"></script>
+<script src="leagues.js?v=2026-12-09a"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html" aria-current="page">Power Rankings</a><a href="odds.html">Playoff Odds</a><a href="analysis.html">League Analysis</a><a href="hof.html">Hall of Fame</a></div></nav>
@@ -212,12 +213,12 @@ td .pill{display:inline-block;font-size:12px;font-weight:600;color:#fff;padding:
       <button id="demo" type="button">Use sample data</button>
     </div>
     <p class="hint">Takes a few seconds: it reads every week's scores and Sleeper's projections for the rest of the season.</p>
-    <p class="hint"><b>Updates after Monday Night Football.</b> Rankings change only once every game of the week is final. Reload your league after MNF to add the latest week.</p>
+    <p class="hint"><b>Updates after Monday Night Football.</b> Rankings change only once every game of the week is final. Reload your league after MNF to add the latest week. After the regular season they're final, and the Season menu shows past seasons.</p>
   </section>
   <section id="status" aria-live="polite"></section>
   <section id="results" hidden aria-label="Rankings">
     <div class="printhead"><h1 id="phLeague"></h1><div class="ph-sub"><b>Power Rankings</b><br><span id="phSub"></span></div></div>
-    <div class="exportbar"><button type="button" id="exportPdf">Export PDF</button></div>
+    <div class="exportbar"><div class="seasonbar" id="seasonBar" hidden><label class="f" for="season">Season</label><select id="season"></select></div><button type="button" id="exportPdf">Export PDF</button></div>
     <p class="meta" id="meta"></p>
     <div class="tiles" id="tiles"></div>
     <div class="legend" id="legend"></div>
@@ -235,6 +236,7 @@ td .pill{display:inline-block;font-size:12px;font-weight:600;color:#fff;padding:
     <div><b>How the score works.</b> Each team gets three numbers: win percentage, total points scored, and roster strength. Each one is turned into a z-score (how far above or below the league average, in standard deviations). The z-scores are weighted 50% record, 30% points and 20% roster, then scaled to a 0–100 score where 50 is average: score = (weighted z + 2.5) ÷ 5 × 100.</div>
     <div><b>Roster strength</b> uses the same player values as the Trade Calculator: rest-of-season value from what each player has done and is projected to do (half each), with a small bye penalty, counting only what he adds over the best free agents. A team's roster value is the total value of its best legal starting lineup, plus 15% of the value of its top six bench players for depth. Stars count extra, because values follow the same curve as the trade calculator.</div>
     <div><b>Tiers.</b> Tap any tier banner, legend chip or tier name on the chart to see what it means and who's in it.</div>
+    <div><b>End of the regular season and past seasons.</b> Power rankings cover the regular season only. Once the last regular-season week is final (week 14 in a league whose playoffs start week 15), they become that season's final rankings and stay the same through the playoffs. The Season menu above the rankings shows any earlier season's final rankings. Final rankings use the standings through the last regular-season week, and roster strength is each team's roster that week, rated by what its players scored that season (points per game played, from Sleeper's weekly player points). Movement is from the week before.</div>
     <div><b>When it updates.</b> Updates after Monday Night Football: a week counts only once every game of it is final, so nothing here changes during the week. Reload your league after MNF to add the latest week. Records (including median games, if your league plays them), points for and player values all move together then. Games in progress never change the rankings.</div>
     <div><b>Movement</b> compares with last week's rankings, rebuilt from last week's record and points with the same roster score.</div>
     <div><b>Score by week</b> rebuilds every past week from that week's record and points for, plus the roster the team actually had that week (from Sleeper's weekly lineups). Those rosters are rated by what each player has done and is projected to do this season. The last point is this week's score.</div>
@@ -250,7 +252,7 @@ td .pill{display:inline-block;font-size:12px;font-weight:600;color:#fff;padding:
   <div class="band" id="tierDlgBand"><span id="tierDlgTitle"></span><button type="button" id="tierDlgClose" aria-label="Close">×</button></div>
   <div class="body"><div class="range" id="tierDlgRange"></div><p class="desc" id="tierDlgDesc"></p><p class="who" id="tierDlgWho"></p></div>
 </dialog>
-<script src="sleeper-core.js?v=2026-12-07d"></script>
+<script src="sleeper-core.js?v=2026-12-09a"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -282,13 +284,15 @@ function av(r, cls) {
   return `<span class="av ${cls || ""}">${r.avatar ? `<img src="${esc(r.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}${ini}</span>`;
 }
 let pdfTitle = "Power Rankings";
-function render(b, rows, sample) {
+function render(b, rows, sample, final) {
   const lname = b.league.name || "Your league";
-  pdfTitle = `${lname} Week ${(b.early || b.gp) + 1} Power Rankings`;   // the week these rankings head into
+  pdfTitle = final ? `${lname} ${b.season} Final Power Rankings` : `${lname} Week ${(b.early || b.gp) + 1} Power Rankings`;   // the week these rankings head into
   document.title = pdfTitle;          // stays set: iPhone's print sheet reads it later, as the PDF name
   $("phLeague").textContent = lname;
-  $("phSub").textContent = `Week ${b.early || b.gp} · ${new Date().toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })}`;
-  $("meta").innerHTML = `<b>${esc(b.league.name || "Your league")}</b> · standings through week ${b.early || b.gp}${b.early ? " (counted early)" : ""} · roster value uses rest-of-season player values (same as the Trade Calculator)`;
+  $("phSub").textContent = final ? `${b.season} final · regular season, weeks 1–${b.regEnd}` : `Week ${b.early || b.gp} · ${new Date().toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })}`;
+  $("meta").innerHTML = final
+    ? `<b>${esc(lname)}</b> · ${b.season} final power rankings: standings through week ${b.regEnd}, the end of the regular season · roster value is each team's week ${b.regEnd} roster, rated by what its players scored that season · movement is from week ${b.regEnd - 1}`
+    : `<b>${esc(lname)}</b> · standings through week ${b.early || b.gp}${b.early ? " (counted early)" : ""} · roster value uses rest-of-season player values (same as the Trade Calculator)`;
   $("tiles").innerHTML = rows.map((r) => `<article class="tile">
     <div class="top"><div><div class="rk">${r.rank}</div>${moveHtml(r.move)}</div>
       ${av(r, "av-tile")}<div style="min-width:0"><div class="nm">${esc(r.name)}</div><div class="sub2">${rec(r)} · ${r.pf.toFixed(1)} PF</div></div>
@@ -299,11 +303,13 @@ function render(b, rows, sample) {
     <td>${rec(r)}</td><td>${r.pf.toFixed(1)}</td><td>${r.roster.toFixed(1)}</td><td>${z(r.zWin)}</td><td>${z(r.zPf)}</td><td>${z(r.zRoster)}</td><td class="last">${r.score.toFixed(1)}</td></tr>`).join("");
   $("results").hidden = false;
   drawHistory(b, rows);
-  buildPdf(b, rows);
-  const notes = b.notes.slice();
+  buildPdf(b, rows, final);
+  const notes = final ? [] : b.notes.slice();
   if (sample) notes.unshift("Sample data. These are made-up teams so you can see the layout. Enter your league ID and press Run for your real rankings.");
-  if (!b.gp && !b.early) notes.push("No games have been played yet, so every team's record and points are even.");
-  if (b.early) notes.push(`Week ${b.early} is included: every game, including Monday Night Football, is final. Sleeper updates its own standings on Tuesday morning, so these may be a day ahead of the app. Movement is compared with week ${b.gp}.`);
+  if (final) notes.push(b.season === CUR_SEASON ? `The regular season is over, so these are the final ${b.season} power rankings. They stay the same through the playoffs.` : `Final power rankings for the ${b.season} season, as they stood after week ${b.regEnd}.`);
+  else if (!b.gp && !b.early) notes.push("No games have been played yet, so every team's record and points are even.");
+  if (final) {}
+  else if (b.early) notes.push(`Week ${b.early} is included: every game, including Monday Night Football, is final. Sleeper updates its own standings on Tuesday morning, so these may be a day ahead of the app. Movement is compared with week ${b.gp}.`);
   else if (b.pending && b.done) notes.push(`Showing standings through week ${b.done}. Week ${b.pending} is added once every game, including Monday Night Football, is final. Reload your league after MNF.`);
   status(sample ? "sample" : "note", notes.join(" "));
   if (!notes.length) status("", "");
@@ -314,9 +320,9 @@ const last = (a) => a[a.length - 1];
 const SVGNS = "http://www.w3.org/2000/svg";
 const tierRanges = () => { const t = SleeperCore.TIERS; return t.map(([lo, n], i) => ({ name: n, lo, hi: i ? t[i - 1][0] : Infinity })); };
 let lastRows = [];
-function buildPdf(b, rows) {
+function buildPdf(b, rows, final) {
   const lname = b.league.name || "Your league";
-  const when = `Week ${(b.early || b.gp) + 1} · ${new Date().toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })}`;
+  const when = final ? `${b.season} Final · Regular season` : `Week ${(b.early || b.gp) + 1} · ${new Date().toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })}`;
   document.querySelectorAll("#pdfDoc .pdf-league").forEach((n) => { n.textContent = lname; });
   document.querySelectorAll("#pdfDoc .pdf-when").forEach((n) => { n.textContent = when; });
   const mv = (m) => m === null ? "" : m > 0 ? `<div class="pt-mv up">▲ ${m}</div>` : m < 0 ? `<div class="pt-mv down">▼ ${-m}</div>` : `<div class="pt-mv">–</div>`;
@@ -327,7 +333,7 @@ function buildPdf(b, rows) {
     const who = rows.filter((r) => r.tier === t.name).map((r) => `${r.rank}. ${esc(r.name)} (${r.score.toFixed(1)})`);
     const range = t.lo === -Infinity ? "Score below 30" : t.hi === Infinity ? `Score ${t.lo}+` : `Score ${t.lo}–${(t.hi - 0.1).toFixed(1)}`;
     return `<div class="ptr"><div class="ptr-band" style="background:${TIER_COLOR[t.name]}"><b>${esc(t.name)}</b><span>${range}</span></div>
-      <div class="ptr-body"><p>${esc(TIER_TEXT[t.name])}</p><div class="ptr-teams">${who.length ? "This week: " + who.join(" · ") : "Nobody this week."}</div></div></div>`;
+      <div class="ptr-body"><p>${esc(TIER_TEXT[t.name])}</p><div class="ptr-teams">${who.length ? (final ? "Final: " : "This week: ") + who.join(" · ") : final ? "Nobody." : "Nobody this week."}</div></div></div>`;
   }).join("");
 }
 function openTier(name) {
@@ -474,24 +480,52 @@ function beforePrint() { document.title = pdfTitle; }            // the PDF file
 window.addEventListener("beforeprint", beforePrint);
 $("exportPdf").addEventListener("click", () => { beforePrint(); window.print(); });
 
-async function go(sample) {
+/* seasons: the league you ran plus every earlier season (Sleeper's previous_league_id). A past season, or this one
+   once the regular season is over, shows the final regular-season power rankings. */
+let ROOT = null, NET = null, CUR_SEASON = null;
+async function listSeasons(net, id) {
+  const out = [];
+  for (let i = 0; id && i < 15; i++) {
+    let lg; try { lg = await net.fetchJson(`https://api.sleeper.app/v1/league/${id}`); } catch (e) { break; }
+    if (!lg) break;
+    out.push({ id: String(id), season: String(lg.season) });
+    id = lg.previous_league_id && lg.previous_league_id !== "0" ? String(lg.previous_league_id) : null;
+  }
+  return out;
+}
+async function go(sample, seasonId) {
   const id = $("leagueId").value.trim();
-  if (!sample && !/^\d{6,}$/.test(id)) { status("error", "Enter your Sleeper league ID (a long number), then press Run."); return; }
-  if (!sample) store.set("oddsLeague", id);
-  $("run").disabled = $("demo").disabled = true;
+  if (!seasonId && !sample && !/^\d{6,}$/.test(id)) { status("error", "Enter your Sleeper league ID (a long number), then press Run."); return; }
+  if (!seasonId && !sample) store.set("oddsLeague", id);
+  $("run").disabled = $("demo").disabled = $("season").disabled = true;
   try {
-    const net = sample ? SleeperCore.makeSampleNet() : SleeperCore.liveNet;
-    const b = await SleeperCore.loadLeague(net, sample ? "sample" : id, (t, i, n) => SleeperLeagues.progress(t, i, n));
+    if (!seasonId) { NET = sample ? SleeperCore.makeSampleNet() : SleeperCore.liveNet; ROOT = { sample, id: sample ? "sample" : id, seasons: null }; }
+    const net = NET, lid = seasonId || ROOT.id;
+    const b = await SleeperCore.loadLeague(net, lid, (t, i, n) => SleeperLeagues.progress(t, i, n));
     await SleeperCore.settleToFinishedWeek(net, b);         // only finished weeks count: updates after MNF, never mid-week
-    const vals = SleeperCore.computeValues(b);
-    const rows = SleeperCore.powerRankings(b, vals);
-    H = { hist: SleeperCore.powerHistory(b, vals, rows), teams: b.teams, order: rows.map((r) => r.rid), focus: null };
-    render(b, rows, sample);
+    if (!seasonId) CUR_SEASON = b.season;
+    const final = SleeperCore.regularSeasonDone(b);
+    let rows;
+    if (final) {                                            // final regular-season rankings: they don't change in the playoffs
+      const f = SleeperCore.powerFinal(b);
+      rows = f.rows;
+      H = { hist: SleeperCore.powerHistory(b, f.vals, rows, "fv", b.regEnd), teams: b.teams, order: rows.map((r) => r.rid), focus: null };
+    } else {
+      const vals = SleeperCore.computeValues(b);
+      rows = SleeperCore.powerRankings(b, vals);
+      H = { hist: SleeperCore.powerHistory(b, vals, rows), teams: b.teams, order: rows.map((r) => r.rid), focus: null };
+    }
+    if (!ROOT.seasons) ROOT.seasons = await listSeasons(net, ROOT.id);
+    $("season").innerHTML = ROOT.seasons.map((x, i) => `<option value="${esc(x.id)}">${esc(x.season)}${i === 0 ? " (current)" : " final"}</option>`).join("");
+    $("season").value = lid;
+    $("seasonBar").hidden = ROOT.seasons.length < 2;
+    render(b, rows, ROOT.sample, final);
   } catch (e) {
     const msg = String(e && e.message || e);
     status("error", /fetch|network|abort/i.test(msg) ? "Could not reach Sleeper. Check the league ID and your connection, then try again." : msg);
-  } finally { $("run").disabled = $("demo").disabled = false; }
+  } finally { $("run").disabled = $("demo").disabled = $("season").disabled = false; }
 }
+$("season").addEventListener("change", () => { if (ROOT) go(ROOT.sample, $("season").value); });
 $("run").addEventListener("click", () => go(false));
 $("demo").addEventListener("click", () => go(true));
 $("leagueId").addEventListener("keydown", (e) => { if (e.key === "Enter") go(false); });
