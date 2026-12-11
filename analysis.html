@@ -121,7 +121,7 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-09a";
+  var MINE = "2026-12-11a";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -133,7 +133,7 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-09a"></script>
+<script src="leagues.js?v=2026-12-11a"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html">Power Rankings</a><a href="odds.html">Playoff Odds</a><a href="analysis.html" aria-current="page">League Analysis</a><a href="hof.html">Hall of Fame</a></div></nav>
@@ -164,6 +164,11 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
       <div class="controls"><div><label class="f" for="season">Season</label><select id="season"></select></div></div>
       <label class="chk" id="activeBox"><input id="activeOnly" type="checkbox"> Current members only <span class="hint" id="activeHint"></span></label>
       <p class="hint" id="seasonNote"></p>
+    </section>
+    <section class="panel" aria-labelledby="recH" data-at="stand">
+      <h2 id="recH">Standings</h2>
+      <p class="lead">Real regular-season records from every head-to-head game. Teams tied on record are ordered by points for, like Sleeper's standings. Pick a season or All time above.</p>
+      <div class="scroll"><table class="st"><thead id="recHead"></thead><tbody id="recList"></tbody></table></div>
     </section>
     <section class="panel" aria-labelledby="medH" data-at="stand">
       <h2 id="medH">Median Scoring Standings</h2>
@@ -212,7 +217,8 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
     </section>
   </div>
   <section class="panel explain">
-    <div><b>Sections.</b> Standings has the median and all-play tables; Luck has the luck vs skill plot and the What If schedule matrix; Awards has the Team of the Week and Pooper Team counters; Head-to-Head has every team's record against every other. The Season menu and Current members only box sit on Standings and Luck; Current members only also applies to All time in the matrices. The page remembers the last section you opened.</div>
+    <div><b>Standings.</b> Each team's real regular-season record from its head-to-head games, with win %, points for and points against; ties on record are broken by points for. All time adds every season together by manager and shows points per game. If your league also plays the median in Sleeper, those games are left out here and counted in Median Scoring Standings.</div>
+    <div><b>Sections.</b> Standings has the regular standings and the median and all-play tables; Luck has the luck vs skill plot and the What If schedule matrix; Awards has the Team of the Week and Pooper Team counters; Head-to-Head has every team's record against every other. The Season menu and Current members only box sit on Standings and Luck; Current members only also applies to All time in the matrices. The page remembers the last section you opened.</div>
     <div><b>Which weeks count.</b> Finished regular-season weeks only. Updates after Monday Night Football: a week counts only once every game of it is final, so nothing here changes during the week. Reload your league after MNF to add the latest week. Playoff weeks are left out. Ties with the median (exactly the median score) count as a tie.</div>
     <div><b>Luck vs Skill Plot.</b> Points for is what your team controls; points against is the luck of who you happened to face. <b>Teams of Destiny</b> score a lot and face little. <b>The Thunderdome</b> scores a lot but keeps running into big scores. <b>Mickey Mouse Teams</b> score little but face little. <b>HELL</b> scores little and gets buried. Both are per game, so All time compares managers with different numbers of seasons fairly, and the average lines move as each week finishes.</div>
     <div><b>Seasons.</b> Past seasons come from Sleeper's link between each season's league and the one before it. If your league was recreated instead of renewed in Sleeper, older seasons won't appear. <b>Current members only</b> (on by default, shown for past seasons and All time) hides managers who aren't in the league this season, and ranks everyone else among themselves. <b>All time</b> adds up every season by manager, so a manager keeps their history even if their team name or roster slot changed. The name shown is their latest team name.</div>
@@ -223,7 +229,7 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
     <div><b>Sorting.</b> Tap any column header to sort that table, and tap again to flip the order. Tap # to go back to the standings.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-09a"></script>
+<script src="sleeper-core.js?v=2026-12-11a"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -241,6 +247,8 @@ function teamCell(r, allTime) {
 }
 /* sortable columns: each table remembers its own sort. # goes back to the standings order. */
 const SORTS = {
+  rec: { key: "rank", dir: 1, def: { rank: 1, name: 1, h2h: -1, pf: -1, pa: 1, pfg: -1 },
+    val: { rank: (r) => r.h2hRank, name: (r) => r.name.toLowerCase(), h2h: (r) => r.h2hPct, pf: (r) => r.pf, pa: (r) => r.pa, pfg: (r) => r.pfPg } },
   med: { key: "rank", dir: 1, def: { rank: 1, name: 1, comb: -1, h2h: -1, med: -1, luck: -1, pf: -1 },
     val: { rank: (r) => r.medRank, name: (r) => r.name.toLowerCase(), comb: (r) => r.combPct, h2h: (r) => r.h2hPct, med: (r) => r.medPct, luck: (r) => r.medLuck, pf: (r) => r.pf } },
   all: { key: "rank", dir: 1, def: { rank: 1, name: 1, all: -1, h2h: -1, xw: -1, luck: -1 },
@@ -402,6 +410,11 @@ function draw() {
   if (sel.some((s) => s.sleeperMedian)) parts.push("Your league already plays the median in Sleeper; the head-to-head record here leaves those games out so you can compare.");
   $("seasonNote").textContent = parts.join(" ");
   const empty = (cols) => `<tr><td colspan="${cols}" style="text-align:center;color:var(--muted);padding:20px">No finished weeks to show.</td></tr>`;
+
+  $("recHead").innerHTML = `<tr>${sortTh("rec", "#", "rank", "", "Sort by standings")}${sortTh("rec", "Team", "name")}${sortTh("rec", "Record", "h2h", "", "Head-to-head record")}<th class="hide-sm">Win %</th>` +
+    `${sortTh("rec", "Points for", "pf")}${sortTh("rec", `<span class="lg">Points against</span><span class="sm">PA</span>`, "pa", "hide-sm")}${allTime ? sortTh("rec", `<span class="lg">PF / game</span><span class="sm">PF/G</span>`, "pfg", "hide-sm", "Points for per game, so managers with fewer seasons compare fairly") : ""}</tr>`;
+  $("recList").innerHTML = A.weeks ? sorted(A.median, "rec").map((r) => `<tr><td>${r.h2hRank}</td>${teamCell(r, allTime)}<td class="big">${rec(r.w, r.l, r.t)}</td><td class="hide-sm">${pct(r.h2hPct)}</td>` +
+    `<td>${n1(r.pf)}</td><td class="hide-sm mut">${n1(r.pa)}</td>${allTime ? `<td class="hide-sm">${n1(r.pfPg)}</td>` : ""}</tr>`).join("") : empty(allTime ? 7 : 6);
 
   $("medHead").innerHTML = `<tr>${sortTh("med", "#", "rank", "", "Sort by standings")}${sortTh("med", "Team", "name")}${sortTh("med", "Record", "comb", "", "Record with median games added")}` +
     `<th class="hide-sm">Win %</th>${sortTh("med", "H2H", "h2h", "hide-sm", "Real head-to-head record")}${sortTh("med", `<span class="lg">Med. win %</span><span class="sm">Med %</span>`, "med", "", "Win rate against the weekly median")}` +
