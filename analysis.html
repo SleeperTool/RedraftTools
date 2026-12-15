@@ -39,6 +39,14 @@ button:disabled{opacity:.6;cursor:progress}
 .banner.note{background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
 .banner.sample{background:var(--warn-bg);color:var(--warn-ink)}
 .scroll{overflow-x:auto}
+td.sch{text-align:left;white-space:normal;min-width:120px}td.sch b{display:block;font-family:var(--display);font-size:18px}td.sch b.pos{color:var(--accent)}td.sch b.neg{color:var(--bad-ink)}
+td.sch small{display:block;color:var(--muted);font-size:12px;line-height:1.25}
+.rw2{display:flex;align-items:center;gap:8px}.rw2 .av{position:relative;display:inline-flex;flex:none;width:28px;height:28px;border-radius:50%;overflow:hidden;background:var(--line)}
+.rw2 .av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}.rw2 .av i{display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-style:normal;font-size:10px;font-weight:700;color:var(--muted)}
+.sw-sm{display:none}
+@media(max-width:700px){.rw2 .av{display:none}td.sch{min-width:0;font-size:13px}td.sch b{font-size:16px}td.sch small{font-size:11px}.sw-sm{display:block;color:var(--accent)!important;font-weight:700}
+  #rgList td.tm{width:30%;min-width:96px;max-width:none;overflow-wrap:normal;-webkit-hyphens:auto;hyphens:auto}#rgList td.tm small:not(.sw-sm){display:none}
+  #rgList td,#rgHead th{padding-left:4px;padding-right:4px}#rgList td.sch{width:30%}}
 .vsscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:8px}
 .vs{border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums;width:100%}
 .vs th{text-transform:none;letter-spacing:normal}
@@ -121,7 +129,7 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-14e";
+  var MINE = "2026-12-15a";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -133,7 +141,7 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-14e"></script>
+<script src="leagues.js?v=2026-12-15a"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html">Power Rankings</a><a href="odds.html">Playoff Tools</a><a href="analysis.html" aria-current="page">League Analysis</a><a href="hof.html">Hall of Fame</a></div></nav>
@@ -194,6 +202,12 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
       <div class="vsscroll" style="margin-top:12px"><table class="vs wi" id="wiTable"></table></div>
       <p class="hint" id="wiNote"></p>
     </section>
+    <section class="panel" aria-labelledby="rgH" data-at="luck">
+      <h2 id="rgH">Best and Worst Schedules</h2>
+      <p class="lead">From the What If matrix: each team's best and worst possible record, and whose schedule would have given it. Swing is how many wins separate the two. Follows the What If menu above.</p>
+      <div class="scroll"><table class="st"><thead id="rgHead"></thead><tbody id="rgList"></tbody></table></div>
+      <p class="hint" id="rgNote"></p>
+    </section>
     <section class="panel" aria-labelledby="totwH" data-at="awards">
       <h2 id="totwH">Team of the Week Counter</h2>
       <p class="lead">How many times each team put up the week's highest score.</p>
@@ -225,11 +239,12 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
     <div><b>Team of the Week Counter.</b> Regular-season weeks count (weeks 1–14 when the playoffs start in week 15), so a full season has 14 chances and three seasons have 42. Each finished week, the team with the league's highest score is Team of the Week. If two teams tie for the top score, both get credit. Pick a season or All time from its own menu. All time adds up every season by manager, with their latest team name. It always counts every manager who won it, including former members. Last time shows the most recent week they won it, for example W10, 25 for week 10 of 2025, or NA if they never have.</div>
     <div><b>Head-to-Head Matrix.</b> Every game between two teams, from each season's real matchups, playoffs included (the winners bracket, with its placement games; toilet bowl games aren't counted). Read across a row: each cell is the row team's record against the column team. Green: the row team leads the series; red: it trails; gray: even; a dot: they haven't played; a corner mark: at least one of the games was in the playoffs. The last column is each team's overall record in those games. All time follows each manager across seasons and hides former members when Current members only is checked.</div>
     <div><b>What If Matrix.</b> What each team's record would be with another team's regular-season schedule. Read across a row: each cell is the row team's record if it had played the column team's schedule. It keeps its own weekly scores and only the opponents change: it plays whoever the column team played that week, and in the week the column team played the row team, it plays the column team instead. The diagonal is each team's real record. Green: better than its real record over the same weeks; red: worse; gray: the same. The last column is each team's average record over every schedule in the league, and luck is its real wins minus that average. All time only counts seasons both teams were in the league and hides former members when Current members only is checked.</div>
+    <div><b>Best and Worst Schedules.</b> Built from the What If matrix: for each team, the best and the worst record it could have had with any team's schedule (its own included), whose schedule that is, and the swing between them. Ties list every schedule that gives the record. It follows the What If menu; in All time it compares win %, and the swing is in win % points when the schedules cover different numbers of games.</div>
     <div><b>Pooper Team Counter.</b> The opposite: each finished regular-season week, the team with the league's lowest score is the Pooper Team, with ties both counted. It has its own Show menu for a season or All time, and works the same way as Team of the Week.</div>
     <div><b>Sorting.</b> Tap any column header to sort that table, and tap again to flip the order. Tap # to go back to the standings.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-14e"></script>
+<script src="sleeper-core.js?v=2026-12-15a"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -247,6 +262,8 @@ function teamCell(r, allTime) {
 }
 /* sortable columns: each table remembers its own sort. # goes back to the standings order. */
 const SORTS = {
+  range: { key: "rank", dir: 1, def: { rank: 1, name: 1, real: -1, best: -1, worst: -1, swing: -1 },
+    val: { rank: (r) => r.i, name: (r) => r.name.toLowerCase(), real: (r) => r.realPct, best: (r) => r.bestPct, worst: (r) => r.worstPct, swing: (r) => r.swing } },
   rec: { key: "rank", dir: 1, def: { rank: 1, name: 1, h2h: -1, pf: -1, pa: 1, pfg: -1 },
     val: { rank: (r) => r.h2hRank, name: (r) => r.name.toLowerCase(), h2h: (r) => r.h2hPct, pf: (r) => r.pf, pa: (r) => r.pa, pfg: (r) => r.pfPg } },
   med: { key: "rank", dir: 1, def: { rank: 1, name: 1, comb: -1, h2h: -1, med: -1, luck: -1, pf: -1 },
@@ -580,6 +597,26 @@ function wiData(sel, only) {
   list.sort((a, b) => pct(b) - pct(a) || b.w - a.w || a.name.localeCompare(b.name));
   return { list, rec, base };
 }
+let RANGE = null;
+function drawRange() {
+  if (!RANGE) return;
+  const who = (r, list) => {
+    const names = list.map((o) => (o.c.key === r.key ? "own schedule" : o.c.name));
+    return names.length <= 3 ? esc(names.join(", ")) : `<span title="${esc(names.join(", "))}">${esc(names.slice(0, 2).join(", "))} and ${names.length - 2} others</span>`;
+  };
+  const sw = (r) => (r.swingIsPct ? `${r.swing.toFixed(0)} pts` : `${r.swing % 1 ? r.swing.toFixed(1) : r.swing}`);
+  $("rgHead").innerHTML = `<tr>${sortTh("range", "#", "rank", "hide-sm", "Order of the What If matrix (real record)")}${sortTh("range", "Team", "name")}${sortTh("range", "Real", "real", "", "Real record")}` +
+    `${sortTh("range", "Best", "best", "", "Best possible record, and whose schedule gives it")}${sortTh("range", "Worst", "worst", "", "Worst possible record, and whose schedule gives it")}${sortTh("range", "Swing", "swing", "hide-sm", RANGE.allTime ? "Best minus worst (wins in one season; win % points when the schedules cover different numbers of games)" : "Wins between the best and worst schedule")}</tr>`;
+  $("rgList").innerHTML = sorted(RANGE.rows, "range").map((r) =>
+    `<tr><td class="hide-sm">${r.i + 1}</td><td class="tm"><span class="rw2">${vsAv(r)}<span>${esc(r.name)}${r.owner && r.owner !== r.name ? `<small>${esc(r.owner)}</small>` : ""}<small class="sw-sm">Swing ${sw(r)}</small></span></span></td>` +
+    `<td>${vsRec(r.real)}</td>` +
+    `<td class="sch"><b class="pos">${vsRec(r.best[0].x)}</b><small>with ${who(r, r.best)}</small></td>` +
+    `<td class="sch"><b class="neg">${vsRec(r.worst[0].x)}</b><small>with ${who(r, r.worst)}</small></td>` +
+    `<td class="big hide-sm">${sw(r)}</td></tr>`).join("");
+  const most = RANGE.rows.slice().sort((a, b) => b.swing - a.swing)[0], least = RANGE.rows.slice().sort((a, b) => a.swing - b.swing)[0];
+  $("rgNote").textContent = `Each team keeps its own weekly scores; only the opponents change, as in the matrix above. ${most.name} had the most riding on the schedule (a swing of ${sw(most)}), ${least.name} the least (${sw(least)}). When more than one schedule gives the same record, they're all listed.` +
+    (RANGE.allTime ? " All time compares win %, since a schedule only covers the seasons both teams shared." : "");
+}
 function drawWi() {
   const v = $("wiSeason").value, allTime = v === "all";
   const sel = allTime ? H.seasons : H.seasons.filter((s) => s.season === v);
@@ -594,6 +631,16 @@ function drawWi() {
     return { w, l: g - w, luck: t.w + t.t / 2 - w };
   };
   const avg = list.map(avgOf);
+  RANGE = { allTime, rows: list.map((r, i) => {
+    const xs = list.map((c) => ({ c, x: rec[r.key] && rec[r.key][c.key] })).filter((o) => o.x && o.x.w + o.x.l + o.x.t);
+    const hi = Math.max(...xs.map((o) => pct(o.x))), lo = Math.min(...xs.map((o) => pct(o.x)));
+    const best = xs.filter((o) => Math.abs(pct(o.x) - hi) < 1e-9), worst = xs.filter((o) => Math.abs(pct(o.x) - lo) < 1e-9);
+    const wins = (x) => x.w + x.t / 2;
+    const games = new Set(xs.map((o) => o.x.w + o.x.l + o.x.t)).size === 1;
+    return { i, key: r.key, name: r.name, owner: r.owner, avatar: r.avatar, real: r, realPct: pct(r), best, worst, bestPct: hi, worstPct: lo,
+      swing: games ? wins(best[0].x) - wins(worst[0].x) : (hi - lo) * 100, swingIsPct: !games };
+  }) };
+  drawRange();
   const head = `<thead><tr><th class="rh" scope="col">Record of ↓<br>with → schedule</th>${list.map((c) => `<th scope="col" title="${esc(c.name)}'s schedule">${vsAv(c)}<span class="nm">${esc(c.name)}</span></th>`).join("")}<th scope="col" class="ov">Average schedule</th></tr></thead>`;
   const body = list.map((r, i) => `<tr><th class="rh" scope="row"><span class="rw">${vsAv(r)}<span>${esc(r.name)}</span></span></th>${list.map((c) => {
     const x = rec[r.key] && rec[r.key][c.key];
@@ -680,7 +727,7 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("th button.sort"); if (!b || !H) return;
   const S = SORTS[b.dataset.t], k = b.dataset.sort;
   if (S.key === k) S.dir = -S.dir; else { S.key = k; S.dir = S.def[k]; }
-  draw();
+  if (b.dataset.t === "range") drawRange(); else draw();
   const again = document.querySelector(`button.sort[data-t="${b.dataset.t}"][data-sort="${k}"]`); if (again) again.focus();
 });
 $("run").addEventListener("click", () => go(false));
