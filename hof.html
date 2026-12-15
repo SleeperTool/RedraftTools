@@ -131,7 +131,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-15b";
+  var MINE = "2026-12-15c";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -143,7 +143,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-15b"></script>
+<script src="leagues.js?v=2026-12-15c"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html">Power Rankings</a><a href="odds.html">Playoff Tools</a><a href="analysis.html">League Analysis</a><a href="hof.html" aria-current="page">Hall of Fame</a></div></nav>
@@ -208,14 +208,14 @@ details#pastBox summary{cursor:pointer;list-style:revert}
     </section>
   </div>
   <section class="panel explain">
-    <div><b>How the score works.</b> Two parts. <b>Body of work</b> (up to about 80): all-play win rate counts most, then regular-season record and how often you make the playoffs. It's measured as a rate, so it's fair to managers with fewer seasons, but with fewer seasons it's pulled toward average (50): full credit takes 6 seasons, or every season Sleeper has if that's fewer, but never fewer than 4. Anyone can earn full credit with time, whenever they joined. <b>Hardware</b> adds to it: a championship is the biggest bonus (18 for the first, then 12, 8, and 6 for each after), a runner-up finish adds 6 (then 3 each), every playoff win adds 1.5, and every toilet bowl loss takes away 4. A consistently elite manager with no ring lands around 72–80; one lucky title on an average résumé lands around 60–68.</div>
+    <div><b>How the score works.</b> Two parts. <b>Body of work</b> (up to about 80): all-play win rate counts most, then regular-season record and how often you make the playoffs. It's measured as a rate, so it's fair to managers with fewer seasons, but with fewer seasons it's pulled toward average (50): full credit takes 6 seasons, or every season Sleeper has if that's fewer, but never fewer than 4. Anyone can earn full credit with time, whenever they joined. <b>Hardware</b> adds to it: a championship is the biggest bonus (18 for the first, then 12, 8, and 6 for each after), a runner-up finish adds 6 (then 3 each), every playoff win adds 1.5 (a first-round bye counts as a win, the same as on the Season tab), and every toilet bowl loss takes away 4. A consistently elite manager with no ring lands around 72–80; one lucky title on an average résumé lands around 60–68.</div>
     <div><b>Best seasons (Season tab).</b> One manager's one season, scored 0 to 100 against that season's league, so a high-scoring year doesn't beat a low-scoring one just because of the rules. Regular season, up to 70: all-play win rate up to 35 (.500 = 0, .900 or better = 35), points per game compared with the league average up to 20 (average = 0, 30% or more above = 20), and record up to 15 (.500 = 0, perfect = 15); below average counts 0. Postseason, up to 30: 5 for each playoff win, with a first-round bye counting as a win, plus 15 for the title or 6 for runner-up. It rewards one dominant year more than the career score does: a great season that fell short still ranks high, and a title is the tiebreaker between great seasons rather than a pass for an average one. A season joins once its championship game is final, and seasons before Sleeper aren't ranked since there are no records or points for them. A manager can appear more than once. Tap a season for its breakdown. Labels: Legendary 65+, Elite 45–64, Great 30–44, Strong 20–29, Good under 20. The scale saves high numbers for historic seasons, so a title-winning year usually lands in the 30s–50s.</div>
     <div><b>Tiers.</b> Mount Rushmore 90+, First-Ballot Hall of Famer 80–89, Hall of Famer 70–79, Hall of Very Good 60–69, Journeyman 45–59, Practice Squad 30–44, Pooper Hall of Fame under 30.</div>
     <div><b>League history before Sleeper.</b> If your league played seasons before Sleeper, open that section under the Hall and pick each year's champion, runner-up and toilet bowl loser. They add titles, runner-ups and toilet bowls and their points. They're saved on this device for this league only.</div>
     <div><b>Playoffs and the toilet bowl</b> come from each season's brackets in Sleeper. Toilet bowl loser is the team that finishes last in the losers bracket, decided by the actual scores of those games; if a season has no losers bracket, it's the worst regular-season record.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-15b"></script>
+<script src="sleeper-core.js?v=2026-12-15c"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -345,7 +345,7 @@ function buildCareers(H, P, past = []) {
   const firstSeason = +seasons[0].season, nSeasons = seasons.length;
   const C = {};                                            // manager key -> career
   const career = (t) => C[t.key] || (C[t.key] = { key: t.key, names: [], owner: "", seasons: [], vs: {},
-    aw: 0, al: 0, at: 0, w: 0, l: 0, t: 0, titles: 0, runners: 0, pw: 0, pl: 0, apps: 0, playoffSeasons: 0, toilets: 0, totw: 0, poop: 0, firstOwn: null, log: [], pastLog: [] });
+    aw: 0, al: 0, at: 0, w: 0, l: 0, t: 0, titles: 0, runners: 0, pw: 0, pl: 0, byes: 0, apps: 0, playoffSeasons: 0, toilets: 0, totw: 0, poop: 0, firstOwn: null, log: [], pastLog: [] });
   let recHigh = null, recLow = null;                       // league records: { key, pts, season, w }
   const perSeason = [];
   for (const s of seasons) {
@@ -444,6 +444,7 @@ function buildCareers(H, P, past = []) {
         c.playoffSeasons++;
         if (inPO.has(x.rid)) c.apps++;
         c.pw += poW[x.rid] || 0; c.pl += poL[x.rid] || 0;
+        if (inPO.has(x.rid) && firstPO[x.rid] && firstPO[x.rid].r > 1) c.byes++;      // a first-round bye counts as a playoff win
         if (x.rid === champRid) c.titles++;
         if (x.rid === runnerRid) c.runners++;
         if (x.rid === toiletRid) c.toilets++;
@@ -478,7 +479,7 @@ function buildCareers(H, P, past = []) {
     c.body = Math.max(15, Math.min(82, 50 + 18 * Q * (0.4 + 0.6 * c.long)));
     c.titlePts = 0; for (let i = 0; i < c.titles; i++) c.titlePts += TITLE_PTS[i] != null ? TITLE_PTS[i] : TITLE_MORE;
     c.runnerPts = 0; for (let i = 0; i < c.runners; i++) c.runnerPts += RUNNER_PTS[i] != null ? RUNNER_PTS[i] : RUNNER_MORE;
-    c.winPts = PLAYOFF_WIN * c.pw; c.toiletPts = -TOILET * c.toilets;
+    c.winPts = PLAYOFF_WIN * (c.pw + c.byes); c.toiletPts = -TOILET * c.toilets;
     c.score = Math.max(0, Math.min(100, Math.round(c.body + c.titlePts + c.runnerPts + c.winPts + c.toiletPts)));
     c.eligible = n >= 2;
     c.tier = tierOf(c.score);
@@ -583,7 +584,7 @@ function tenure(c) {
   const champs = L.filter((x) => x.champ).map((x) => x.season).concat(c.pastLog.filter((x) => x.champ).map((x) => x.season + " (before Sleeper)"));
   const runs = L.filter((x) => x.runner).map((x) => x.season).concat(c.pastLog.filter((x) => x.runner).map((x) => x.season + " (before Sleeper)"));
   const tbs = L.filter((x) => x.toilet).map((x) => x.season).concat(c.pastLog.filter((x) => x.toilet).map((x) => x.season + " (before Sleeper)"));
-  if (c.playoffSeasons) out.push(`Made the playoffs in ${c.apps} of ${c.playoffSeasons} finished season${c.playoffSeasons === 1 ? "" : "s"}` + (c.pw + c.pl ? `, going ${rec(c.pw, c.pl, 0)} in playoff games.` : "."));
+  if (c.playoffSeasons) out.push(`Made the playoffs in ${c.apps} of ${c.playoffSeasons} finished season${c.playoffSeasons === 1 ? "" : "s"}` + (c.pw + c.pl ? `, going ${rec(c.pw, c.pl, 0)} in playoff games${c.byes ? ` with ${c.byes} first-round bye${c.byes === 1 ? "" : "s"}` : ""}.` : c.byes ? ` with ${c.byes} first-round bye${c.byes === 1 ? "" : "s"}.` : "."));
   const hw = [];
   if (champs.length) hw.push(`won the title in ${yearsList(champs)}`);
   if (runs.length) hw.push(`finished runner-up in ${yearsList(runs)}`);
@@ -605,7 +606,7 @@ function detail(c) {
   const sgn = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1);
   const parts = [["Body of work", c.body, `All-play ${pct3(c.allPct)} · record ${pct3(c.recPct)} · playoffs ${c.apps} of ${c.playoffSeasons} seasons · longevity ${c.seasons.length} of ${R.target} seasons (${Math.round(c.long * 100)}%)`],
     ["Championships", c.titlePts, `${c.titles} title${c.titles === 1 ? "" : "s"}${c.pastTitles ? ` (${c.pastTitles} before Sleeper)` : ""}`], ["Runner-up", c.runnerPts, `${c.runners} finish${c.runners === 1 ? "" : "es"}${c.pastRunners ? ` (${c.pastRunners} before Sleeper)` : ""}`],
-    ["Playoff wins", c.winPts, `${c.pw} win${c.pw === 1 ? "" : "s"} (${rec(c.pw, c.pl, 0)})`], ["Toilet bowls", c.toiletPts, `${c.toilets} loss${c.toilets === 1 ? "" : "es"}${c.pastToilets ? ` (${c.pastToilets} before Sleeper)` : ""}`]];
+    ["Playoff wins", c.winPts, `${c.pw + c.byes} win${c.pw + c.byes === 1 ? "" : "s"} (${rec(c.pw, c.pl, 0)}${c.byes ? `, plus ${c.byes} bye${c.byes === 1 ? "" : "s"}` : ""})`], ["Toilet bowls", c.toiletPts, `${c.toilets} loss${c.toilets === 1 ? "" : "es"}${c.pastToilets ? ` (${c.pastToilets} before Sleeper)` : ""}`]];
   return `<div class="det">
     <h4>How the score was calculated</h4>
     <table class="brk"><tbody>${parts.map(([k, v, d]) => `<tr><th scope="row">${k}</th><td class="v">${k === "Body of work" ? v.toFixed(1) : sgn(v)}</td><td class="d">${esc(d)}</td></tr>`).join("")}
