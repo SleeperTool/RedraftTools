@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playoff Tools: Opponent Picker | Sleeper Tools</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2f4;--surface:#fff;--surface-2:#f6f8f9;--ink:#0f2230;--muted:#5b6f7c;--line:#d6dee3;--accent:#0d6b4d;--accent-ink:#fff;--accent-soft:#dff1ea;--warn-bg:#fff4d6;--warn-ink:#6b4a00;--bad-bg:#fde4e1;--bad-ink:#7a1d12;--display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;--body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c171f;--surface:#14232d;--surface-2:#192c38;--ink:#e8f0f4;--muted:#93a8b5;--line:#28404f;--accent:#3ec99a;--accent-ink:#06231a;--accent-soft:#123a2e;--warn-bg:#3a2f10;--warn-ink:#f2d78a;--bad-bg:#3d1a16;--bad-ink:#f5b3aa;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0c171f;--surface:#14232d;--surface-2:#192c38;--ink:#e8f0f4;--muted:#93a8b5;--line:#28404f;--accent:#3ec99a;--accent-ink:#06231a;--accent-soft:#123a2e;--warn-bg:#3a2f10;--warn-ink:#f2d78a;--bad-bg:#3d1a16;--bad-ink:#f5b3aa;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 var(--body)}
+.sitenav{background:var(--surface);border-bottom:1px solid var(--line)}
+.sitenav .in{max-width:1180px;margin:0 auto;padding:0 16px;display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.sitenav a{color:var(--ink);text-decoration:none;padding:12px;font-weight:600;font-size:15px;min-height:44px;display:inline-flex;align-items:center;border-bottom:3px solid transparent}
+.sitenav a.brand{font-family:var(--display);font-size:24px;margin-right:8px;color:var(--accent)}
+.sitenav a[aria-current="page"]{border-bottom-color:var(--accent)}
+@media all{.sitenav .in{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-right:28px;
+  -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+  .sitenav .in::-webkit-scrollbar{display:none}.sitenav a{flex:0 0 auto;padding:12px 10px;font-size:14px}.sitenav a.brand{font-size:20px;margin-right:2px}}
+.sitenav a.soon{color:var(--muted);font-weight:500;pointer-events:none}
+.sitenav a.soon::after{content:"soon";font-size:11px;margin-left:6px;padding:1px 6px;border-radius:99px;border:1px solid var(--line)}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 40px;display:flex;flex-direction:column;gap:16px}
+h1{font-family:var(--display);font-size:40px;line-height:1;margin:0;text-wrap:balance}
+.sub{color:var(--muted);margin:6px 0 0;max-width:64ch}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.row .grow{flex:2 1 260px}.row .sm{flex:1 1 130px}
+label.f{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+input[type=text],select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--surface-2);color:var(--ink);font:inherit}
+button{font:inherit;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);padding:8px 16px;cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-family:var(--display);font-size:22px;letter-spacing:.03em;font-weight:600;padding:6px 32px}
+button:disabled{opacity:.6;cursor:progress}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.hint{color:var(--muted);font-size:13px;margin:6px 0 0}
+.banner{border-radius:8px;padding:10px 12px;font-size:14px;margin-bottom:8px}
+.banner.error{background:var(--bad-bg);color:var(--bad-ink)}
+.banner.note{background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.banner.sample{background:var(--warn-bg);color:var(--warn-ink)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{text-align:right;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:8px 10px;font-weight:600;white-space:nowrap}
+th:nth-child(1),th:nth-child(2),td:nth-child(1),td:nth-child(2){text-align:left}
+td{padding:9px 10px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+td.tm{font-weight:600}
+td.last{font-family:var(--display);font-size:24px;font-weight:700;color:var(--accent)}
+tr.in td{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
+.explain{font-size:14px;color:var(--muted);display:flex;flex-direction:column;gap:6px}.explain b{color:var(--ink)}
+.controls{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:700px){.controls{grid-template-columns:1fr 1fr}.controls .wide{grid-column:1/-1}}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 12px}
+.tabs button{min-height:40px;padding:4px 16px;font-weight:700;font-family:var(--display);font-size:20px;letter-spacing:.03em}
+.tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.pos{display:inline-block;min-width:30px;text-align:center;font-size:11px;font-weight:700;border-radius:4px;padding:2px 4px;margin-right:6px;color:#fff;vertical-align:1px}
+.pos.QB{background:#c2410c}.pos.RB{background:#0f766e}.pos.WR{background:#1d4ed8}.pos.TE{background:#7c3aed}
+.inj{font-size:11px;font-weight:700;color:var(--bad-ink);background:var(--bad-bg);border-radius:4px;padding:1px 5px;margin-left:4px}
+.inj.q{color:var(--warn-ink);background:var(--warn-bg)}
+.rk td.pn{white-space:normal;text-align:left;font-weight:600;min-width:150px}
+.rk td.pn small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.rk td.own{text-align:left;white-space:normal;min-width:110px;font-size:14px}
+.rk th.own{text-align:left}
+.rk td.own.fa{color:var(--muted);font-style:italic}
+.rk td.sc{font-family:var(--display);font-size:22px;font-weight:700;color:var(--accent)}
+.rk td.res small{display:block;color:var(--muted);font-size:12px}
+.rk tr.mine td{background:color-mix(in srgb,var(--accent-soft) 55%,transparent)}
+.rk tr.off td{color:var(--muted)}
+.rk tr.off td.sc{color:var(--muted);font-size:14px;font-family:var(--body)}
+.rk td.n0{color:var(--muted)}
+.own-sm{display:none}
+@media(max-width:700px){.rk th.own,.rk td.own{display:none}.own-sm{display:block;color:var(--ink);opacity:.8}.rk td,.rk th{padding:8px 4px}.rk th{font-size:11px;letter-spacing:.03em}
+  .rk td.pn{min-width:0;font-size:15px}.rk td.sc{font-size:19px}.rk .pos{display:none}.rk td:first-child{padding-left:0}
+  .tabs button{padding:4px 12px;font-size:18px;flex:1 1 0}.panel.rkp{padding:12px 10px}}
+.more{display:flex;justify-content:center;margin-top:12px}
+th button.sort{background:none;border:0;padding:4px 0;min-height:32px;font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:3px}
+th button.sort .arr{opacity:0;font-size:10px}th button.sort:hover .arr{opacity:.45}
+th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacity:1}
+@media(max-width:700px){th button.sort{gap:1px}th:not([aria-sort]) button.sort .arr{display:none}}
+.mix{display:grid;grid-template-columns:1fr 1fr auto;gap:12px 20px;align-items:end;margin-top:14px}
+@media(max-width:700px){.mix{grid-template-columns:1fr}.mix button{justify-self:start}}
+.sl{display:grid;grid-template-columns:1fr 52px;align-items:center;column-gap:10px}.sl label{grid-column:1/-1}
+.sl input[type=range]{width:100%;min-height:36px;accent-color:var(--accent)}
+.sl output{font-family:var(--display);font-size:24px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+
+/* start or sit */
+.ss-viz{--s1:#257de0;--s2:#f47230;--s3:#00b894;--empty:var(--line)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .ss-viz{--s1:#338ced;--s2:#e76624;--s3:#00a888}}
+:root[data-theme="dark"] .ss-viz{--s1:#338ced;--s2:#e76624;--s3:#00a888}
+.ss-opts{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:700px){.ss-opts{grid-template-columns:1fr 1fr}.ss-opts .wide{grid-column:1/-1}}
+.switch{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;cursor:pointer;margin-top:12px;flex-wrap:wrap}
+.switch input{appearance:none;-webkit-appearance:none;width:46px;height:26px;border-radius:99px;background:var(--line);position:relative;cursor:pointer;margin:0;transition:background .2s;flex:0 0 auto}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .2s}
+.switch input:checked{background:var(--accent)}.switch input:checked::after{left:23px}
+.switch small{font-weight:500;color:var(--muted);font-size:13px}
+.two-col{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.two-col{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
+h2{font-family:var(--display);font-size:26px;margin:0 0 8px}
+h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:14px 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;min-height:40px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--c,var(--accent));background:var(--surface-2);color:var(--ink);border-radius:99px;padding:3px 4px 3px 10px;font-size:14px;font-weight:600;min-height:36px}
+.chip i{width:10px;height:10px;border-radius:50%;background:var(--c);display:inline-block}
+.chip button{min-height:28px;width:28px;padding:0;border-radius:50%;border:0;background:transparent;font-size:18px;line-height:1;color:var(--muted)}
+.chips .empty{color:var(--muted);font-size:14px}
+.plist{border:1px solid var(--line);border-radius:8px;max-height:340px;overflow:auto}
+.prow{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:6px 10px;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;text-align:left;cursor:pointer;color:var(--ink)}
+.prow:first-child{border-top:0}
+.prow:hover:not(:disabled){background:var(--surface-2)}
+.prow[aria-pressed="true"]{background:color-mix(in srgb,var(--accent-soft) 70%,transparent)}
+.prow:disabled{opacity:.45;cursor:not-allowed}
+.prow .nm{flex:1 1 auto;min-width:0;font-weight:600}
+.prow .nm small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.prow .val{font-family:var(--display);font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.prow .ck{width:22px;height:22px;border-radius:6px;border:2px solid var(--line);display:inline-flex;align-items:center;justify-content:center;font-size:14px;flex:0 0 auto}
+.prow[aria-pressed="true"] .ck{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.rule{font-size:13px;color:var(--muted);margin:8px 0 0}
+.result{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.donut{width:220px;height:220px;max-width:100%}
+.donut circle.seg{fill:none;stroke-width:30;transition:stroke-dasharray .5s ease,stroke-dashoffset .5s ease;cursor:pointer}
+.donut circle.track{fill:none;stroke:var(--empty);stroke-width:30}
+.donut text{pointer-events:none}.donut .big{font-family:var(--display);font-size:46px;font-weight:700;fill:var(--ink)}
+.donut .lab{font-size:13px;fill:var(--muted)}
+@media(prefers-reduced-motion:reduce){.donut circle.seg{transition:none}}
+.verdict{font-family:var(--display);font-size:28px;font-weight:700;line-height:1.15;max-width:30ch;text-wrap:balance}
+.verdict.muted{color:var(--muted);font-size:22px}
+.legend{display:flex;flex-direction:column;gap:6px;width:100%;max-width:420px}
+.legend .li{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);text-align:left}
+.legend .li.hot{background:var(--surface-2)}
+.legend .sw{width:14px;height:14px;border-radius:4px;background:var(--c);flex:0 0 auto}
+.legend .nm{flex:1 1 auto;font-weight:600}
+.legend .pc{font-family:var(--display);font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.tag{font-size:11px;font-weight:700;letter-spacing:.05em;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+.tag.start{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.cmp td.pn{text-align:left;white-space:normal;font-weight:600}
+.cmp td.pn small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.cmp td.sc{font-family:var(--display);font-size:20px;font-weight:700;color:var(--accent)}
+.cmp .sw{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:6px}
+@media(max-width:700px){.cmp td.sc s{display:none}.cmp .hide-sm{display:none}.cmp td,.cmp th{padding:8px 5px}}
+.wxb{display:inline-block;font-size:11px;font-weight:700;border-radius:4px;padding:1px 6px;margin-left:4px;background:var(--warn-bg);color:var(--warn-ink);vertical-align:1px}
+.wxb.calm{background:var(--surface-2);color:var(--muted);border:1px solid var(--line);font-weight:600}
+.cmp td.wx{text-align:left;white-space:normal;font-size:13px;min-width:110px}
+.cmp td.sc s{color:var(--muted);font-family:var(--body);font-size:12px;font-weight:500;margin-right:4px}
+.search{margin-top:6px;width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--surface-2);color:var(--ink);font:inherit}
+</style>
+<script>
+/* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
+   copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
+(function () {
+  var MINE = "2026-12-14a";
+  try {
+    fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
+      if (!v || !v.version || v.version === MINE) return;
+      var u = new URL(location.href);
+      if (u.searchParams.get("v") === v.version) return;          // already tried: don't loop
+      u.searchParams.set("v", v.version);
+      location.replace(u.toString());
+    }).catch(function () {});
+  } catch (e) {}
+})();
+</script>
+<script src="leagues.js?v=2026-12-14a"></script>
+<style>
+.stabs{display:flex;gap:6px;margin:12px 0 4px}.stabs a{padding:8px 16px;border-radius:999px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;background:var(--surface)}
+#wxRow[hidden]{display:none}
+.stabs a[aria-current="page"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.op-opts{display:grid;gap:12px;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+@media(max-width:600px){.op-opts{grid-template-columns:1fr}}
+.oplist{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;margin-top:8px}
+.oplist label{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);cursor:pointer;min-height:44px;font-weight:600}
+.oplist label small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.oplist input{width:18px;height:18px;flex:none;accent-color:var(--accent)}
+@media(max-width:600px){.oplist{grid-template-columns:1fr 1fr;gap:5px}.oplist label{padding:6px 8px;gap:6px;font-size:14px;line-height:1.2}.oplist label .av{display:none}.oplist label small{font-size:11px}}
+.opbtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.opbtns button{min-height:36px;padding:6px 12px;font-size:14px}
+.mebar{display:flex;align-items:center;gap:12px;margin:0 0 12px}.mebar > span:last-child{min-width:0}
+.mebar b{font-family:var(--display);font-size:26px}
+.av{position:relative;display:inline-flex;flex:none;width:32px;height:32px;border-radius:50%;overflow:hidden;background:var(--line);vertical-align:middle}
+.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+.av i{display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-style:normal;font-size:12px;font-weight:700;color:var(--muted)}
+table.op{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+table.op th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:right;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.op th:first-child,table.op th:nth-child(2){text-align:left}
+table.op td{padding:10px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+table.op td.tm{text-align:left;white-space:normal}
+table.op td.tm .tw{display:flex;align-items:center;gap:8px;font-weight:700}
+table.op td.tm small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+table.op td.win{font-family:var(--display);font-size:24px;font-weight:700}
+table.op tr.best td{background:var(--accent-soft)}
+table.op tr.best td.win{color:var(--accent)}
+table.op tr.orow{cursor:pointer}
+table.op tr.orow:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.bar{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:4px;overflow:hidden;min-width:60px}
+.bar i{display:block;height:100%;background:var(--accent)}
+.flag{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:4px;margin:2px 4px 0 0;background:var(--warn-bg);color:var(--warn-ink)}
+tr.drow td{background:var(--surface-2);white-space:normal;text-align:left;padding:10px}
+.lus{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:600px){.lus{grid-template-columns:1fr}}
+.lus h4{margin:0 0 6px;font-size:15px}
+.lus table{width:100%;border-collapse:collapse;font-size:14px}
+.lus td{padding:4px 4px;border-bottom:1px solid var(--line);text-align:left}.lus td.n{text-align:right;font-variant-numeric:tabular-nums}
+.lus td .ps{display:inline-block;min-width:34px;font-size:11px;font-weight:700;color:var(--muted)}
+@media(max-width:600px){table.op .hs{display:none}table.op td.win{font-size:21px}}
+</style>
+</head>
+<body>
+<nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html">Power Rankings</a><a href="odds.html" aria-current="page">Playoff Tools</a><a href="analysis.html">League Analysis</a><a href="hof.html">Hall of Fame</a></div></nav>
+<div class="wrap">
+  <header>
+    <h1>Playoff Tools</h1>
+    <p class="sub">Playoff odds for the rest of the season, and the best opponent to pick if your league lets top seeds choose.</p>
+    <nav class="stabs" aria-label="Playoff Tools"><a href="odds.html">Odds Simulator</a><a href="picker.html" aria-current="page">Opponent Picker</a></nav>
+  </header>
+  <section class="panel" aria-label="League">
+    <div class="row">
+      <div class="grow"><label class="f" for="leagueId">Sleeper league ID</label><input id="leagueId" type="text" inputmode="numeric" autocomplete="off" placeholder="e.g. 1326964109681385472"></div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button id="run" class="primary" type="button">Load league</button>
+      <button id="demo" type="button">Use sample data</button>
+    </div>
+  </section>
+  <section id="status" aria-live="polite"></section>
+  <div id="app" hidden>
+    <section class="panel" aria-label="Options">
+      <div class="op-opts">
+        <div><label class="f" for="team">Your team</label><select id="team"></select></div>
+        <div><label class="f" for="week">Week</label><select id="week"></select></div>
+      </div>
+      <label class="switch" id="wxRow" style="margin-top:10px"><input id="wxOn" type="checkbox" role="switch"> Weather <small id="wxNote">Next week only</small></label>
+      <h2 style="margin:16px 0 0;font-size:18px">Opponents to compare</h2>
+      <div class="opbtns"><button type="button" id="opPlayoff">Playoff teams</button><button type="button" id="opAll">All teams</button><button type="button" id="opNone">None</button></div>
+      <div class="oplist" id="opList"></div>
+      <p class="hint" id="opHint"></p>
+    </section>
+    <section class="panel" aria-labelledby="resH">
+      <h2 id="resH">Who you have the best chance to beat</h2>
+      <div class="mebar" id="meBar"></div>
+      <div class="scroll"><table class="op"><thead><tr><th>Win %</th><th>Opponent</th><th>Their proj.</th><th class="hs">Their range</th><th>Margin</th><th class="hs">Lineup's season avg</th></tr></thead><tbody id="opBody"></tbody></table></div>
+      <p class="hint" id="resNote"></p>
+    </section>
+  </div>
+  <section class="panel explain">
+    <div><b>What it answers.</b> If your league lets top seeds pick their playoff opponent, who do you have the best chance to beat? Pick your team and the week, check the teams you could pick, and each one gets your chance to win that week. Tap an opponent to see both lineups.</div>
+    <div><b>Lineups.</b> Every team plays the best lineup it would set before kickoff from its roster today, by expected points. Rosters can still change before the week (waivers, trades), so an early pick is a snapshot.</div>
+    <div><b>Expected points.</b> The same as Player Rankings (Weekly) by default: Sleeper's projection for that week, blended with each player's points per game he played this season, in your league's scoring. Because it's per game played and follows the player, injured weeks don't drag a player down, and a player traded or picked up mid-season brings his own numbers. Kickers and defenses use the same blend.</div>
+    <div><b>The simulation.</b> 10,000 simulated weeks for each matchup. Each starter scores a random amount around his expected points, with a spread from how much his scoring has swung this season, pulled toward a typical swing for his position (QBs are steadier) when he has few games; scores can't go below 0. Win % is the share of simulated weeks you outscore them (a tie counts half). The same simulated weeks of yours are used against every opponent, so the comparison is fair.</div>
+    <div><b>Next week only.</b> The injury report counts: Questionable players play 78% of the time and Doubtful 10% (the same as Playoff Odds), and when a starter sits, the lineup is reset with whoever plays. If nobody on the roster can fill a spot, it counts 0 and is flagged: the tool doesn't assume a waiver pickup. With Weather on, the National Weather Service forecast for outdoor games lowers expected points (and raises defenses' a little), like Player Rankings. Later weeks use Sleeper's projections only, since forecasts and injury reports don't reach that far.</div>
+    <div><b>Columns.</b> Projected is the average of the simulated weeks. Range is a bad week to a good week (1 in 10 lower, 1 in 10 higher). Margin is how many points you win by on average. Lineup's season avg is what that lineup's players have averaged per game this season, for context only; it isn't part of the win %.</div>
+    <div><b>Playoff teams.</b> Once Sleeper has a bracket, it checks the teams in it; before that, the teams in playoff position in the standings (your league's number of playoff teams). You can check or uncheck anyone.</div>
+  </section>
+</div>
+<script src="sleeper-core.js?v=2026-12-14a"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+const saved = store.get("oddsLeague"); if (saved) $("leagueId").value = saved;
+function status(kind, text) { $("status").innerHTML = text ? `<div class="banner ${kind}">${esc(text)}</div>` : ""; }
+const API = "https://api.sleeper.app/v1";
+let B = null, NET = null, POINTS = {}, DONE = 0, PROJ = {}, SCHED = {}, WXW = {}, WB = null, RES = null, notes = [];
+const S = { team: null, week: null, opps: new Set(), wx: store.get("ssWeather") !== "0", open: new Set() };
+let timer = null;
+const later = () => { clearTimeout(timer); timer = setTimeout(compute, 60); };
+function avatar(t) {
+  const ini = String(t.name || "?").replace(/[^\p{L}\p{N} ]/gu, "").trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase() || "?";
+  return `<span class="av">${t.avatar ? `<img src="${esc(t.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}<i>${esc(ini)}</i></span>`;
+}
+function myTeam() {
+  const user = SleeperLeagues.getUser && SleeperLeagues.getUser();
+  const t = user && B.teams.find((x) => String(x.ownerId) === String(user.id));
+  const remembered = B.teams.find((x) => String(x.rid) === store.get("wkMine"));
+  return (t || remembered || B.teams[0]).rid;
+}
+// teams in the playoffs: Sleeper's bracket once it exists, else the standings' playoff spots
+function playoffTeams() {
+  const inBracket = new Set();
+  for (const m of WB || []) for (const k of ["t1", "t2"]) if (typeof m[k] === "number") inBracket.add(m[k]);
+  if (inBracket.size) return { set: inBracket, from: "bracket" };
+  const n = +((B.league.settings || {}).playoff_teams) || 6;
+  if (!B.gp) return { set: new Set(B.teams.map((t) => t.rid)), from: "none" };
+  const order = B.teams.slice().sort((a, b) => b.wins - a.wins || a.losses - b.losses || b.pf - a.pf);
+  return { set: new Set(order.slice(0, n).map((t) => t.rid)), from: "standings", n };
+}
+function drawOpps() {
+  const rec = (t) => `${t.wins}-${t.losses}${t.ties ? "-" + t.ties : ""}`;
+  $("opList").innerHTML = B.teams.filter((t) => t.rid !== S.team).map((t) =>
+    `<label><input type="checkbox" value="${t.rid}"${S.opps.has(t.rid) ? " checked" : ""}>${avatar(t)}<span>${esc(t.name)}<small>${rec(t)} · ${t.pf.toFixed(1)} PF</small></span></label>`).join("");
+  const P = playoffTeams();
+  $("opHint").textContent = P.from === "bracket" ? "Playoff teams are the teams in Sleeper's bracket." : P.from === "standings" ? `Playoff teams are the top ${P.n} in the standings right now (wins, then points for).` : "No games yet, so every team counts as a playoff team.";
+}
+function weeks() {
+  const first = Math.max(B.cw, B.regEnd + 1, 1), out = [];
+  for (let w = first; w <= 18; w++) out.push(w);
+  return out;
+}
+function wxFor(pid, pos, team) {
+  if (!S.wx || S.week !== B.cw || !WXW[S.week]) return null;
+  const { info } = SleeperCore.teamWeather(SCHED[S.week], WXW[S.week], String(team || "").toUpperCase());
+  if (!info || info.kind !== "forecast") return null;
+  const pen = SleeperCore.weatherPenalty(info.sum, pos);
+  if (!pen.pct) return null;
+  return { pct: pos === "DEF" ? -pen.pct : pen.pct, parts: pen.parts };          // defenses get a boost
+}
+let wxLoading = false;
+async function ensureWeather() {
+  if (S.week !== B.cw || WXW[S.week] || wxLoading || !SCHED[S.week]) return;
+  wxLoading = true;
+  try { await SleeperCore.addKickoffs(NET, SCHED, B.season, S.week).catch(() => 0); WXW[S.week] = await SleeperCore.weekWeather(NET, SCHED[S.week]); } catch (e) { WXW[S.week] = {}; }
+  wxLoading = false; later();
+}
+async function compute() {
+  if (!B) return;
+  const w = S.week;
+  $("wxRow").hidden = w !== B.cw;
+  if (!(w in PROJ)) { SleeperLeagues.progress(`Getting Sleeper projections for week ${w}…`); PROJ[w] = B.proj[w] || (await SleeperCore.loadWeekRows(NET, B.season, w)); SleeperLeagues.progress(""); }
+  if (!PROJ[w]) { status("error", `Sleeper projections for week ${w} could not be loaded. Try again or pick another week.`); return; }
+  if (S.wx && w === B.cw) ensureWeather();
+  status(notes.length ? (SAMPLE ? "sample" : "note") : "", notes.join(" "));
+  RES = SleeperCore.opponentPicker(B, { week: w, projRows: PROJ[w], points: POINTS, done: DONE, me: S.team, opps: [...S.opps],
+    projWeight: SleeperCore.weeklyDefaultProj(B, w, DONE), wx: wxFor });
+  draw();
+}
+const f1 = (x) => x.toFixed(1);
+function flags(T) {
+  const out = [];
+  for (const p of T.lineup) {
+    if (p.play < 1) out.push(`${p.name} ${p.injury === "Doubtful" ? "D" : "Q"}`);
+    if (p.wx) out.push(`${p.name} ${p.wx.pct > 0 ? "−" : "+"}${Math.round(Math.abs(p.wx.pct) * 100)}% weather`);
+  }
+  const emptySlots = B.slots.length - T.lineup.length;
+  if (emptySlots > 0) out.push(`${emptySlots} empty lineup spot${emptySlots === 1 ? "" : "s"}`);
+  return out;
+}
+function lineupTable(T, title) {
+  const order = (p) => ["QB", "RB", "WR", "TE", "K", "DEF"].indexOf(p.pos);
+  const rows = T.lineup.slice().sort((a, b) => order(a) - order(b) || b.mu - a.mu);
+  return `<div><h4>${esc(title)}</h4><table><tbody>${rows.map((p) => `<tr><td><span class="ps">${p.pos}</span>${esc(p.name)} <small class="hint">${esc(p.nfl)}${p.injury ? " · " + esc(p.injury) : ""}${p.wx ? ` · ${p.wx.pct > 0 ? "−" : "+"}${Math.round(Math.abs(p.wx.pct) * 100)}% weather` : ""}</small></td><td class="n">${f1(p.mu)}</td></tr>`).join("")}
+    <tr><td><b>Expected</b></td><td class="n"><b>${f1(T.expected)}</b></td></tr></tbody></table></div>`;
+}
+function draw() {
+  if (!RES) return;
+  const me = RES.me;
+  $("meBar").innerHTML = `${avatar(me)}<span><b>${esc(me.name)}</b><br><span class="hint">Week ${RES.week}: projected ${f1(me.mean)} (range ${Math.round(me.p10)}–${Math.round(me.p90)}) · lineup's season avg ${f1(me.seasonAvg)}</span></span>`;
+  if (!RES.rows.length) { $("opBody").innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px;white-space:normal">Check at least one opponent above.</td></tr>`; $("resNote").textContent = ""; return; }
+  const best = RES.rows[0];
+  $("opBody").innerHTML = RES.rows.map((r) => {
+    const fl = flags(r), open = S.open.has(r.rid);
+    return `<tr class="orow${r === best ? " best" : ""}" data-rid="${r.rid}" tabindex="0" aria-expanded="${open}"><td class="win">${Math.round(r.win * 100)}%<span class="bar"><i style="width:${(r.win * 100).toFixed(1)}%"></i></span></td>
+      <td class="tm"><span class="tw">${avatar(r)}<span>${esc(r.name)}${r === best ? ` <small style="color:var(--accent);font-weight:700">Best pick</small>` : ""}${fl.length ? `<small>${fl.map((x) => `<span class="flag">${esc(x)}</span>`).join("")}</small>` : ""}</span></span></td>
+      <td>${f1(r.mean)}</td><td class="hs">${Math.round(r.p10)}–${Math.round(r.p90)}</td><td>${r.margin >= 0 ? "+" : "−"}${f1(Math.abs(r.margin))}</td><td class="hs">${f1(r.seasonAvg)}</td></tr>` +
+      (open ? `<tr class="drow"><td colspan="6"><div class="lus">${lineupTable(me, me.name)}${lineupTable(r, r.name)}</div></td></tr>` : "");
+  }).join("");
+  const myFl = flags(me);
+  $("resNote").textContent = `${RES.sims.toLocaleString()} simulated weeks per matchup. Expected points: ${Math.round(RES.projWeight * 100)}% Sleeper projection, ${100 - Math.round(RES.projWeight * 100)}% season average (the Player Rankings default for week ${RES.week}).` +
+    (RES.nextWeek ? ` Week ${RES.week} is next, so the injury report${S.wx ? " and weather" : ""} count.` : ` Week ${RES.week} isn't next, so it uses projections only (no injury report or weather yet).`) +
+    (myFl.length ? ` Your lineup: ${myFl.join(", ")}.` : "") + ` Tap a team to see both lineups.`;
+}
+let SAMPLE = false;
+function start(sample) {
+  $("app").hidden = false;
+  const W = weeks();
+  if (!W.length) { status("note", "The season is over: no weeks 15–18 left to simulate."); $("app").hidden = true; return; }
+  S.week = W.includes(S.week) ? S.week : W[0];
+  $("week").innerHTML = W.map((w) => `<option value="${w}">Week ${w}${w === B.cw ? " (next)" : ""}${w > B.lastWeek ? " (after your playoffs)" : ""}</option>`).join("");
+  $("week").value = S.week;
+  S.team = myTeam();
+  $("team").innerHTML = B.teams.map((t) => `<option value="${t.rid}"${t.rid === S.team ? " selected" : ""}>${esc(t.name)}</option>`).join("");
+  S.opps = new Set([...playoffTeams().set].filter((rid) => rid !== S.team));
+  $("wxOn").checked = S.wx;
+  S.open = new Set();
+  drawOpps();
+  notes = B.notes.filter((n) => !/rest of the season|Projections were missing/i.test(n));
+  if (sample) notes.unshift("Sample data. These are made-up teams and players so you can try it. Enter your league ID and press Load league for your real league.");
+  return compute();
+}
+async function go(sample) {
+  const id = $("leagueId").value.trim();
+  if (!sample && !/^\d{6,}$/.test(id)) { status("error", "Enter your Sleeper league ID (a long number), then press Load league."); return; }
+  if (!sample) store.set("oddsLeague", id);
+  $("run").disabled = $("demo").disabled = true;
+  let steps = 5;
+  try {
+    SAMPLE = !!sample;
+    NET = sample ? SleeperCore.makeSampleNet() : SleeperCore.liveNet;
+    B = await SleeperCore.loadLeague(NET, sample ? "sample" : id, (t, i, n) => { steps = n + 1; SleeperLeagues.progress(t, i, steps); });
+    PROJ = {}; POINTS = {}; WXW = {};
+    DONE = Math.min(B.cw - 1, B.lastWeek);
+    SleeperLeagues.progress("Reading every week's player stats…", steps, steps);
+    const wks = Array.from({ length: Math.max(0, DONE) }, (_, i) => i + 1);
+    const [rows, sched, wb] = await Promise.all([Promise.all(wks.map((w) => SleeperCore.loadWeekRows(NET, B.season, w, "stats"))),
+      SleeperCore.loadSchedule(NET, B.season).catch(() => ({})), NET.fetchJson(`${API}/league/${B.leagueId}/winners_bracket`).catch(() => [])]);
+    SCHED = sched || {}; WB = wb || [];
+    wks.forEach((w, i) => { POINTS[w] = SleeperCore.weekPoints(B, rows[i], w); });
+    await start(sample);
+  } catch (e) {
+    const msg = String(e && e.message || e);
+    status("error", /fetch|network|abort/i.test(msg) ? "Could not reach Sleeper. Check the league ID and your connection, then try again." : msg);
+  } finally { $("run").disabled = $("demo").disabled = false; }
+}
+$("team").addEventListener("change", () => { S.team = +$("team").value; store.set("wkMine", String(S.team)); S.opps.delete(S.team); S.open = new Set(); drawOpps(); later(); });
+$("week").addEventListener("change", () => { S.week = +$("week").value; S.open = new Set(); compute(); });
+$("wxOn").addEventListener("change", () => { S.wx = $("wxOn").checked; store.set("ssWeather", S.wx ? "1" : "0"); later(); });
+$("opList").addEventListener("change", (e) => { const c = e.target.closest("input[type=checkbox]"); if (!c) return; if (c.checked) S.opps.add(+c.value); else S.opps.delete(+c.value); later(); });
+$("opPlayoff").addEventListener("click", () => { S.opps = new Set([...playoffTeams().set].filter((r) => r !== S.team)); drawOpps(); later(); });
+$("opAll").addEventListener("click", () => { S.opps = new Set(B.teams.map((t) => t.rid).filter((r) => r !== S.team)); drawOpps(); later(); });
+$("opNone").addEventListener("click", () => { S.opps = new Set(); drawOpps(); later(); });
+function toggleRow(e) {
+  const tr = e.target.closest("tr.orow"); if (!tr) return;
+  if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return;
+  if (e.type === "keydown") e.preventDefault();
+  const rid = +tr.dataset.rid;
+  if (S.open.has(rid)) S.open.delete(rid); else S.open.add(rid);
+  draw();
+}
+$("opBody").addEventListener("click", toggleRow);
+$("opBody").addEventListener("keydown", toggleRow);
+$("run").addEventListener("click", () => go(false));
+$("demo").addEventListener("click", () => go(true));
+$("leagueId").addEventListener("keydown", (e) => { if (e.key === "Enter") go(false); });
+</script>
+</body>
+</html>

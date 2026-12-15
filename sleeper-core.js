@@ -1313,6 +1313,86 @@
       low: Math.max(0, info[i].mu - z90 * info[i].sd), high: info[i].mu + z90 * info[i].sd }));
   }
 
+  /* ---------------- opponent picker: who do I have the best chance to beat? ----------------
+     Each team plays the best lineup it would set before kickoff (by expected points), then that lineup is
+     simulated. A player's expected points: QB/RB/WR/TE use the weekly rankings score (Sleeper's projection for
+     the week blended with his season points per game played, the Player Rankings default); kickers and defenses
+     the same blend from their own numbers. Weather (o.wx) lowers expected points; in the next week, Questionable
+     players play 78% of the time and Doubtful 10% (Out: 0), and the lineup is reset to whoever plays. A week is
+     normal(expected, sd) per player, floored at 0, with sd from his own swings pulled toward a typical swing
+     (the Start or Sit model). Same random draws for your team against every opponent, fixed seed. */
+  const OP_SIMS = 10000, OP_PLAY = { Questionable: 0.78, Doubtful: 0.10, Out: 0, IR: 0, PUP: 0, Sus: 0, NA: 0 };
+  function opponentPicker(b, o) {
+    const info = (pid) => b.db[pid] || b.rowInfo[pid] || {};
+    const pw = Number.isFinite(o.projWeight) ? o.projWeight : WEEKLY_PROJ;
+    const wr = weeklyRankings(b, { week: o.week, projRows: o.projRows, points: o.points, done: o.done, form: "season", projWeight: pw });
+    const byPid = {};
+    for (const r of wr.rows) byPid[r.pid] = r;
+    const projKD = {};
+    for (const r of o.projRows || []) {
+      const pid = rowPid(r); if (!pid) continue;
+      const pos = mainPos(info(pid)) || mainPos(r.player) || mainPos(r);
+      if (pos === "K" || pos === "DEF") projKD[pid] = num(projPoints(r, b.scoring, pos));
+    }
+    const histOf = (pid) => { const h = []; for (let w = 1; w <= o.done; w++) { const x = o.points[w] && o.points[w][pid]; if (x && x.played) h.push(num(x.pts)); } return h; };
+    const nextWeek = o.week === b.cw;
+    const player = (pid) => {
+      const inf = info(pid), pos = mainPos(inf);
+      if (!pos || !Object.values(SLOT_ACCEPTS).some((a) => a.includes(pos))) return null;
+      const hist = histOf(pid), ppg = hist.length ? mean(hist) : null;
+      let mu, proj;
+      if (byPid[pid]) { const r = byPid[pid]; proj = r.proj || 0; mu = r.playing ? r.score : 0; }
+      else { proj = projKD[pid] || 0; mu = proj > 0 ? (ppg === null ? proj : pw * proj + (1 - pw) * ppg) : 0; }
+      const wx = typeof o.wx === "function" && mu > 0 ? o.wx(pid, pos, inf.team) : null;
+      if (wx && wx.pct) mu *= 1 - wx.pct;                          // negative pct: a boost (defenses in bad weather)
+      const inj = inf.injury_status || "";
+      const play = mu <= 0 ? 0 : nextWeek && inj in OP_PLAY ? OP_PLAY[inj] : 1;
+      const typical = Math.max(3, (pos === "QB" ? 0.35 : 0.5) * mu);
+      let sd = typical;
+      if (hist.length >= 2) { const m = mean(hist), v = hist.reduce((a, x) => a + (x - m) ** 2, 0) / (hist.length - 1), n = hist.length - 1; sd = Math.sqrt((n * v + SS_PRIOR_GAMES * typical * typical) / (n + SS_PRIOR_GAMES)); }
+      return { pid, pos, name: inf.full_name || [inf.first_name, inf.last_name].filter(Boolean).join(" ") || pid, nfl: inf.team || "", injury: inj, proj, mu, sd, play, ppg, wx: wx && wx.pct ? wx : null };
+    };
+    const teamOf = (rid) => {
+      const t = b.teams.find((x) => x.rid === rid);
+      const pl = t.players.map(player).filter(Boolean);
+      const lineupFor = (avail) => bestLineup(pl.filter((p) => avail(p) && p.mu > 0).map((p) => ({ ...p, pts: p.mu })), b.slots, {}).used;
+      const exp = lineupFor((p) => p.play > 0);                       // the lineup he'd set if everyone who might play does
+      return { rid, name: t.name, owner: t.owner, avatar: t.avatar || "", players: pl, lineup: exp, lineupFor,
+        expected: exp.reduce((a, p) => a + p.mu * p.play, 0),
+        seasonAvg: exp.reduce((a, p) => a + (p.ppg === null ? p.mu : p.ppg), 0),
+        uncertain: pl.filter((p) => p.play > 0 && p.play < 1) };
+    };
+    // simulate one team's week: who plays, the lineup he'd set, then each starter's points
+    let seed = 20261214 >>> 0;
+    const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const gauss = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+    const simTeam = (T, out) => {
+      const cache = new Map();
+      for (let s = 0; s < out.length; s++) {
+        let key = "";
+        for (const p of T.uncertain) key += rnd() < p.play ? "1" : "0";
+        let lu = cache.get(key);
+        if (!lu) { const on = new Set(T.uncertain.filter((p, i) => key[i] === "1").map((p) => p.pid)); lu = T.lineupFor((p) => p.play >= 1 || on.has(p.pid)); cache.set(key, lu); }
+        let x = 0;
+        for (const p of lu) x += Math.max(0, p.mu + p.sd * gauss());
+        out[s] = x;
+      }
+      return out;
+    };
+    const pctl = (arr, q) => { const a = Float64Array.from(arr).sort(); return a[Math.min(a.length - 1, Math.max(0, Math.round(q * (a.length - 1))))]; };
+    const sims = o.sims || OP_SIMS;
+    const me = teamOf(o.me), mine = simTeam(me, new Float64Array(sims));
+    const meSummary = { mean: mine.reduce((a, x) => a + x, 0) / sims, p10: pctl(mine, 0.1), p90: pctl(mine, 0.9) };
+    const rows = (o.opps || []).filter((rid) => rid !== o.me).map((rid) => {
+      const T = teamOf(rid), theirs = simTeam(T, new Float64Array(sims));
+      let w = 0, marg = 0;
+      for (let s = 0; s < sims; s++) { const d = mine[s] - theirs[s]; marg += d; w += d > 0 ? 1 : d === 0 ? 0.5 : 0; }
+      return { ...T, win: w / sims, margin: marg / sims, mean: theirs.reduce((a, x) => a + x, 0) / sims, p10: pctl(theirs, 0.1), p90: pctl(theirs, 0.9) };
+    });
+    rows.sort((x, y) => y.win - x.win);
+    return { me: { ...me, ...meSummary }, rows, week: o.week, nextWeek, projWeight: pw, sims };
+  }
+
   /* ---------------- weather (Start or Sit) ----------------
      Where each game is played comes from Sleeper's NFL schedule (the home team's stadium). Domes and
      retractable roofs (assumed closed in bad weather) get no weather. Outdoor games use the National
@@ -2125,7 +2205,7 @@
     };
   }
 
-  const api = { API, POSITIONS, weeklyDefaultProj, SOS_POS, dynastyRankings, ensureDynastyInputs, defenseRatings, scheduleStrength, sosRanges, loadDefenseData, sosColor, restOfSeasonRankings, SLOT_ACCEPTS, TIERS, liveNet, makeSampleNet, loadLeague, computeValues, bestLineup,
+  const api = { API, POSITIONS, weeklyDefaultProj, opponentPicker, SOS_POS, dynastyRankings, ensureDynastyInputs, defenseRatings, scheduleStrength, sosRanges, loadDefenseData, sosColor, restOfSeasonRankings, SLOT_ACCEPTS, TIERS, liveNet, makeSampleNet, loadLeague, computeValues, bestLineup,
     lineupStrength, rosterValue, powerRankings, analyzeTrade, earlyFinalWeek, nflWeekFinal, settleToFinishedWeek, recordWithWeek, loadWeekRows, weekPoints, weeklyRankings, kickerRankings, kickerPlayoffRankings, longKickBonus, kickerProfile, describeKicking, kickerPoints, loadLeagueHistory, analyzeSeasons, startSitOdds, STADIUMS, WX, INTERNATIONAL, weatherPenalty, loadSchedule, gameWeather, gameHours, awayFromHome, weekWeather, teamWeather, addKickoffs, gameLocked, computeDynasty, loadSeasonTotals, ageFactor, powerHistory, powerFinal, regularSeasonDone, powerScores, standingsThrough, evaluateTrade, tradeBalance, tradeSuggestions, projPoints, tierFor, zscores,
     settings: { BLEND_2027, ROS_OUT_CREDITS, BENCH_CREDIT, BENCH_COUNT, DONE_WEIGHT, FULL_GAMES, BYE_CREDIT, WAIVER_RANK, STAR_POWER, STREAM_DISCOUNT, ROSTER_WEEKS, QUESTIONABLE, DOUBTFUL, WEEKLY_PROJ, RECENT_GAMES } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
