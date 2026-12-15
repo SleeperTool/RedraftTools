@@ -1318,7 +1318,8 @@
      simulated. A player's expected points: QB/RB/WR/TE use the weekly rankings score (Sleeper's projection for
      the week blended with his season points per game played, the Player Rankings default); kickers and defenses
      the same blend from their own numbers. Weather (o.wx) lowers expected points; in the next week, Questionable
-     players play 78% of the time and Doubtful 10% (Out: 0), and the lineup is reset to whoever plays. A week is
+     players play 78% of the time and Doubtful 10% (Out: 0), and the lineup is reset to whoever plays; a spot nobody
+     on the roster can fill gets the best healthy free agent for it (same blend). A week is
      normal(expected, sd) per player, floored at 0, with sd from his own swings pulled toward a typical swing
      (the Start or Sit model). Same random draws for your team against every opponent, fixed seed. */
   const OP_SIMS = 10000, OP_PLAY = { Questionable: 0.78, Doubtful: 0.10, Out: 0, IR: 0, PUP: 0, Sus: 0, NA: 0 };
@@ -1352,10 +1353,32 @@
       if (hist.length >= 2) { const m = mean(hist), v = hist.reduce((a, x) => a + (x - m) ** 2, 0) / (hist.length - 1), n = hist.length - 1; sd = Math.sqrt((n * v + SS_PRIOR_GAMES * typical * typical) / (n + SS_PRIOR_GAMES)); }
       return { pid, pos, name: inf.full_name || [inf.first_name, inf.last_name].filter(Boolean).join(" ") || pid, nfl: inf.team || "", injury: inj, proj, mu, sd, play, ppg, wx: wx && wx.pct ? wx : null };
     };
+    // free agents: healthy players on no roster with a game that week, best first (they fill spots a roster can't)
+    const owned = new Set(b.teams.flatMap((t) => t.players.map(String)));
+    const faIds = new Set();
+    for (const r of wr.rows) if (!owned.has(r.pid)) faIds.add(r.pid);
+    for (const pid of Object.keys(projKD)) if (!owned.has(pid)) faIds.add(pid);
+    const FA = [...faIds].map(player).filter((p) => p && p.mu > 0 && p.play >= 1 && !p.injury).map((p) => ({ ...p, fa: true })).sort((x, y) => y.mu - x.mu);
+    // best lineup from the roster (tightest slots first, like bestLineup); a spot nobody on the roster can fill
+    // gets the best free agent who fits it
+    const fillLineup = (pool) => {
+      const order = b.slots.slice().sort((x, y) => SLOT_ACCEPTS[x].length - SLOT_ACCEPTS[y].length);
+      const left = pool.filter((p) => p.mu > 0).sort((x, y) => y.mu - x.mu), used = [], taken = new Set();
+      const empty = [];
+      for (const slot of order) {
+        const acc = SLOT_ACCEPTS[slot], i = left.findIndex((p) => acc.includes(p.pos));
+        if (i >= 0) { used.push(left[i]); left.splice(i, 1); } else empty.push(slot);
+      }
+      for (const slot of empty) {
+        const fa = FA.find((p) => SLOT_ACCEPTS[slot].includes(p.pos) && !taken.has(p.pid));
+        if (fa) { used.push(fa); taken.add(fa.pid); }
+      }
+      return used;
+    };
     const teamOf = (rid) => {
       const t = b.teams.find((x) => x.rid === rid);
       const pl = t.players.map(player).filter(Boolean);
-      const lineupFor = (avail) => bestLineup(pl.filter((p) => avail(p) && p.mu > 0).map((p) => ({ ...p, pts: p.mu })), b.slots, {}).used;
+      const lineupFor = (avail) => fillLineup(pl.filter((p) => p.fa || avail(p)));
       const exp = lineupFor((p) => p.play > 0);                       // the lineup he'd set if everyone who might play does
       return { rid, name: t.name, owner: t.owner, avatar: t.avatar || "", players: pl, lineup: exp, lineupFor,
         expected: exp.reduce((a, p) => a + p.mu * p.play, 0),
