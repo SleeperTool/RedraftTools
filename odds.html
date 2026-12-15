@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Playoff Odds | Sleeper Tools</title>
+<title>Playoff Tools: Odds Simulator | Sleeper Tools</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* Layout idea: one settings strip, one Run button, one results table. */
@@ -126,12 +126,14 @@ td.out{white-space:normal;min-width:220px}
   body>*:not(#pdfDoc){display:none!important}
   #pdfDoc{display:block!important}
 }
+.stabs{display:flex;gap:6px;margin:12px 0 4px}.stabs a{padding:8px 16px;border-radius:999px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;background:var(--surface)}
+.stabs a[aria-current="page"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 </style>
 <script>
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-12a";
+  var MINE = "2026-12-14a";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -143,13 +145,15 @@ td.out{white-space:normal;min-width:220px}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-12a"></script>
+<script src="leagues.js?v=2026-12-14a"></script>
 </head>
 <body data-autoload="off">
-<nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html">Power Rankings</a><a href="odds.html" aria-current="page">Playoff Odds</a><a href="analysis.html">League Analysis</a><a href="hof.html">Hall of Fame</a></div></nav>
+<nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html">Power Rankings</a><a href="odds.html" aria-current="page">Playoff Tools</a><a href="analysis.html">League Analysis</a><a href="hof.html">Hall of Fame</a></div></nav>
 <div class="wrap">
   <header>
-    <h1>Playoff Odds</h1>
+    <h1>Playoff Tools</h1>
+    <p class="sub">Playoff odds for the rest of the season, and the best opponent to pick if your league lets top seeds choose.</p>
+    <nav class="stabs" aria-label="Playoff Tools"><a href="odds.html" aria-current="page">Odds Simulator</a><a href="picker.html">Opponent Picker</a></nav>
     <p class="sub">Full simulation of your league: lineups, injuries, bye weeks and live scoring. Enter your Sleeper league ID and press Run.</p>
   </header>
   <section class="panel" aria-label="Settings">
