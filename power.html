@@ -40,18 +40,6 @@ button:disabled{opacity:.6;cursor:progress}
 .banner.sample{background:var(--warn-bg);color:var(--warn-ink)}
 .scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-#results [hidden]{display:none!important}
-.ptabs{display:flex;gap:6px;margin:4px 0 12px}
-.ptabs button{flex:1 1 0;padding:10px 8px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:700;font-size:15px;cursor:pointer}
-.ptabs button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
-#newTbl td,#newTbl th{padding:8px 6px;text-align:right;white-space:nowrap}#newTbl td:nth-child(2),#newTbl th:nth-child(2){text-align:left;white-space:normal}
-#newTbl td.tmn b{display:block}#newTbl td.tmn small,#newTbl td small{display:block;color:var(--muted);font-size:11px;font-weight:600}
-#newTbl td.nsc{font-weight:800;font-size:17px}#newTbl td.mvu{color:#1f8a4c;font-weight:700}#newTbl td.mvd{color:#c0392b;font-weight:700}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) #newTbl td.mvu{color:#4fd18b}:root:not([data-theme="light"]) #newTbl td.mvd{color:#ff8a7a}}
-:root[data-theme="dark"] #newTbl td.mvu{color:#4fd18b}:root[data-theme="dark"] #newTbl td.mvd{color:#ff8a7a}
-#newTbl .sm-rec{display:none}#newTbl .sm-l{display:none}
-@media(max-width:700px){#newTbl .lg-l{display:none}#newTbl .sm-l{display:inline}}
-@media(max-width:700px){#newTbl .hide-sm{display:none}#newTbl .sm-rec{display:inline}#newTbl td,#newTbl th{padding:8px 3px;font-size:14px}#newTbl th{font-size:11px}#newTbl td.nsc{font-size:16px}#newTbl td.tmn{min-width:0;font-size:13.5px}#newTbl td.tmn b{hyphens:none}#newTbl td.tmn small{margin-left:0;max-width:none}#newTbl td small{white-space:normal;max-width:72px;margin-left:auto}#newTbl th{white-space:normal}}
 th{text-align:right;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:8px 10px;font-weight:600;white-space:nowrap}
 th:nth-child(1),th:nth-child(2),td:nth-child(1),td:nth-child(2){text-align:left}
 td{padding:9px 10px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
@@ -195,7 +183,7 @@ td .pill{display:inline-block;font-size:12px;font-weight:600;color:#fff;padding:
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-16l";
+  var MINE = "2026-12-16m";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -207,14 +195,14 @@ td .pill{display:inline-block;font-size:12px;font-weight:600;color:#fff;padding:
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-16l"></script>
+<script src="leagues.js?v=2026-12-16m"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html" aria-current="page">Power Rankings</a><a href="odds.html">Playoff Tools</a><a href="analysis.html">League Analysis</a><a href="hof.html">Hall of Fame</a></div></nav>
 <div class="wrap">
   <header>
     <h1>Power Rankings</h1>
-    <p class="sub">Who's actually good? Record counts 50%, points scored 30% and roster strength 20% (the New Formula tab tries 50% record, 30% all-play, 20% roster). After the regular season the rankings are final, and the Season menu shows past seasons. Enter your Sleeper league ID and press Run.</p>
+    <p class="sub">Who's actually good? Record counts 40%, all-play 40% and roster strength 20%. After the regular season the rankings are final, and the Season menu shows past seasons. Enter your Sleeper league ID and press Run.</p>
   </header>
   <section class="panel" aria-label="Settings">
     <div class="row">
@@ -231,16 +219,6 @@ td .pill{display:inline-block;font-size:12px;font-weight:600;color:#fff;padding:
   <section id="results" hidden aria-label="Rankings">
     <div class="printhead"><h1 id="phLeague"></h1><div class="ph-sub"><b>Power Rankings</b><br><span id="phSub"></span></div></div>
     <div class="exportbar"><div class="seasonbar" id="seasonBar" hidden><label class="f" for="season">Season</label><select id="season"></select></div><button type="button" id="exportPdf">Export PDF</button></div>
-    <nav class="ptabs" role="tablist" aria-label="Power Rankings formula">
-      <button type="button" role="tab" data-pt="cur" aria-selected="true">Current</button>
-      <button type="button" role="tab" data-pt="new" aria-selected="false">New Formula</button>
-    </nav>
-    <section class="panel" id="newPanel" hidden aria-labelledby="newH">
-      <h2 id="newH">New Formula (trial)</h2>
-      <p class="lede">A proposed score, shown next to the current one so you can compare before choosing: <b>50% record, 30% all-play, 20% roster strength</b>. All-play replaces points for. It's your win rate if you played every team every week, so it measures how well you score week to week without schedule luck. Each part is a z-score against the league, scaled so 50 is average, the same as now. Nothing else on the page uses it yet.</p>
-      <p class="lede" id="newSum"></p>
-      <div class="scroll"><table id="newTbl"><thead><tr><th>#</th><th>Team</th><th class="hide-sm">Record</th><th title="Win rate if you played every team every week"><span class="lg-l">All-play</span><span class="sm-l">AP</span></th><th class="hide-sm" title="Trade value of the best starting lineup, plus 15% of the top six bench players">Roster value</th><th title="Score under the new formula, and its tier">New</th><th title="Score and rank under the current formula"><span class="lg-l">Current</span><span class="sm-l">Now</span></th><th title="Spots gained or lost vs the current rankings"><span class="lg-l">Change</span><span class="sm-l">+/−</span></th></tr></thead><tbody id="newBody"></tbody></table></div>
-    </section>
     <p class="meta" id="meta"></p>
     <div class="tiles" id="tiles"></div>
     <div class="legend" id="legend"></div>
@@ -251,30 +229,30 @@ td .pill{display:inline-block;font-size:12px;font-weight:600;color:#fff;padding:
       <div class="chartbox" id="chartbox"></div>
       <details><summary>Show as a table</summary><div class="scroll" style="margin-top:6px"><table id="histTable"></table></div></details>
     </section>
-    <div class="panel scroll" id="tblPanel"><table id="tbl"><thead><tr><th>Rank</th><th>Team</th><th>Tier</th><th>Record</th><th>Points for</th><th title="Trade value of the best starting lineup, plus 15% of the top six bench players">Roster value</th><th>Record z</th><th>Points z</th><th>Roster z</th><th>Score</th></tr></thead><tbody id="body"></tbody></table></div>
+    <div class="panel scroll" id="tblPanel"><table id="tbl"><thead><tr><th>Rank</th><th>Team</th><th>Tier</th><th>Record</th><th title="Win rate if you played every team every week">All-play</th><th>Points for</th><th title="Trade value of the best starting lineup, plus 15% of the top six bench players">Roster value</th><th>Record z</th><th>All-play z</th><th>Roster z</th><th>Score</th></tr></thead><tbody id="body"></tbody></table></div>
   </section>
-  <p class="printfoot">Score = 50% record, 30% points for, 20% roster strength, each as a z-score scaled to 0–100 (50 = league average). Made with Sleeper Tools.</p>
+  <p class="printfoot">Score = 40% record, 40% all-play, 20% roster strength, each as a z-score scaled to 0–100 (50 = league average). Made with Sleeper Tools.</p>
   <section class="panel explain">
-    <div><b>How the score works.</b> Each team gets three numbers: win percentage, total points scored, and roster strength. Each one is turned into a z-score (how far above or below the league average, in standard deviations). The z-scores are weighted 50% record, 30% points and 20% roster, then scaled to a 0–100 score where 50 is average: score = (weighted z + 2.5) ÷ 5 × 100.</div>
+    <div><b>How the score works.</b> Each team gets three numbers: win percentage, all-play win rate, and roster strength. All-play is your record if you played every team every week: it measures how well you score week to week without the luck of your schedule, and it settles fast, since every week counts as 11 games in a 12-team league. Each number is turned into a z-score (how far above or below the league average, in standard deviations). The z-scores are weighted 40% record, 40% all-play and 20% roster, then scaled to a 0–100 score where 50 is average: score = (weighted z + 2.5) ÷ 5 × 100.</div>
     <div><b>Roster strength</b> uses the same player values as the Trade Calculator: rest-of-season value from what each player has done and is projected to do (half each), with a small bye penalty, counting only what he adds over the best free agents. A team's roster value is the total value of its best legal starting lineup, plus 15% of the value of its top six bench players for depth. Stars count extra, because values follow the same curve as the trade calculator.</div>
     <div><b>Tiers.</b> Tap any tier banner, legend chip or tier name on the chart to see what it means and who's in it.</div>
     <div><b>End of the regular season and past seasons.</b> Power rankings cover the regular season only. Once the last regular-season week is final (week 14 in a league whose playoffs start week 15), they become that season's final rankings and stay the same through the playoffs. The Season menu above the rankings shows any earlier season's final rankings. Final rankings use the standings through the last regular-season week, and roster strength is each team's roster that week, rated by what its players scored that season (points per game played, from Sleeper's weekly player points). Movement is from the week before.</div>
-    <div><b>When it updates.</b> Updates after Monday Night Football: a week counts only once every game of it is final, so nothing here changes during the week. Reload your league after MNF to add the latest week. Records (including median games, if your league plays them), points for and player values all move together then. Games in progress never change the rankings.</div>
-    <div><b>Movement</b> compares with last week's rankings, rebuilt from last week's record and points with the same roster score.</div>
-    <div><b>Score by week</b> rebuilds every past week from that week's record and points for, plus the roster the team actually had that week (from Sleeper's weekly lineups). Those rosters are rated by what each player has done and is projected to do this season. The last point is this week's score.</div>
+    <div><b>When it updates.</b> Updates after Monday Night Football: a week counts only once every game of it is final, so nothing here changes during the week. Reload your league after MNF to add the latest week. Records (including median games, if your league plays them), all-play and player values all move together then. Games in progress never change the rankings.</div>
+    <div><b>Movement</b> compares with last week's rankings, rebuilt from last week's record and all-play with the same roster score.</div>
+    <div><b>Score by week</b> rebuilds every past week from that week's record and all-play, plus the roster the team actually had that week (from Sleeper's weekly lineups). Those rosters are rated by what each player has done and is projected to do this season. The last point is this week's score.</div>
   </section>
 </div>
 <div id="pdfDoc" aria-hidden="true">
   <section class="pg"><div class="pg-head"><div class="pg-title pdf-league"></div><div class="pg-sub"><b>Power Rankings</b><br><span class="pdf-when"></span></div></div><div class="pg-tiles" id="pdfTiles"></div></section>
   <section class="pg"><div class="pg-head"><div class="pg-title">Tier guide</div><div class="pg-sub"><b class="pdf-league"></b><br><span class="pdf-when"></span></div></div><div class="pg-tiers" id="pdfTiers"></div>
-    <p class="pg-note"><b>How the score works:</b> 50% record, 30% points for and 20% roster strength. Each is a z-score against the league average, weighted, then scaled so 50 is average: (weighted z + 2.5) ÷ 5 × 100. Roster strength is the trade value of each team's best starting lineup plus 15% of its top six bench players (the same player values as the Trade Calculator). Made with Sleeper Tools.</p></section>
+    <p class="pg-note"><b>How the score works:</b> 40% record, 40% all-play and 20% roster strength. All-play is your record if you played every team every week. Each is a z-score against the league average, weighted, then scaled so 50 is average: (weighted z + 2.5) ÷ 5 × 100. Roster strength is the trade value of each team's best starting lineup plus 15% of its top six bench players (the same player values as the Trade Calculator). Made with Sleeper Tools.</p></section>
   <section class="pg pg-land"><div class="land"><div class="pg-head"><div class="pg-title">Score by week</div><div class="pg-sub"><b class="pdf-league"></b><br><span class="pdf-when"></span></div></div><div class="pg-chart viz chartbox" id="pdfChart"></div></div></section>
 </div>
 <dialog id="tierDlg" aria-labelledby="tierDlgTitle">
   <div class="band" id="tierDlgBand"><span id="tierDlgTitle"></span><button type="button" id="tierDlgClose" aria-label="Close">×</button></div>
   <div class="body"><div class="range" id="tierDlgRange"></div><p class="desc" id="tierDlgDesc"></p><p class="who" id="tierDlgWho"></p></div>
 </dialog>
-<script src="sleeper-core.js?v=2026-12-16l"></script>
+<script src="sleeper-core.js?v=2026-12-16m"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -292,6 +270,7 @@ const TIER_TEXT = {
 const TIER_CLASS = { "Thanos": "t-thanos", "Juggernaut": "t-juggernaut", "Playoff Contender": "t-contender", "Playoff Hopeful": "t-hopeful", "Purgatory": "t-purgatory", "Pit of Doom and Despair": "t-pit" };
 $("legend").innerHTML = SleeperCore.TIERS.map(([lo, n]) => `<button type="button" class="${TIER_CLASS[n]}" data-tier="${esc(n)}">${esc(n)}${lo > -Infinity ? " " + lo + "+" : " &lt;30"}</button>`).join("");
 function status(kind, text) { $("status").innerHTML = text ? `<div class="banner ${kind}">${esc(text)}</div>` : ""; }
+const ap3 = (v) => (v == null ? "–" : v >= 1 ? "1.000" : v.toFixed(3).replace(/^0/, ""));
 const rec = (r) => `${r.wins}-${r.losses}` + (r.ties ? `-${r.ties}` : "");
 function moveHtml(m) {
   if (m === null) return "";
@@ -317,12 +296,12 @@ function render(b, rows, sample, final) {
     : `<b>${esc(lname)}</b> · standings through week ${b.early || b.gp}${b.early ? " (counted early)" : ""} · roster value uses rest-of-season player values (same as the Trade Calculator)`;
   $("tiles").innerHTML = rows.map((r) => `<article class="tile">
     <div class="top"><div><div class="rk">${r.rank}</div>${moveHtml(r.move)}</div>
-      ${av(r, "av-tile")}<div style="min-width:0"><div class="nm">${esc(r.name)}</div><div class="sub2">${rec(r)} · ${r.pf.toFixed(1)} PF</div></div>
+      ${av(r, "av-tile")}<div style="min-width:0"><div class="nm">${esc(r.name)}</div><div class="sub2">${rec(r)} · ${ap3(r.allPct)} all-play</div></div>
       <div class="sc"><b>${r.score.toFixed(1)}</b><span>Score</span></div></div>
     <button type="button" class="tier ${TIER_CLASS[r.tier]}" data-tier="${esc(r.tier)}" aria-label="${esc(r.tier)}: what this tier means">${esc(r.tier)}</button></article>`).join("");
   const z = (v) => (v >= 0 ? "+" : "") + v.toFixed(2);
   $("body").innerHTML = rows.map((r) => `<tr><td>${r.rank}</td><td class="tm"><span class="tmw">${av(r, "av-sm")}${esc(r.name)}</span></td><td><button type="button" class="pill ${TIER_CLASS[r.tier]}" data-tier="${esc(r.tier)}">${esc(r.tier)}</button></td>
-    <td>${rec(r)}</td><td>${r.pf.toFixed(1)}</td><td>${r.roster.toFixed(1)}</td><td>${z(r.zWin)}</td><td>${z(r.zPf)}</td><td>${z(r.zRoster)}</td><td class="last">${r.score.toFixed(1)}</td></tr>`).join("");
+    <td>${rec(r)}</td><td>${ap3(r.allPct)}</td><td>${r.pf.toFixed(1)}</td><td>${r.roster.toFixed(1)}</td><td>${z(r.zWin)}</td><td>${z(r.zAll)}</td><td>${z(r.zRoster)}</td><td class="last">${r.score.toFixed(1)}</td></tr>`).join("");
   $("results").hidden = false;
   drawHistory(b, rows);
   buildPdf(b, rows, final);
@@ -349,7 +328,7 @@ function buildPdf(b, rows, final) {
   document.querySelectorAll("#pdfDoc .pdf-when").forEach((n) => { n.textContent = when; });
   const mv = (m) => m === null ? "" : m > 0 ? `<div class="pt-mv up">▲ ${m}</div>` : m < 0 ? `<div class="pt-mv down">▼ ${-m}</div>` : `<div class="pt-mv">–</div>`;
   $("pdfTiles").innerHTML = rows.map((r) => `<div class="pt"><div class="pt-band" style="background:${TIER_COLOR[r.tier]}">${esc(r.tier)}</div>
-    <div class="pt-main"><div><div class="pt-rk">${r.rank}</div>${mv(r.move)}</div><div style="min-width:0"><div class="pt-nm">${esc(r.name)}</div><div class="pt-rec">${rec(r)} · ${r.pf.toFixed(1)} PF</div></div></div>
+    <div class="pt-main"><div><div class="pt-rk">${r.rank}</div>${mv(r.move)}</div><div style="min-width:0"><div class="pt-nm">${esc(r.name)}</div><div class="pt-rec">${rec(r)} · ${ap3(r.allPct)} all-play</div></div></div>
     ${av(r, "pt-av")}<div class="pt-sc"><b>${r.score.toFixed(1)}</b><span>Score</span></div></div>`).join("");
   $("pdfTiers").innerHTML = tierRanges().map((t) => {
     const who = rows.filter((r) => r.tier === t.name).map((r) => `${r.rank}. ${esc(r.name)} (${r.score.toFixed(1)})`);
@@ -515,33 +494,6 @@ async function listSeasons(net, id) {
   }
   return out;
 }
-/* ---------------- New Formula tab (trial) ---------------- */
-let PTAB = store.get("powerTab") === "new" ? "new" : "cur";
-function showPTab(t) {
-  PTAB = t; store.set("powerTab", t);
-  document.querySelectorAll(".ptabs button").forEach((x) => x.setAttribute("aria-selected", x.dataset.pt === t));
-  $("newPanel").hidden = t !== "new";
-  for (const id of ["meta", "tiles", "legend", "history", "tblPanel"]) $(id).hidden = t === "new";
-  $("exportPdf").hidden = t === "new";
-}
-document.querySelector(".ptabs").addEventListener("click", (e) => { const x = e.target.closest("button[data-pt]"); if (x) showPTab(x.dataset.pt); });
-function renderNew(b, rows, upto) {
-  const L = SleeperCore.powerCompare(b, rows, upto), n = L.length;
-  const moved = L.filter((r) => r.newRank !== r.curRank).length, tierMoves = L.filter((r) => r.newTier !== r.tier).length;
-  const big = L.slice().sort((x, y) => Math.abs(y.curRank - y.newRank) - Math.abs(x.curRank - x.newRank))[0];
-  const top = (k) => new Set(L.filter((r) => r[k] <= 4).map((r) => r.rid));
-  const sameTop = [...top("newRank")].filter((x) => top("curRank").has(x)).length;
-  $("newSum").textContent = n ? `Through week ${upto}: ${moved} of ${n} teams change rank, ${tierMoves} change tier, and ${sameTop} of the current top 4 stay in the top 4.` +
-    (big && big.curRank !== big.newRank ? ` Biggest move: ${big.name}, #${big.curRank} to #${big.newRank}.` : "") : "";
-  const pct3 = (v) => (v >= 1 ? "1.000" : v.toFixed(3).replace(/^0/, ""));
-  $("newBody").innerHTML = L.map((r) => {
-    const d = r.curRank - r.newRank;
-    return `<tr><td>${r.newRank}</td><td class="tmn"><b>${esc(r.name)}</b><small>${esc(r.owner || "")}<span class="sm-rec"> · ${rec(r)}</span></small></td><td class="hide-sm">${rec(r)}</td><td>${pct3(r.allPct)}</td>` +
-      `<td class="hide-sm">${r.roster.toFixed(0)}</td><td class="nsc">${r.newScore.toFixed(1)}<small>${esc(r.newTier)}</small></td>` +
-      `<td>${r.curScore.toFixed(1)}<small>#${r.curRank}</small></td><td class="${d > 0 ? "mvu" : d < 0 ? "mvd" : ""}">${d > 0 ? "▲" + d : d < 0 ? "▼" + -d : "–"}</td></tr>`;
-  }).join("");
-  showPTab(PTAB);
-}
 async function go(sample, seasonId) {
   const id = $("leagueId").value.trim();
   if (!seasonId && !sample && !/^\d{6,}$/.test(id)) { status("error", "Enter your Sleeper league ID (a long number), then press Run."); return; }
@@ -569,7 +521,6 @@ async function go(sample, seasonId) {
     $("season").value = lid;
     $("seasonBar").hidden = ROOT.seasons.length < 2;
     render(b, rows, ROOT.sample, final);
-    renderNew(b, rows, final ? b.regEnd : (b.early || b.gp));
   } catch (e) {
     const msg = String(e && e.message || e);
     status("error", /fetch|network|abort/i.test(msg) ? "Could not reach Sleeper. Check the league ID and your connection, then try again." : msg);
