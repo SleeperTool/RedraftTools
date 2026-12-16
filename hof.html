@@ -98,6 +98,10 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
 .allsea summary::before{content:"";width:10px;height:10px;border-right:2.5px solid var(--accent);border-bottom:2.5px solid var(--accent);transform:rotate(-45deg);transition:transform .15s;flex:none}
 .allsea[open] summary::before{transform:rotate(45deg)}
 .allbar{display:flex;align-items:center;gap:8px;margin:8px 0 10px}.allbar .f{margin:0}.allbar select{width:auto;min-width:150px}
+.st.cf td.chg{font-weight:700;white-space:nowrap}.st.cf td.chg small,.st.cf td small{display:block;font-weight:600;font-size:11px;color:var(--muted)}
+.st.cf td.chg.up{color:#1f8a4c}.st.cf td.chg.dn{color:#c0392b}.st.cf td.cur{color:var(--muted)}tr.cfr{cursor:pointer}
+:root[data-theme="dark"] .st.cf td.chg.up{color:#4fd18b}:root[data-theme="dark"] .st.cf td.chg.dn{color:#ff8a7a}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .st.cf td.chg.up{color:#4fd18b}:root:not([data-theme="light"]) .st.cf td.chg.dn{color:#ff8a7a}}
 tr.sea{cursor:pointer}tr.sea:hover td{background:var(--surface-2)}tr.sea.open td{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
 tr.mgr{cursor:pointer}tr.mgr:hover td{background:var(--surface-2)}tr.mgr.open td{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
 tr.detrow td{white-space:normal;max-width:0;text-align:left;background:var(--surface-2);padding:14px}
@@ -136,7 +140,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-16q";
+  var MINE = "2026-12-16r";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -148,7 +152,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-16q"></script>
+<script src="leagues.js?v=2026-12-16r"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html">Power Rankings</a><a href="odds.html">Playoff Tools</a><a href="analysis.html">League Analysis</a><a href="hof.html" aria-current="page">Hall of Fame</a></div></nav>
@@ -172,6 +176,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
     <nav class="htabs" role="tablist" aria-label="Hall of Fame sections">
       <button type="button" role="tab" data-ht="career" aria-selected="true">Career</button>
       <button type="button" role="tab" data-ht="season" aria-selected="false">Season</button>
+      <button type="button" role="tab" data-ht="newf" aria-selected="false">New Formula</button>
     </nav>
     <section class="panel" aria-labelledby="seaH" data-ht-sec="season" hidden>
       <h2 id="seaH">Best Seasons of All Time</h2>
@@ -226,6 +231,16 @@ details#pastBox summary{cursor:pointer;list-style:revert}
         <p class="hint" id="pastNote"></p>
       </details>
     </section>
+    <section class="panel" aria-labelledby="cfH" data-ht-sec="newf" hidden>
+      <h2 id="cfH">Career score, New Formula (trial)</h2>
+      <p class="lead">A proposed career score, shown next to the current one so you can compare. Body of work is unchanged. <b>Hardware counts only above your fair share:</b> what an average manager would collect over the seasons you've played (in a 12-team league, 1 title, 1 runner-up and 1 last place every 12 seasons, and that season's playoff wins and byes split 12 ways). Titles above your share are worth the same 18, 12, 8, then 6 each, and so on for runner-ups (6, then 3) and playoff wins (1.5). Last places beyond your share cost 6 each. Falling short of your share never costs points, and finishing last less often than your share never earns any. That keeps long-time average managers near 50 however long they play, while rings still count heavily.</p>
+      <p class="lead" id="cfSum"></p>
+      <div class="scroll"><table class="st hof cf"><thead><tr>
+        <th>#</th><th>Manager</th><th title="Career score under the new formula">New</th><th title="Score under the current formula">Current</th><th title="New minus current, and rank under each">Change</th>
+        <th class="hide-sm" title="Titles, and your fair share">Titles</th><th class="hide-sm" title="Playoff wins and byes, and your fair share">Playoff wins</th><th class="hide-sm" title="Last places, and your fair share">Last</th>
+      </tr></thead><tbody id="cfList"></tbody></table></div>
+      <p class="hint">Tap a manager to see how the new score was calculated. Seasons before Sleeper count toward hardware but not toward fair share, since we don't know who was in the league then.</p>
+    </section>
     <section class="panel" aria-labelledby="newH" id="newBox" data-ht-sec="career" hidden>
       <h2 id="newH">Not yet eligible</h2>
       <p class="lead">Managers need two seasons to be scored. Tap one for a summary of their time so far.</p>
@@ -242,7 +257,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
     <div><b>Playoffs and last place</b> come from each season's Sleeper brackets, using the actual scores. In a toilet bowl year, last place is the team that loses the toilet bowl. In a consolation year (winners keep playing for 7th) or with no losers bracket, it's the worst regular-season record, since that bracket decides nothing at the bottom. The site tells the two formats apart by whether winners or losers keep playing.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-16q"></script>
+<script src="sleeper-core.js?v=2026-12-16r"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -259,6 +274,12 @@ const sd = (a) => { if (a.length < 2) return 0; const m = mean(a); return Math.s
 const TIERS = [[90, "Mount Rushmore"], [80, "First-Ballot Hall of Famer"], [70, "Hall of Famer"], [60, "Hall of Very Good"],
   [45, "Journeyman"], [30, "Practice Squad"], [-1, "Pooper Hall of Fame"]];
 const tierOf = (s) => TIERS.find(([lo]) => s >= lo)[1];
+/* points for n of something on a ladder like titles (18, 12, 8, then 6 each); n can be fractional (a fair share) */
+function ladder(n, pts, more) {
+  let v = 0; const k = Math.floor(n);
+  for (let i = 0; i < k; i++) v += pts[i] != null ? pts[i] : more;
+  return v + (n - k) * (pts[k] != null ? pts[k] : more);
+}
 const TITLE_PTS = [18, 12, 8], TITLE_MORE = 6, RUNNER_PTS = [6], RUNNER_MORE = 3, PLAYOFF_WIN = 1.5, TOILET = 6;
 
 let H = null, P = null, R = null, OPEN = null, LID = "";
@@ -290,7 +311,7 @@ function readPast() {
     return p;
   }).filter((p) => p.season || p.champ || p.runner || p.toilet);
 }
-function rebuild() { R = buildCareers(H, P, loadPast()); draw(); drawPast(); }
+function rebuild() { R = buildCareers(H, P, loadPast()); draw(); drawPast(); drawCf(); }
 $("pastAdd").addEventListener("click", () => {
   const ys = [...$("pastList").querySelectorAll("input")].map((i) => +i.value).filter(Boolean);
   const base = ys.length ? Math.min(...ys) : (R.seasons[0] ? +R.seasons[0].season : new Date().getFullYear());
@@ -495,6 +516,10 @@ function buildCareers(H, P, past = []) {
       c.log.push({ season: s.season, w: recW(x), l: recL(x), t: recT(x), allPct: x.allPct, rank: x.rank, n: standings.length, done, playoffSeason,
         made: inPO.has(x.rid), champ: x.rid === champRid, runner: x.rid === runnerRid, toilet: x.rid === toiletRid, lastKind, pfg: x.pf / x.scores.length, name: (byRid[x.rid] || {}).name });
       if (playoffSeason) {
+        // fair share (trial): what an average manager would collect in this season
+        const nT = standings.length || 12;
+        const sw = [...inPO].reduce((a, r) => a + (poW[r] || 0) + (firstPO[r] && firstPO[r].r > 1 ? 1 : 0), 0);
+        c.expT = (c.expT || 0) + 1 / nT; c.expW = (c.expW || 0) + sw / nT;
         c.playoffSeasons++;
         if (inPO.has(x.rid)) c.apps++;
         c.pw += poW[x.rid] || 0; c.pl += poL[x.rid] || 0;
@@ -537,6 +562,15 @@ function buildCareers(H, P, past = []) {
     c.score = Math.max(0, Math.min(100, Math.round(c.body + c.titlePts + c.runnerPts + c.winPts + c.toiletPts)));
     c.eligible = n >= 2;
     c.tier = tierOf(c.score);
+    // trial: hardware above fair share
+    const eT = c.expT || 0, eW = c.expW || 0;
+    c.fair = { t: eT, w: eW };
+    c.nTitle = Math.max(0, ladder(c.titles, TITLE_PTS, TITLE_MORE) - ladder(eT, TITLE_PTS, TITLE_MORE));
+    c.nRunner = Math.max(0, ladder(c.runners, RUNNER_PTS, RUNNER_MORE) - ladder(eT, RUNNER_PTS, RUNNER_MORE));
+    c.nWin = Math.max(0, PLAYOFF_WIN * (c.pw + c.byes - eW));
+    c.nLast = -TOILET * Math.max(0, c.toilets - eT);
+    c.nscore = Math.max(0, Math.min(100, Math.round(c.body + c.nTitle + c.nRunner + c.nWin + c.nLast)));
+    c.ntier = tierOf(c.nscore);
   }
   return { careers: Object.values(C), nSeasons, target, seasons, baseApp, pastUsed, perSeason, C };
 }
@@ -637,9 +671,41 @@ function drawAll() {
   $("allSum").textContent = `Every season grade (${SEASONS.length})`;
   $("allList").innerHTML = seasonRows(list, "allList");
 }
+/* ---------------- New Formula tab (career trial) ---------------- */
+let CFOPEN = null;
+function drawCf() {
+  if (!R) return;
+  const el = R.careers.filter((c) => c.eligible);
+  el.slice().sort((a, b) => b.score - a.score || b.titles - a.titles || b.allPct - a.allPct).forEach((c, i) => { c.crank = i + 1; });
+  const L = el.slice().sort((a, b) => b.nscore - a.nscore || b.titles - a.titles || b.allPct - a.allPct);
+  L.forEach((c, i) => { c.nrank = i + 1; });
+  const sh = (v) => (v < 0.05 ? "0" : v.toFixed(1)), sgn1 = (v) => (Math.abs(v) < 0.05 ? "0.0" : (v > 0 ? "+" : "−") + Math.abs(v).toFixed(1));
+  const moved = L.filter((c) => c.nrank !== c.crank).length, tierMoves = L.filter((c) => c.ntier !== c.tier).length;
+  const avgD = L.length ? L.reduce((a, c) => a + (c.nscore - c.score), 0) / L.length : 0;
+  $("cfSum").textContent = L.length ? `${L.length} eligible managers: scores move ${avgD >= 0 ? "up" : "down"} ${Math.abs(avgD).toFixed(1)} on average, ${moved} change rank and ${tierMoves} change tier. Fair share right now: ${sh(L[0].fair.t)} titles for a manager who has played every season.` : "";
+  $("cfList").innerHTML = L.map((c) => {
+    const d = c.nscore - c.score, open = CFOPEN === c.key;
+    const rows = [["Body of work", c.body, "Unchanged"],
+      ["Titles", c.nTitle, `${c.titles} title${c.titles === 1 ? "" : "s"}, fair share ${sh(c.fair.t)}`],
+      ["Runner-up", c.nRunner, `${c.runners}, fair share ${sh(c.fair.t)}`],
+      ["Playoff wins", c.nWin, `${c.pw + c.byes} (byes included), fair share ${sh(c.fair.w)}`],
+      ["Last place", c.nLast, `${c.toilets}, fair share ${sh(c.fair.t)}`]];
+    return `<tr class="cfr${open ? " open" : ""}" data-key="${esc(c.key)}" tabindex="0" aria-expanded="${open}"><td>${c.nrank}</td>` +
+      `<td class="tm">${esc(c.name)}<small>${esc(c.owner)} · ${c.seasons.length} season${c.seasons.length === 1 ? "" : "s"}</small></td>` +
+      `<td class="big">${c.nscore}<small class="slab">${esc(c.ntier)}</small></td><td class="cur">${c.score}<small>${esc(c.tier)}</small></td>` +
+      `<td class="chg${d > 0 ? " up" : d < 0 ? " dn" : ""}">${d > 0 ? "+" : d < 0 ? "−" : ""}${Math.abs(d)}<small>#${c.nrank}, was #${c.crank}</small></td>` +
+      `<td class="hide-sm">${c.titles}<small>share ${sh(c.fair.t)}</small></td><td class="hide-sm">${c.pw + c.byes}<small>share ${sh(c.fair.w)}</small></td><td class="hide-sm">${c.toilets}<small>share ${sh(c.fair.t)}</small></td></tr>` +
+      (open ? `<tr class="detrow"><td colspan="8"><div class="det"><h4>How the new score was calculated</h4><table class="brk"><tbody>` +
+        rows.map(([k, v, t]) => `<tr><th scope="row">${k}</th><td class="v">${k === "Body of work" ? v.toFixed(1) : sgn1(v)}</td><td class="d">${esc(t)}</td></tr>`).join("") +
+        `<tr class="tot"><th scope="row">New score</th><td class="v">${c.nscore}</td><td class="d">${esc(c.ntier)} · current formula ${c.score} (${esc(c.tier)})</td></tr></tbody></table></div></td></tr>` : "");
+  }).join("");
+}
+function toggleCf(row) { const k = row.dataset.key; CFOPEN = CFOPEN === k ? null : k; drawCf(); const a = document.querySelector(`tr.cfr[data-key="${CSS.escape(k)}"]`); if (a) a.focus(); }
+$("cfList").addEventListener("click", (e) => { const r = e.target.closest("tr.cfr"); if (r) toggleCf(r); });
+$("cfList").addEventListener("keydown", (e) => { const r = e.target.closest("tr.cfr"); if (r && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleCf(r); } });
 /* ---------------- Career / Season tabs ---------------- */
-const HTABS = ["career", "season"];
-const hashTab = location.hash.slice(1) === "newf" ? "season" : location.hash.slice(1), savedTab = store.get("hofTab") === "newf" ? "season" : store.get("hofTab");
+const HTABS = ["career", "season", "newf"];
+const hashTab = location.hash.slice(1), savedTab = store.get("hofTab");
 let HTAB = HTABS.includes(hashTab) ? hashTab : HTABS.includes(savedTab) ? savedTab : "career";
 function showHofTab(t, push) {
   HTAB = t; store.set("hofTab", t);
@@ -753,7 +819,7 @@ async function go(sample) {
     status(sample ? "sample" : notes.length ? "note" : "", notes.join(" "));
     $("app").hidden = false;
     SOPEN = null;
-    draw(); drawPast(); drawSeasons(); showHofTab(HTAB, false); $("newBox").hidden = !R.careers.some((c) => !c.eligible) || HTAB !== "career";
+    draw(); drawPast(); drawSeasons(); drawCf(); showHofTab(HTAB, false); $("newBox").hidden = !R.careers.some((c) => !c.eligible) || HTAB !== "career";
   } catch (e) {
     const msg = String(e && e.message || e);
     status("error", /fetch|network|abort/i.test(msg) ? "Could not reach Sleeper. Check the league ID and your connection, then try again." : msg);
