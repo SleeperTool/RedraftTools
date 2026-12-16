@@ -135,7 +135,7 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-16m";
+  var MINE = "2026-12-16n";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -147,7 +147,7 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-16m"></script>
+<script src="leagues.js?v=2026-12-16n"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html">Power Rankings</a><a href="odds.html">Playoff Tools</a><a href="analysis.html" aria-current="page">League Analysis</a><a href="hof.html">Hall of Fame</a></div></nav>
@@ -237,20 +237,18 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
     </section>
   </div>
   <section class="panel explain">
-    <div><b>Standings.</b> Each team's real regular-season record from its head-to-head games, with win %, points for and points against; ties on record are broken by points for. All time adds every season together by manager and shows points per game. If your league also plays the median in Sleeper, those games are left out here and counted in Median Scoring Standings.</div>
-    <div><b>Sections.</b> Standings has the regular standings and the median and all-play tables; Luck has the luck vs skill plot with what each corner means, the What If schedule matrix and each team's best and worst possible schedule; Awards has the Team of the Week and Pooper Team counters; Head-to-Head has every team's record against every other, playoffs included. The Season menu and Current members only box sit on Standings and Luck; Current members only also applies to All time in the matrices. The page remembers the last section you opened.</div>
-    <div><b>Which weeks count.</b> Finished regular-season weeks only. Updates after Monday Night Football: a week counts only once every game of it is final, so nothing here changes during the week. Reload your league after MNF to add the latest week. Playoff weeks are left out. Ties with the median (exactly the median score) count as a tie.</div>
-    <div><b>Luck vs Skill Plot.</b> Points for is what your team controls; points against is the luck of who you happened to face. Under the plot, each corner is described with how many teams are in it; tap a dot to see a team's numbers and corner. The exported image lists the teams in each corner. Both are per game, so All time compares managers with different numbers of seasons fairly, and the average lines move as each week finishes.</div>
-    <div><b>Seasons.</b> Past seasons come from Sleeper's link between each season's league and the one before it. If your league was recreated instead of renewed in Sleeper, older seasons won't appear. <b>Current members only</b> (on by default, shown for past seasons and All time) hides managers who aren't in the league this season, and ranks everyone else among themselves. <b>All time</b> adds up every season by manager, so a manager keeps their history even if their team name or roster slot changed. The name shown is their latest team name.</div>
-    <div><b>Team of the Week Counter.</b> Regular-season weeks count (weeks 1–14 when the playoffs start in week 15), so a full season has 14 chances and three seasons have 42. Each finished week, the team with the league's highest score is Team of the Week. If two teams tie for the top score, both get credit. Pick a season or All time from its own menu. All time adds up every season by manager, with their latest team name. It always counts every manager who won it, including former members. Last time shows the most recent week they won it, for example W10, 25 for week 10 of 2025, or NA if they never have.</div>
-    <div><b>Head-to-Head Matrix.</b> Every game between two teams, from each season's real matchups, playoffs included (the winners bracket, with its placement games; toilet bowl games aren't counted). Read across a row: each cell is the row team's record against the column team. Green: the row team leads the series; red: it trails; gray: even; a dot: they haven't played; a corner mark: at least one of the games was in the playoffs. The last column is each team's overall record in those games. All time follows each manager across seasons and hides former members when Current members only is checked.</div>
-    <div><b>What If Matrix.</b> What each team's record would be with another team's regular-season schedule. Read across a row: each cell is the row team's record if it had played the column team's schedule. It keeps its own weekly scores and only the opponents change: it plays whoever the column team played that week, and in the week the column team played the row team, it plays the column team instead. The diagonal is each team's real record. Green: better than its real record over the same weeks; red: worse; gray: the same. The last column is each team's average record over every schedule in the league, and luck is its real wins minus that average. All time only counts seasons both teams were in the league and hides former members when Current members only is checked.</div>
-    <div><b>Best and Worst Schedules.</b> Built from the What If matrix: for each team, the best and the worst record it could have had with any team's schedule (its own included), and whose schedule that is, with the team's real record under its name. Ties list every schedule that gives the record. It follows the What If menu; in All time it compares win %, since a schedule only covers the seasons both teams shared.</div>
-    <div><b>Pooper Team Counter.</b> The opposite: each finished regular-season week, the team with the league's lowest score is the Pooper Team, with ties both counted. It has its own Show menu for a season or All time, and works the same way as Team of the Week.</div>
-    <div><b>Sorting.</b> Tap any column header to sort that table, and tap again to flip the order. Tap # to go back to the standings.</div>
+    <div data-ex="stand"><b>Standings.</b> Each team's real regular-season record, with points for and against; ties on record are broken by points for. All time adds every season together by manager and shows points per game. Median games, if your league plays them, are left out here and counted in Median Scoring Standings.</div>
+    <div data-ex="luck"><b>Luck vs Skill Plot.</b> Points for per game is what your team controls; points against per game is the luck of who you faced. Each corner is described under the plot; tap a dot for a team's numbers. Per game, so All time compares managers with different numbers of seasons fairly.</div>
+    <div data-ex="luck"><b>What If Matrix.</b> Each cell is the row team's record with the column team's regular-season schedule: same weekly scores, different opponents (when the column team played the row team, the row team plays the column team instead). The diagonal is the real record. Green is better than real, red worse. The last column averages every schedule in the league, and luck is real wins minus that average.</div>
+    <div data-ex="luck"><b>Best and Worst Schedules.</b> From the What If matrix: each team's best and worst possible record and whose schedule gives it, with ties listing every schedule. In All time it compares win %, since a schedule only covers seasons both teams shared.</div>
+    <div data-ex="awards"><b>Team of the Week and Pooper Team.</b> Each finished regular-season week, the league's highest score is Team of the Week and the lowest the Pooper Team; ties credit both. Each counter has its own menu for a season or All time, which includes former members. Last time shows the most recent week, like W10, 25.</div>
+    <div data-ex="h2h"><b>Head-to-Head Matrix.</b> Every game between two teams, playoffs included (winners bracket and its placement games, not the toilet bowl). Read across a row: each cell is the row team's record against the column team. Green leads the series, red trails, gray is even, a dot means they haven't played, and a corner mark means a playoff game. The last column is each team's overall record in these games.</div>
+    <div><b>Which weeks count.</b> Finished regular-season weeks only, added after Monday Night Football once every game is final (Head-to-Head also counts playoff games).</div>
+    <div><b>Seasons and members.</b> Past seasons come from Sleeper's link to each season's previous league, so a league recreated instead of renewed loses its older seasons. All time follows each manager across seasons under their latest team name. Current members only (on by default) hides managers who've left and ranks everyone else among themselves.</div>
+    <div><b>Sorting.</b> Tap a column header to sort, tap again to flip, tap # to go back.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-16m"></script>
+<script src="sleeper-core.js?v=2026-12-16n"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -670,8 +668,10 @@ const drawPoop = () => drawCounter("poop", true);
 /* sections: Standings, Luck, Awards, Head-to-Head (remembered; #luck etc. in the address opens one) */
 const AT = ["stand", "luck", "awards", "h2h"];
 let atab = AT.includes(location.hash.slice(1)) ? location.hash.slice(1) : AT.includes(store.get("anTab")) ? store.get("anTab") : "stand";
+/* the explanation below shows only what applies to the view you're on */
+function exFilter(v) { document.querySelectorAll(".explain [data-ex]").forEach((d) => { d.hidden = !d.dataset.ex.split(" ").includes(v); }); }
 function showTab(t, push) {
-  atab = t; store.set("anTab", t);
+  atab = t; store.set("anTab", t); exFilter(t);
   document.querySelectorAll(".atabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.at === t));
   document.querySelectorAll("section[data-at]").forEach((x) => { x.hidden = x.dataset.at !== t; });
   $("seasonPanel").hidden = !(t === "stand" || t === "luck");     // the Season menu drives standings and the plot
@@ -741,6 +741,7 @@ document.addEventListener("click", (e) => {
 $("run").addEventListener("click", () => go(false));
 $("demo").addEventListener("click", () => go(true));
 $("leagueId").addEventListener("keydown", (e) => { if (e.key === "Enter") go(false); });
+exFilter(atab);
 </script>
 </body>
 </html>
