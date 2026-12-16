@@ -135,7 +135,7 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-16b";
+  var MINE = "2026-12-16c";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -147,7 +147,7 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-16b"></script>
+<script src="leagues.js?v=2026-12-16c"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html">Power Rankings</a><a href="odds.html">Playoff Tools</a><a href="analysis.html" aria-current="page">League Analysis</a><a href="hof.html">Hall of Fame</a></div></nav>
@@ -216,14 +216,14 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
     </section>
     <section class="panel" aria-labelledby="totwH" data-at="awards">
       <h2 id="totwH">Team of the Week Counter</h2>
-      <p class="lead">How many times each team put up the week's highest score.</p>
+      <p class="lead">How many times each team put up the week's highest score in the regular season.</p>
       <div class="controls"><div><label class="f" for="totwSeason">Show</label><select id="totwSeason"></select></div></div>
       <div class="scroll" style="margin-top:12px"><table class="st"><thead><tr><th>#</th><th>Team</th><th title="Weeks with the league's highest score"><span class="lg">Team of the Week</span><span class="sm">Times</span></th><th class="hide-sm" title="Share of weeks they played">% of weeks</th><th title="The last week they were Team of the Week">Last time</th></tr></thead><tbody id="totwList"></tbody></table></div>
       <p class="hint" id="totwNote"></p>
     </section>
     <section class="panel" aria-labelledby="poopH" data-at="awards">
       <h2 id="poopH">Pooper Team Counter</h2>
-      <p class="lead">How many times each team put up the week's lowest score.</p>
+      <p class="lead">How many times each team put up the week's lowest score in the regular season.</p>
       <div class="controls"><div><label class="f" for="poopSeason">Show</label><select id="poopSeason"></select></div></div>
       <div class="scroll" style="margin-top:12px"><table class="st"><thead><tr><th>#</th><th>Team</th><th title="Weeks with the league's lowest score"><span class="lg">Pooper Team</span><span class="sm">Times</span></th><th class="hide-sm" title="Share of weeks they played">% of weeks</th><th title="The last week they were the Pooper Team">Last time</th></tr></thead><tbody id="poopList"></tbody></table></div>
       <p class="hint" id="poopNote"></p>
@@ -238,7 +238,7 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
   </div>
   <section class="panel explain">
     <div><b>Standings.</b> Each team's real regular-season record from its head-to-head games, with win %, points for and points against; ties on record are broken by points for. All time adds every season together by manager and shows points per game. If your league also plays the median in Sleeper, those games are left out here and counted in Median Scoring Standings.</div>
-    <div><b>Sections.</b> Standings has the regular standings and the median and all-play tables; Luck has the luck vs skill plot and the What If schedule matrix; Awards has the Team of the Week and Pooper Team counters; Head-to-Head has every team's record against every other. The Season menu and Current members only box sit on Standings and Luck; Current members only also applies to All time in the matrices. The page remembers the last section you opened.</div>
+    <div><b>Sections.</b> Standings has the regular standings and the median and all-play tables; Luck has the luck vs skill plot with what each corner means, the What If schedule matrix and each team's best and worst possible schedule; Awards has the Team of the Week and Pooper Team counters; Head-to-Head has every team's record against every other, playoffs included. The Season menu and Current members only box sit on Standings and Luck; Current members only also applies to All time in the matrices. The page remembers the last section you opened.</div>
     <div><b>Which weeks count.</b> Finished regular-season weeks only. Updates after Monday Night Football: a week counts only once every game of it is final, so nothing here changes during the week. Reload your league after MNF to add the latest week. Playoff weeks are left out. Ties with the median (exactly the median score) count as a tie.</div>
     <div><b>Luck vs Skill Plot.</b> Points for is what your team controls; points against is the luck of who you happened to face. Under the plot, each corner is described with how many teams are in it; tap a dot to see a team's numbers and corner. The exported image lists the teams in each corner. Both are per game, so All time compares managers with different numbers of seasons fairly, and the average lines move as each week finishes.</div>
     <div><b>Seasons.</b> Past seasons come from Sleeper's link between each season's league and the one before it. If your league was recreated instead of renewed in Sleeper, older seasons won't appear. <b>Current members only</b> (on by default, shown for past seasons and All time) hides managers who aren't in the league this season, and ranks everyone else among themselves. <b>All time</b> adds up every season by manager, so a manager keeps their history even if their team name or roster slot changed. The name shown is their latest team name.</div>
@@ -250,7 +250,7 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
     <div><b>Sorting.</b> Tap any column header to sort that table, and tap again to flip the order. Tap # to go back to the standings.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-16b"></script>
+<script src="sleeper-core.js?v=2026-12-16c"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
