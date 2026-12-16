@@ -136,7 +136,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-16n";
+  var MINE = "2026-12-16o";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -148,7 +148,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-16n"></script>
+<script src="leagues.js?v=2026-12-16o"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html">Power Rankings</a><a href="odds.html">Playoff Tools</a><a href="analysis.html">League Analysis</a><a href="hof.html" aria-current="page">Hall of Fame</a></div></nav>
@@ -214,7 +214,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
       <div class="scroll"><table class="st hof"><thead><tr>
         <th>#</th><th>Manager</th><th title="Hall of Fame score, 0 to 100">Score</th><th class="hide-sm">Tier</th>
         <th title="Championships">Titles</th><th class="hide-sm" title="Runner-up finishes">2nd</th><th class="hide-sm" title="Playoff record">Playoffs</th>
-        <th class="hide-sm" title="All-play win rate">All-play</th><th class="hide-sm" title="Regular-season record">Record</th><th class="hide-sm" title="Toilet bowl losses">TB</th>
+        <th class="hide-sm" title="All-play win rate">All-play</th><th class="hide-sm" title="Regular-season record">Record</th><th class="hide-sm" title="Last-place finishes (toilet bowl losses)">Last</th>
       </tr></thead><tbody id="hofList"></tbody></table></div>
       <p class="hint">Tap a manager to see how their score was calculated and a summary of their time in the league.</p>
     </section>
@@ -233,16 +233,16 @@ details#pastBox summary{cursor:pointer;list-style:revert}
     </section>
   </div>
   <section class="panel explain">
-    <div data-ht-sec="career"><b>Career score.</b> Two parts. <b>Body of work</b> (15 to 82): all-play win rate counts most, then regular-season record and how often you make the playoffs. It's a rate, so it's fair to newer managers, but it's pulled toward 50 until you have 6 seasons (or every season Sleeper has, never fewer than 4). <b>Hardware</b> adds to it: titles 18, 12, 8, then 6 each; runner-up 6, then 3 each; 1.5 per playoff win (a first-round bye counts as one); −4 per toilet bowl loss. An elite manager with no ring lands around 72–80; one lucky title on an average résumé around 60–68.</div>
+    <div data-ht-sec="career"><b>Career score.</b> Two parts. <b>Body of work</b> (15 to 82): all-play win rate counts most, then regular-season record and how often you make the playoffs. It's a rate, so it's fair to newer managers, but it's pulled toward 50 until you have 6 seasons (or every season Sleeper has, never fewer than 4). <b>Hardware</b> adds to it: titles 18, 12, 8, then 6 each; runner-up 6, then 3 each; 1.5 per playoff win (a first-round bye counts as one); −4 per last-place finish. An elite manager with no ring lands around 72–80; one lucky title on an average résumé around 60–68.</div>
     <div data-ht-sec="career"><b>Tiers.</b> Mount Rushmore 90+, First-Ballot Hall of Famer 80–89, Hall of Famer 70–79, Hall of Very Good 60–69, Journeyman 45–59, Practice Squad 30–44, Pooper Hall of Fame under 30.</div>
     <div data-ht-sec="career"><b>League history before Sleeper.</b> Open that section under the Hall and pick each earlier year's champion, runner-up and toilet bowl loser. They count toward titles, runner-ups and toilet bowls, saved on this device for this league.</div>
-    <div data-ht-sec="season"><b>Season score.</b> 50 is an average season, measured against that season's league. <b>Regular season ±30:</b> all-play ±15 (.500 = 0, .800 or better +15, .200 or worse −15) and record ±15 (.500 = 0, perfect +15, winless −15). <b>Playoffs up to +20:</b> 5 per playoff win, a first-round bye counting as one, and the title game worth 10: champion +20, runner-up +10, semifinal loss +5. <b>Toilet bowl:</b> −10 for losing it, −5 for the other team in that game. Scores run 10 to 100.</div>
+    <div data-ht-sec="season"><b>Season score.</b> 50 is an average season, measured against that season's league. <b>Regular season ±30:</b> all-play ±15 (.500 = 0, .800 or better +15, .200 or worse −15) and record ±15 (.500 = 0, perfect +15, winless −15). <b>Playoffs up to +20:</b> 5 per playoff win, a first-round bye counting as one, and the title game worth 10: champion +20, runner-up +10, semifinal loss +5. <b>Last place:</b> −10 for losing the toilet bowl, and −5 for the other team in that game. In a consolation-bracket year, 12th place gets −10 and nobody gets −5. Scores run 10 to 100.</div>
     <div data-ht-sec="season"><b>Labels.</b> Legendary 80+, Elite 70–79, Great 60–69, Average 45–59, Rough Year 35–44, Dumpster Fire 25–34, Rock Bottom under 25.</div>
     <div data-ht-sec="season"><b>Which seasons.</b> A season joins once its championship game is final; seasons before Sleeper aren't graded. A manager can appear more than once. Every season grade, under the two lists, shows them all and can be filtered by year. Tap any season for its breakdown.</div>
-    <div><b>Playoffs and the toilet bowl</b> come from each season's Sleeper brackets. The toilet bowl loser is decided by the actual scores of the losers bracket games; with no losers bracket, it's the worst regular-season record.</div>
+    <div><b>Playoffs and last place</b> come from each season's Sleeper brackets, using the actual scores. In a toilet bowl year, last place is the team that loses the toilet bowl. In a consolation year (winners keep playing for 7th), it's the loser of the game for the last two spots, 12th in a 12-team league. With no losers bracket, it's the worst regular-season record. The site tells the two formats apart by whether winners or losers keep playing.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-16n"></script>
+<script src="sleeper-core.js?v=2026-12-16o"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -338,6 +338,36 @@ async function loadPlayoffs(net, H) {
 /* Toilet bowl loser. Sleeper flips w/l in a toilet bowl (the "winner" there is the team that kept losing),
    so go by real scores: in the last round, the team that lost a game and never won one in the losers bracket.
    Several such teams -> the one with more losses, then the worse regular-season finish. */
+/* Losers bracket format, read from the actual scores (Sleeper's labels can't be trusted here): in a toilet bowl the
+   teams that lose keep playing; in a consolation bracket the teams that win do. Placement games don't count. */
+function bracketKind(tb, pts) {
+  const main = tb.filter((m) => !(m.p && m.p !== 1)).sort((a, b) => a.r - b.r), last = {};
+  let fromW = 0, fromL = 0;
+  for (const r of [...new Set(main.map((m) => m.r))]) {
+    const games = main.filter((m) => m.r === r), res = {};
+    for (const m of games) {
+      for (const t of [m.t1, m.t2]) if (last[t]) (last[t] === "w" ? fromW++ : fromL++);
+      const P = pts[m.r] || {}, a = P[m.t1], b = P[m.t2];
+      if (a == null || b == null || a === b) continue;
+      res[a > b ? m.t1 : m.t2] = "w"; res[a > b ? m.t2 : m.t1] = "l";
+    }
+    Object.assign(last, res);
+  }
+  return fromW > fromL ? "consolation" : "toilet";
+}
+/* Last place in a consolation year: the loser of the losers bracket's lowest placement game (the game for the last
+   two spots); without one, the worst regular-season record. */
+function consolationLast(tb, pts, standings) {
+  const rank = {}; standings.forEach((x) => { rank[x.rid] = x.rank; });
+  const teams = new Set(tb.flatMap((m) => [m.t1, m.t2]));
+  const g = tb.filter((m) => m.p === teams.size - 1)[0];
+  if (g) {
+    const P = pts[g.r] || {}, a = P[g.t1], b = P[g.t2];
+    if (a != null && b != null) return a !== b ? (a < b ? g.t1 : g.t2) : (rank[g.t1] || 0) > (rank[g.t2] || 0) ? g.t1 : g.t2;
+    if (g.l != null) return g.l;
+  }
+  return standings.length ? standings[standings.length - 1].rid : null;
+}
 function toiletLoser(tb, pts, standings) {
   const rank = {}; standings.forEach((x) => { rank[x.rid] = x.rank; });
   const W = {}, L = {}, games = [];
@@ -446,16 +476,18 @@ function buildCareers(H, P, past = []) {
         (beatInPO[m.w] = beatInPO[m.w] || []).push(m.l);
       }
     }
-    let toiletRid = null;
+    // last place: the toilet bowl loser; in a consolation year 12th place; with no losers bracket, the worst record
+    let toiletRid = null, lastKind = "record";
     if (po && po.fin) {
       const tb = po.lb.filter((m) => typeof m.t1 === "number" && typeof m.t2 === "number");
       if (tb.length) {
-        toiletRid = toiletLoser(tb, po.pts || {}, standings);
+        lastKind = bracketKind(tb, po.pts || {});
+        toiletRid = lastKind === "toilet" ? toiletLoser(tb, po.pts || {}, standings) : consolationLast(tb, po.pts || {}, standings);
       } else if (standings.length) toiletRid = standings[standings.length - 1].rid;
     }
     // the other team in the toilet bowl game: escaped last place (-5)
     let toiletRunner = null;
-    if (toiletRid != null && po) {
+    if (toiletRid != null && po && lastKind === "toilet") {
       const g = po.lb.filter((m) => typeof m.t1 === "number" && typeof m.t2 === "number" && !(m.p && m.p !== 1) && (m.t1 === toiletRid || m.t2 === toiletRid))
         .sort((a, b) => (b.p === 1) - (a.p === 1) || (+b.r || 0) - (+a.r || 0))[0];
       if (g) toiletRunner = g.t1 === toiletRid ? g.t2 : g.t1;
@@ -473,7 +505,7 @@ function buildCareers(H, P, past = []) {
       c.aw += x.aw; c.al += x.al; c.at += x.at; c.w += recW(x); c.l += recL(x); c.t += recT(x); c.totw += x.totw; c.poop += x.poop;
       for (const [k, v] of Object.entries(x.vs)) { const cv = c.vs[k] || (c.vs[k] = { w: 0, l: 0 }); cv.w += v.w; cv.l += v.l; }
       c.log.push({ season: s.season, w: recW(x), l: recL(x), t: recT(x), allPct: x.allPct, rank: x.rank, n: standings.length, done, playoffSeason,
-        made: inPO.has(x.rid), champ: x.rid === champRid, runner: x.rid === runnerRid, toilet: x.rid === toiletRid, pfg: x.pf / x.scores.length, name: (byRid[x.rid] || {}).name });
+        made: inPO.has(x.rid), champ: x.rid === champRid, runner: x.rid === runnerRid, toilet: x.rid === toiletRid, lastKind, pfg: x.pf / x.scores.length, name: (byRid[x.rid] || {}).name });
       if (playoffSeason) {
         c.playoffSeasons++;
         if (inPO.has(x.rid)) c.apps++;
@@ -484,7 +516,7 @@ function buildCareers(H, P, past = []) {
         if (x.rid === toiletRid) c.toilets++;
       }
     }
-    perSeason.push({ s, T, list, standings, done, playoffSeason, champRid, runnerRid, toiletRid, inPO, poW, poL, firstPO, beatInPO, lowSeed, topSeed, lastIn, avgPf, avgPa, sHigh, sLow, recPct, po, toiletRunner });
+    perSeason.push({ s, T, list, standings, done, playoffSeason, champRid, runnerRid, toiletRid, lastKind, inPO, poW, poL, firstPO, beatInPO, lowSeed, topSeed, lastIn, avgPf, avgPa, sHigh, sLow, recPct, po, toiletRunner });
   }
 
   // seasons before Sleeper (entered by hand): titles, runner-ups and toilet bowls only
@@ -525,7 +557,7 @@ function buildCareers(H, P, past = []) {
    One manager's one season on one scale: 50 is an average season. Measured against that season's league.
    Regular season, +/-30: all-play +/-15 (.500 = 0, .800 or better = +15, .200 or worse = -15) and record +/-15
    (.500 = 0, perfect +15, winless -15). Playoffs, up to +20: 5 per playoff win (a first-round bye counts as one),
-   the title game worth 10 instead of 5 (champion +20, runner-up +10, semifinal loss +5). Toilet bowl: the loser
+   the title game worth 10 instead of 5 (champion +20, runner-up +10, semifinal loss +5). Last place: the toilet bowl loser (or 12th in a consolation year)
    -10, the other team in that game -5. Runs 10 to 100. Best seasons are the top 10, worst the bottom 10.
    Finished seasons only (title decided). */
 const SEASON_W = { all: 15, allSpan: 0.3, rec: 15, win: 5, title: 5, cap: 20, toilet: 10, toiletGame: 5 };
@@ -537,7 +569,7 @@ function buildSeasons(R) {
   const out = [];
   for (const ps of R.perSeason) {
     if (!ps.playoffSeason) continue;
-    const { s, list, inPO, poW, poL, firstPO, champRid, runnerRid, toiletRid, avgPf, recPct, po, toiletRunner = null } = ps;
+    const { s, list, inPO, poW, poL, firstPO, champRid, runnerRid, toiletRid, lastKind, avgPf, recPct, po, toiletRunner = null } = ps;
     const finalRound = Math.max(0, ...(po.wb || []).filter((m) => m.p === 1).map((m) => +m.r || 0));
     const byPf = list.slice().sort((a, b) => b.pf - a.pf);
     for (const x of list) {
@@ -555,7 +587,7 @@ function buildSeasons(R) {
         tb: toilet ? -SEASON_W.toilet : tRunner ? -SEASON_W.toiletGame : 0,
       };
       const score = Math.max(0, Math.min(100, 50 + Object.values(parts).reduce((a, v) => a + v, 0)));
-      let result = toilet ? "Lost the toilet bowl" : tRunner ? "Won the toilet bowl game" : "Missed the playoffs";
+      let result = toilet ? (lastKind === "toilet" ? "Lost the toilet bowl" : "Last place") : tRunner ? "Won the toilet bowl game" : "Missed the playoffs";
       if (champ) result = "Champion";
       else if (runner) result = "Runner-up";
       else if (made) {
@@ -574,12 +606,12 @@ function seasonDetail(x) {
   const pc = (v) => (v >= 0 ? "+" : "−") + Math.abs(Math.round(v * 100)) + "%";
   const sg = (v) => (Math.abs(v) < 0.05 ? "0.0" : (v > 0 ? "+" : "−") + Math.abs(v).toFixed(1));
   const po = !x.made ? "Missed the playoffs" : [x.bye ? "first-round bye" : "", x.poW ? `${x.poW} win${x.poW === 1 ? "" : "s"}` : ""].filter(Boolean).join(" + ") + (x.wins ? ", 5 each" : ", no wins") + (x.champ ? ", title game worth 10" : "");
-  const tb = x.toilet ? "Lost the toilet bowl, −10" : x.tRunner ? "Won the toilet bowl game, escaped last place, −5" : "None";
+  const tb = x.toilet ? (x.result === "Lost the toilet bowl" ? "Lost the toilet bowl, −10" : "Finished last, −10") : x.tRunner ? "Won the toilet bowl game, escaped last place, −5" : "None";
   const rows = [
     ["All-play", x.parts.all, `${pct3(x.allPct)} (.500 = 0, .800 or better = +15, .200 or worse = −15)`],
     ["Record", x.parts.rec, `${rec(x.w, x.l, x.t)} (${pct3(x.rp)}), ${ord(x.rank)} in the standings (.500 = 0, perfect +15, winless −15)`],
     ["Playoffs", x.parts.po, po],
-    ["Toilet bowl", x.parts.tb, tb],
+    ["Last place", x.parts.tb, tb],
   ];
   return `<div class="det"><h4>How the score was calculated</h4>
     <table class="brk"><tbody><tr><th scope="row">Average season</th><td class="v">50.0</td><td class="d">Every season starts at 50</td></tr>
@@ -647,7 +679,7 @@ function tenure(c) {
   const hw = [];
   if (champs.length) hw.push(`won the title in ${yearsList(champs)}`);
   if (runs.length) hw.push(`finished runner-up in ${yearsList(runs)}`);
-  if (tbs.length) hw.push(`lost the toilet bowl in ${yearsList(tbs)}`);
+  if (tbs.length) hw.push(`finished last in ${yearsList(tbs)}`);
   if (hw.length) out.push(hw.join("; ").replace(/^./, (m) => m.toUpperCase()) + ".");
   const fin = L.filter((x) => x.done);
   if (fin.length >= 2) {
@@ -665,7 +697,7 @@ function detail(c) {
   const sgn = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1);
   const parts = [["Body of work", c.body, `All-play ${pct3(c.allPct)} · record ${pct3(c.recPct)} · playoffs ${c.apps} of ${c.playoffSeasons} seasons · longevity ${c.seasons.length} of ${R.target} seasons (${Math.round(c.long * 100)}%)`],
     ["Championships", c.titlePts, `${c.titles} title${c.titles === 1 ? "" : "s"}${c.pastTitles ? ` (${c.pastTitles} before Sleeper)` : ""}`], ["Runner-up", c.runnerPts, `${c.runners} finish${c.runners === 1 ? "" : "es"}${c.pastRunners ? ` (${c.pastRunners} before Sleeper)` : ""}`],
-    ["Playoff wins", c.winPts, `${c.pw + c.byes} win${c.pw + c.byes === 1 ? "" : "s"} (${rec(c.pw, c.pl, 0)}${c.byes ? `, plus ${c.byes} bye${c.byes === 1 ? "" : "s"}` : ""})`], ["Toilet bowls", c.toiletPts, `${c.toilets} loss${c.toilets === 1 ? "" : "es"}${c.pastToilets ? ` (${c.pastToilets} before Sleeper)` : ""}`]];
+    ["Playoff wins", c.winPts, `${c.pw + c.byes} win${c.pw + c.byes === 1 ? "" : "s"} (${rec(c.pw, c.pl, 0)}${c.byes ? `, plus ${c.byes} bye${c.byes === 1 ? "" : "s"}` : ""})`], ["Last place", c.toiletPts, `${c.toilets} last-place finish${c.toilets === 1 ? "" : "es"}${c.pastToilets ? ` (${c.pastToilets} before Sleeper)` : ""}`]];
   return `<div class="det">
     <h4>How the score was calculated</h4>
     <table class="brk"><tbody>${parts.map(([k, v, d]) => `<tr><th scope="row">${k}</th><td class="v">${k === "Body of work" ? v.toFixed(1) : sgn(v)}</td><td class="d">${esc(d)}</td></tr>`).join("")}
