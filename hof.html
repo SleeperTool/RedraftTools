@@ -143,7 +143,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-16h";
+  var MINE = "2026-12-16i";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -155,7 +155,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-16h"></script>
+<script src="leagues.js?v=2026-12-16i"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html">Power Rankings</a><a href="odds.html">Playoff Tools</a><a href="analysis.html">League Analysis</a><a href="hof.html" aria-current="page">Hall of Fame</a></div></nav>
@@ -214,7 +214,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
       <h2 id="nfH">New Formula (trial)</h2>
       <p class="lead">A proposed season score, shown next to the current one so you can compare before choosing. Nothing else on the site uses it yet. Every season starts at 50.</p>
       <ul class="nfl">
-        <li><b>Regular season, ±30:</b> all-play ±15 and record ±15. All-play gets full credit at .850 and the full penalty at .150, since real seasons rarely go past those. Points for is dropped, since all-play already measures how well you scored week to week.</li>
+        <li><b>Regular season, ±30:</b> all-play ±15 and record ±15. All-play gets full credit at .800 and the full penalty at .200, so good and bad regular seasons count for more. Points for is dropped, since all-play already measures how well you scored week to week.</li>
         <li><b>Playoffs, up to +20:</b> 5 for each playoff win, a first-round bye counting as one. Winning the title game is worth 10 instead of 5. Champion +20, runner-up +10, semifinal loss +5, first-round loss 0.</li>
         <li><b>Toilet bowl:</b> −10 for losing it (last place) and −5 for the other team in that game. Earlier toilet-bracket games and byes don't count. Scores run from 10 to 100.</li>
       </ul>
@@ -284,7 +284,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
     <div><b>Playoffs and the toilet bowl</b> come from each season's brackets in Sleeper. Toilet bowl loser is the team that finishes last in the losers bracket, decided by the actual scores of those games; if a season has no losers bracket, it's the worst regular-season record.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-16h"></script>
+<script src="sleeper-core.js?v=2026-12-16i"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -585,10 +585,10 @@ function buildCareers(H, P, past = []) {
    2.5 per playoff win (a first-round bye counts as one), champion +10, runner-up +3, toilet bowl loss -10.
    Best seasons are the top 10, worst the bottom 10. Finished seasons only (title decided). */
 const SEASON_W = { all: 17.5, pf: 10, rec: 7.5, win: 2.5, champ: 10, runner: 3, toilet: 10 };
-/* Trial formula, shown on the New Formula tab only. 50 +/- 30 regular season (all-play 15, full credit at .850 / .150; record 15),
+/* Trial formula, shown on the New Formula tab only. 50 +/- 30 regular season (all-play 15, full credit at .800 / .200; record 15),
    up to +20 playoffs (5 a win, bye counts as a win, the title game worth 10), toilet bowl loser -10 and the
    other team in that game -5. Runs 10 to 100. */
-const NEW_W = { all: 15, allSpan: 0.35, rec: 15, win: 5, title: 5, cap: 20, tlast: 10, trun: 5 };
+const NEW_W = { all: 15, allSpan: 0.3, rec: 15, win: 5, title: 5, cap: 20, tlast: 10, trun: 5 };
 const NEW_TIERS = [[80, "Legendary"], [70, "Elite"], [60, "Great"], [45, "Average"], [35, "Rough Year"], [25, "Dumpster Fire"], [-Infinity, "Rock Bottom"]];
 const newTier = (v) => NEW_TIERS.find(([lo]) => v >= lo)[1];
 const SEASON_TIERS = [[85, "Legendary"], [70, "Elite"], [60, "Great"], [40, "Average"], [25, "Rough Year"], [15, "Dumpster Fire"], [-Infinity, "Rock Bottom"]];
@@ -696,7 +696,7 @@ function newDetail(x) {
   const po = !x.made ? "Missed the playoffs" : [x.bye ? "bye" : "", x.poW ? `${x.poW} win${x.poW === 1 ? "" : "s"}` : ""].filter(Boolean).join(" + ") + (x.champ ? ", title game worth 10" : "") + (x.wins ? ", 5 each" : ", no wins");
   const tb = x.toilet ? "Lost the toilet bowl, −10" : x.tRunner ? "Won the toilet bowl game, escaped last place, −5" : "None";
   const rows = [
-    ["All-play", x.nparts.all, `${pct3(x.allPct)} (.500 = 0, .850 or better = +15, .150 or worse = −15)`],
+    ["All-play", x.nparts.all, `${pct3(x.allPct)} (.500 = 0, .800 or better = +15, .200 or worse = −15)`],
     ["Record", x.nparts.rec, `${rec(x.w, x.l, x.t)} (${pct3(x.rp)}), .500 = 0 (perfect +15, winless −15)`],
     ["Playoffs", x.nparts.po, po],
     ["Toilet bowl", x.nparts.tb, tb],
