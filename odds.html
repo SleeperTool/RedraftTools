@@ -133,7 +133,7 @@ td.out{white-space:normal;min-width:220px}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-16m";
+  var MINE = "2026-12-16n";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -145,7 +145,7 @@ td.out{white-space:normal;min-width:220px}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-16m"></script>
+<script src="leagues.js?v=2026-12-16n"></script>
 </head>
 <body data-autoload="off">
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html">Power Rankings</a><a href="odds.html" aria-current="page">Playoff Tools</a><a href="analysis.html">League Analysis</a><a href="hof.html">Hall of Fame</a></div></nav>
@@ -185,20 +185,10 @@ td.out{white-space:normal;min-width:220px}
   </section>
   <p class="printfoot" id="oddsFoot"></p>
   <section class="panel explain">
-    <div><b>How it works.</b> Each team's strength comes from its roster and its scoring history. Every simulated season plays out the remaining schedule with random weekly scores, sets each team's best lineup, applies injuries and bye weeks, then seeds the teams. The odds are the share of simulated seasons where a team gets in.</div>
-    <div><b>Columns.</b> Avg Seed is the team's average final place across every simulated season, 1 to the number of teams: the playoff seed when it gets in, otherwise its place among the teams that miss (by record, then points for). Bye Odds is the chance of landing on any seed you marked for a bye. Record Spot and Points Spot split the playoff odds by how the team got in (shown when you mix both). Playoff Odds is the total chance of getting in.</div>
-    <div><b>Injuries.</b> Every simulated season re-checks who is available each week, using Sleeper's injury statuses:
-      <ul>
-        <li><b>Questionable:</b> 78% chance to play.</li>
-        <li><b>Doubtful:</b> 10% chance to play, then 45% chance each week to be back.</li>
-        <li><b>Out:</b> misses the next game, then a 75% chance each week to return.</li>
-        <li><b>IR, PUP and suspended:</b> follow Sleeper's weekly projections, so they sit until projections show them back.</li>
-        <li><b>Monday night and Tuesday:</b> once MNF is final, Sleeper's tags still describe the week just played until the next injury reports come out. So an Out, Doubtful or Questionable tag counts as that week's (for example "Out week 12"), and the coming week uses the return chance: 75% after Out, 45% after Doubtful, 85% after Questionable.</li>
-        <li><b>New injuries</b> can happen to anyone as the season plays out, a little more often for running backs.</li>
-      </ul>
-      Each week the best legal lineup is rebuilt from whoever is available, and empty spots are filled with the best free agent in your league. The Key injuries panel lists injured players who would start, and Lineup hit is how many points that team's best lineup loses in a week he sits.</div>
-    <div><b>The week in progress.</b> Points already scored are locked in. ESPN's live game status tells it which NFL games are over, so a starter who scored 0 in a finished game counts as 0, and only starters still to play get a projection. Once every game of the week is final, that week's results are counted as final right away, before Sleeper updates its standings (usually Tuesday morning).</div>
-    <div>Results are estimates. Injury statuses come from Sleeper's player list when you run.</div>
+    <div><b>How it works.</b> Each team's strength comes from its roster and scoring history. Every simulated season plays out the remaining schedule with random weekly scores, sets each team's best lineup, applies injuries and byes, then seeds the teams. The odds are the share of seasons a team gets in.</div>
+    <div><b>Columns.</b> Avg Seed is a team's average final place (its seed when it gets in, otherwise its place among the teams that miss). Bye Odds is the chance of a seed you marked for a bye. Record Spot and Points Spot split the odds by how a team got in, when you mix both.</div>
+    <div><b>Injuries.</b> Each week of each simulated season re-checks who's available from Sleeper's tags: Questionable plays 78% of the time; Doubtful 10%, then 45% a week to return; Out misses the next game, then 75% a week; IR, PUP and suspended follow Sleeper's projections. After MNF the tags still describe the week just played, so the coming week uses the return chance (75% after Out, 45% after Doubtful, 85% after Questionable). New injuries can strike anyone, running backs a bit more. Empty spots go to the best free agent. Key injuries lists injured starters and how many points their team loses a week.</div>
+    <div><b>The week in progress.</b> Points already scored are locked in, and a starter who scored 0 in a finished game counts as 0. Once every game is final, the week counts right away, before Sleeper updates its standings.</div>
   </section>
 </div>
 <script>

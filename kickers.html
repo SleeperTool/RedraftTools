@@ -124,7 +124,7 @@ th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacit
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-16m";
+  var MINE = "2026-12-16n";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -136,7 +136,7 @@ th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacit
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-16m"></script>
+<script src="leagues.js?v=2026-12-16n"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html" aria-current="page">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html">Power Rankings</a><a href="odds.html">Playoff Tools</a><a href="analysis.html">League Analysis</a><a href="hof.html">Hall of Fame</a></div></nav>
@@ -197,14 +197,14 @@ th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacit
     </section>
   </div>
   <section class="panel explain">
-    <div><b>Kicker score (Weekly).</b> Kickers get a 0–100 score instead of a blend of projection and average, since their points swing so much week to week. 50 is an average kicker that week. Each piece is compared with every kicker playing that week, then weighted, and the weights tune themselves to your league's kicking settings (shown under the options): chances per game 25%, the points his field goal and extra-point tries are worth at his own make rates, field goals at his usual distance, so misses don't count as chances; the opponent, by kicker points its defense allows per game, 10%; range, 50+ yard tries per game minus what a 50+ miss costs, up to 10%, full only if a 52-yarder pays Sleeper's default (5 vs 3 for a 35-yarder) or more extra, and nothing if long kicks pay the same; accuracy, points a game lost to missed field goals and extra points, 10% with Sleeper's default penalties, up to 15% when misses cost more (a −4 missed PAT) and as little as 5% when they cost nothing. What's left, about 45% (a bit more or less depending on your league), is split between Sleeper's projection and his real stats: his average points in your scoring, over the season or his last 3 games (pulled toward the league average by 3 games). The default is 50/50 with the season average; the K tab has a slider and a Season / Last 3 games choice, and custom settings last until you leave the page. Weather and roof aren't a piece of the score: they change his projection, average and chances by a percent before he's compared, the way weather lowers points at other positions. A dome adds 2% and a retractable roof 1% (Sleeper's projection already favors dome kickers), and in the current week wind, rain, snow and cold take away up to 30% (wind hurts kickers the most: −25% at 28+ mph). A badge shows the weather hit. Kicker points everywhere on the site use your league's kicking settings, including points per yard and missed-kick penalties. Small samples are pulled toward the league average: chances and range by 3 average games, accuracy by 10 average field goal tries and 40 extra points, and kick distance by 10 average makes, so one miss doesn't sink a kicker. Only games before the week count. Tap any kicker to see what each piece adds to his score.</div>
-    <div><b>Fantasy playoffs.</b> Kickers are streamed most of the year, so this view ranks them for your fantasy playoffs only (weeks 15–17 in a league whose playoffs start week 15). Each playoff week gets the weekly kicker score below, with every game played so far, Sleeper's projection for that week, the opponent and the roof (no weather: forecasts don't reach that far). The playoff score is the average over the playoff weeks left, and a bye or a week he's projected out counts 0, so a kicker who misses a playoff week sinks. Once the playoffs start, only the weeks left count.</div>
-    <div><b>Weather</b> (current week only). For outdoor games, the National Weather Service forecast around kickoff lowers a kicker's projection, average and chances: up to −25% in 28+ mph wind, plus rain, snow and cold, capped at −30%. Domes and retractable roofs add a little every week.</div>
-    <div><b>Export CSV.</b> Downloads the view you're on with the Show filter: Weekly lists every kicker playing that week with his score, projection and kicking stats; Fantasy playoffs lists each playoff week's score and opponent.</div>
-    <div><b>Owners</b> are today's rosters. Kickers Sleeper projects for 0 points (bye or out) are left off the list, except when you show one team. Tap any column header to sort by it, and tap again to flip the order. Tap # to go back to the rankings.</div>
+    <div data-ex="week"><b>Kicker score.</b> Kickers get a 0–100 score (50 = an average kicker that week) instead of a projection blend, because their points swing so much. Each piece is compared with every kicker playing that week, then weighted: <b>chances</b> 25% (what his field goal and extra point tries per game are worth at his make rates), <b>opponent</b> 10% (kicker points its defense allows), <b>range</b> up to 10% (50+ yard tries, minus what a long miss costs), <b>accuracy</b> 5–15% (points lost to misses). The rest, about 45%, is split between Sleeper's projection and his average in your scoring: 50/50 with his season average by default, adjustable under the K options. Tap a kicker to see what each piece adds.</div>
+    <div data-ex="week"><b>Your league's settings tune it.</b> Range counts fully only when long kicks pay more than short ones, and not at all when they pay the same. Accuracy is worth 10% with Sleeper's default miss penalties, up to 15% when misses cost more (like −4 for a missed PAT) and 5% when they cost nothing. Small samples are pulled toward the league average, so one miss doesn't sink a kicker. Only games before the week count.</div>
+    <div data-ex="week"><b>Weather and roof</b> change his projection, average and chances before he's compared: a dome adds 2% and a retractable roof 1%, and in the current week wind, rain, snow and cold take away up to 30% (−25% in 28+ mph wind).</div>
+    <div data-ex="ros"><b>Fantasy playoffs.</b> Ranks kickers for your fantasy playoff weeks only (15–17 when playoffs start week 15). Each week gets the weekly kicker score, using that week's projection, opponent and roof but no weather, since forecasts don't reach that far. The playoff score is the average of the weeks left, and a bye or a week he's projected out counts 0.</div>
+    <div><b>Who's listed.</b> Owners are today's rosters. Kickers projected for 0 (bye or out) are left off unless you show one team. <b>Export CSV</b> downloads the view you're on with the Show filter. <b>Sorting:</b> tap a column header to sort, tap again to flip, tap # to go back.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-16m"></script>
+<script src="sleeper-core.js?v=2026-12-16n"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -592,7 +592,10 @@ function drawDyn() {
   $("more").hidden = left <= 0;
   $("more").textContent = `Show ${Math.min(PAGE, left)} more`;
 }
+/* the explanation below shows only what applies to the view you're on */
+function exFilter(v) { document.querySelectorAll(".explain [data-ex]").forEach((d) => { d.hidden = !d.dataset.ex.split(" ").includes(v); }); }
 function drawMode() {
+  exFilter(S.mode === "week" ? "week" : "ros");
   document.querySelectorAll(".mode button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.mode === S.mode));
   $("weekOpts").hidden = S.mode !== "week"; $("rosOpts").hidden = S.mode === "week";
   drawTabs();
@@ -821,6 +824,7 @@ $("list").addEventListener("keydown", toggleK);
 $("run").addEventListener("click", () => go(false));
 $("demo").addEventListener("click", () => go(true));
 $("leagueId").addEventListener("keydown", (e) => { if (e.key === "Enter") go(false); });
+exFilter(S.mode === "week" ? "week" : "ros");
 </script>
 </body>
 </html>

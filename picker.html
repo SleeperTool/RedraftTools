@@ -146,7 +146,7 @@ h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-16m";
+  var MINE = "2026-12-16n";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -158,7 +158,7 @@ h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-16m"></script>
+<script src="leagues.js?v=2026-12-16n"></script>
 <style>
 .stabs{display:flex;gap:6px;margin:12px 0 4px}.stabs a{padding:8px 16px;border-radius:999px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;background:var(--surface)}
 #wxRow[hidden]{display:none}
@@ -240,16 +240,16 @@ tr.drow td{background:var(--surface-2);white-space:normal;text-align:left;paddin
     </section>
   </div>
   <section class="panel explain">
-    <div><b>What it answers.</b> If your league lets top seeds pick their playoff opponent, who do you have the best chance to beat? Pick your team and the week, check the teams you could pick, and each one gets your chance to win that week. Tap an opponent to see both lineups.</div>
-    <div><b>Lineups.</b> Every team plays the best lineup it would set before kickoff from its roster today, by expected points. If a team has nobody for a spot (no kicker, or its only QB is out or on bye), it picks up the best healthy free agent at that position for that week, by the same expected points, and the pickup is flagged. Free agents only fill empty spots; they never replace a starter the team already has. Rosters can still change before the week (waivers, trades), so an early pick is a snapshot.</div>
-    <div><b>Expected points.</b> The same as Player Rankings (Weekly) by default: Sleeper's projection for that week, blended with each player's points per game he played this season, in your league's scoring. Because it's per game played and follows the player, injured weeks don't drag a player down, and a player traded or picked up mid-season brings his own numbers. Kickers and defenses use the same blend.</div>
-    <div><b>The simulation.</b> 10,000 simulated weeks for each matchup. Each starter scores a random amount around his expected points, with a spread from how much his scoring has swung this season, pulled toward a typical swing for his position (QBs are steadier) when he has few games; scores can't go below 0. Win % is the share of simulated weeks you outscore them (a tie counts half). The same simulated weeks of yours are used against every opponent, so the comparison is fair.</div>
-    <div><b>Next week only.</b> The injury report counts: Questionable players play 78% of the time and Doubtful 10% (the same as Playoff Odds), and when a starter sits, the lineup is reset with whoever plays. If nobody on the roster can fill a spot, the best healthy free agent at that position fills it. With Weather on, the National Weather Service forecast for outdoor games lowers expected points (and raises defenses' a little), like Player Rankings. Later weeks use Sleeper's projections only, since forecasts and injury reports don't reach that far.</div>
-    <div><b>Columns.</b> Projected is the average of the simulated weeks. Range is a bad week to a good week (1 in 10 lower, 1 in 10 higher). Margin is how many points you win by on average. Lineup's season avg is what that lineup's players have averaged per game this season, for context only; it isn't part of the win %.</div>
-    <div><b>Playoff teams.</b> Once Sleeper has a bracket, it checks the teams in it; before that, the teams in playoff position in the standings (your league's number of playoff teams). You can check or uncheck anyone.</div>
+    <div><b>What it answers.</b> If your league lets top seeds pick their playoff opponent, who do you have the best chance to beat? Pick your team and the week, check the teams you could pick, and each gets your chance to win. Tap one to see both lineups.</div>
+    <div><b>Lineups.</b> Every team plays its best lineup from today's roster, by expected points. A team with nobody for a spot (no kicker, or its only QB out or on bye) picks up the best healthy free agent there, flagged; free agents never replace a starter. Rosters can still change before the week.</div>
+    <div><b>Expected points</b> are the same as weekly Player Rankings: Sleeper's projection blended with his points per game played this season, in your scoring, so injured weeks don't drag a player down.</div>
+    <div><b>The simulation.</b> 10,000 weeks per matchup. Each starter scores a random amount around his expected points, with a spread from how much his scoring has swung this season (a typical swing for his position if he has few games). Win % is the share of weeks you outscore them, a tie counting half. Your same simulated weeks are used against every opponent, so the comparison is fair.</div>
+    <div><b>Next week only:</b> Questionable players play 78% of the time and Doubtful 10%, and with Weather on, the forecast for outdoor games lowers expected points (and raises defenses' a little). Later weeks use projections only.</div>
+    <div><b>Columns.</b> Projected is the simulated average, Range a bad week to a good week (1 in 10 either side), and Margin your average winning margin. Lineup's season avg is for context only.</div>
+    <div><b>Playoff teams</b> come from Sleeper's bracket once there is one, before that from the standings. You can check or uncheck anyone.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-16m"></script>
+<script src="sleeper-core.js?v=2026-12-16n"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));

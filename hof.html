@@ -136,7 +136,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-16m";
+  var MINE = "2026-12-16n";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -148,7 +148,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-16m"></script>
+<script src="leagues.js?v=2026-12-16n"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html">Power Rankings</a><a href="odds.html">Playoff Tools</a><a href="analysis.html">League Analysis</a><a href="hof.html" aria-current="page">Hall of Fame</a></div></nav>
@@ -233,14 +233,16 @@ details#pastBox summary{cursor:pointer;list-style:revert}
     </section>
   </div>
   <section class="panel explain">
-    <div><b>How the score works.</b> Two parts. <b>Body of work</b> (up to about 80): all-play win rate counts most, then regular-season record and how often you make the playoffs. It's measured as a rate, so it's fair to managers with fewer seasons, but with fewer seasons it's pulled toward average (50): full credit takes 6 seasons, or every season Sleeper has if that's fewer, but never fewer than 4. Anyone can earn full credit with time, whenever they joined. <b>Hardware</b> adds to it: a championship is the biggest bonus (18 for the first, then 12, 8, and 6 for each after), a runner-up finish adds 6 (then 3 each), every playoff win adds 1.5 (a first-round bye counts as a win, the same as on the Season tab), and every toilet bowl loss takes away 4. A consistently elite manager with no ring lands around 72–80; one lucky title on an average résumé lands around 60–68.</div>
-    <div><b>Best and worst seasons (Season tab).</b> Every manager's every finished season gets one score on one scale, where 50 is an average season, measured against that season's league. <b>Regular season, ±30:</b> all-play win rate ±15 (.500 = 0, .800 or better = +15, .200 or worse = −15) and record ±15 (.500 = 0, perfect +15, winless −15). <b>Playoffs, up to +20:</b> 5 for each playoff win, with a first-round bye counting as a win, and the title game worth 10 instead of 5: champion +20, runner-up +10, semifinal loss +5, first-round loss 0. <b>Toilet bowl:</b> −10 for losing it and −5 for the other team in that game. Scores run from 10 to 100. The best list is the top 10 and the worst list the bottom 10; open Every season grade below them for the full list, filtered by season if you like. A season joins once its championship game is final, and seasons before Sleeper aren't ranked since there are no records for them. A manager can appear more than once. Tap a season for its breakdown. Labels: Legendary 80+, Elite 70–79, Great 60–69, Average 45–59, Rough Year 35–44, Dumpster Fire 25–34, Rock Bottom under 25.</div>
-    <div><b>Tiers.</b> Mount Rushmore 90+, First-Ballot Hall of Famer 80–89, Hall of Famer 70–79, Hall of Very Good 60–69, Journeyman 45–59, Practice Squad 30–44, Pooper Hall of Fame under 30.</div>
-    <div><b>League history before Sleeper.</b> If your league played seasons before Sleeper, open that section under the Hall and pick each year's champion, runner-up and toilet bowl loser. They add titles, runner-ups and toilet bowls and their points. They're saved on this device for this league only.</div>
-    <div><b>Playoffs and the toilet bowl</b> come from each season's brackets in Sleeper. Toilet bowl loser is the team that finishes last in the losers bracket, decided by the actual scores of those games; if a season has no losers bracket, it's the worst regular-season record.</div>
+    <div data-ht-sec="career"><b>Career score.</b> Two parts. <b>Body of work</b> (15 to 82): all-play win rate counts most, then regular-season record and how often you make the playoffs. It's a rate, so it's fair to newer managers, but it's pulled toward 50 until you have 6 seasons (or every season Sleeper has, never fewer than 4). <b>Hardware</b> adds to it: titles 18, 12, 8, then 6 each; runner-up 6, then 3 each; 1.5 per playoff win (a first-round bye counts as one); −4 per toilet bowl loss. An elite manager with no ring lands around 72–80; one lucky title on an average résumé around 60–68.</div>
+    <div data-ht-sec="career"><b>Tiers.</b> Mount Rushmore 90+, First-Ballot Hall of Famer 80–89, Hall of Famer 70–79, Hall of Very Good 60–69, Journeyman 45–59, Practice Squad 30–44, Pooper Hall of Fame under 30.</div>
+    <div data-ht-sec="career"><b>League history before Sleeper.</b> Open that section under the Hall and pick each earlier year's champion, runner-up and toilet bowl loser. They count toward titles, runner-ups and toilet bowls, saved on this device for this league.</div>
+    <div data-ht-sec="season"><b>Season score.</b> 50 is an average season, measured against that season's league. <b>Regular season ±30:</b> all-play ±15 (.500 = 0, .800 or better +15, .200 or worse −15) and record ±15 (.500 = 0, perfect +15, winless −15). <b>Playoffs up to +20:</b> 5 per playoff win, a first-round bye counting as one, and the title game worth 10: champion +20, runner-up +10, semifinal loss +5. <b>Toilet bowl:</b> −10 for losing it, −5 for the other team in that game. Scores run 10 to 100.</div>
+    <div data-ht-sec="season"><b>Labels.</b> Legendary 80+, Elite 70–79, Great 60–69, Average 45–59, Rough Year 35–44, Dumpster Fire 25–34, Rock Bottom under 25.</div>
+    <div data-ht-sec="season"><b>Which seasons.</b> A season joins once its championship game is final; seasons before Sleeper aren't graded. A manager can appear more than once. Every season grade, under the two lists, shows them all and can be filtered by year. Tap any season for its breakdown.</div>
+    <div><b>Playoffs and the toilet bowl</b> come from each season's Sleeper brackets. The toilet bowl loser is decided by the actual scores of the losers bracket games; with no losers bracket, it's the worst regular-season record.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-16m"></script>
+<script src="sleeper-core.js?v=2026-12-16n"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -756,6 +758,7 @@ for (const id of ["seasonList", "worstList", "allList"]) {
 $("run").addEventListener("click", () => go(false));
 $("demo").addEventListener("click", () => go(true));
 $("leagueId").addEventListener("keydown", (e) => { if (e.key === "Enter") go(false); });
+document.querySelectorAll(".explain [data-ht-sec]").forEach((x) => { x.hidden = x.dataset.htSec !== HTAB; });
 </script>
 </body>
 </html>
