@@ -143,7 +143,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-16f";
+  var MINE = "2026-12-16g";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -155,7 +155,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-16f"></script>
+<script src="leagues.js?v=2026-12-16g"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html">Power Rankings</a><a href="odds.html">Playoff Tools</a><a href="analysis.html">League Analysis</a><a href="hof.html" aria-current="page">Hall of Fame</a></div></nav>
@@ -226,7 +226,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
           <th>#</th><th>Season</th><th title="Season score under the new formula">New</th><th title="Score under the current formula">Current</th><th title="New minus current, and the season's all-time rank under each">Change</th>
           <th class="hide-sm" title="Regular-season record">Record</th><th class="hide-sm">Playoffs</th>
       </tr></thead><tbody id="nBest"></tbody></table></div>
-      <p class="hint">Tap a season to see how the new score was calculated. Same labels as the Season tab.</p>
+      <p class="hint">Tap a season to see how the new score was calculated. Labels for the new scale: Legendary 80+ · Elite 70–79 · Great 60–69 · Average 45–59 · Rough Year 35–44 · Dumpster Fire 25–34 · Rock Bottom under 25.</p>
     </section>
     <section class="panel" aria-labelledby="nwH" data-ht-sec="newf" hidden>
       <h2 id="nwH">Worst Seasons, New Formula</h2>
@@ -284,7 +284,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
     <div><b>Playoffs and the toilet bowl</b> come from each season's brackets in Sleeper. Toilet bowl loser is the team that finishes last in the losers bracket, decided by the actual scores of those games; if a season has no losers bracket, it's the worst regular-season record.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-16f"></script>
+<script src="sleeper-core.js?v=2026-12-16g"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -589,6 +589,8 @@ const SEASON_W = { all: 17.5, pf: 10, rec: 7.5, win: 2.5, champ: 10, runner: 3, 
    up to +20 playoffs (5 a win, bye counts as a win, the title game worth 10), toilet bowl loser -10 and the
    other team in that game -5. Runs 10 to 100. */
 const NEW_W = { all: 15, rec: 15, win: 5, title: 5, cap: 20, tlast: 10, trun: 5 };
+const NEW_TIERS = [[80, "Legendary"], [70, "Elite"], [60, "Great"], [45, "Average"], [35, "Rough Year"], [25, "Dumpster Fire"], [-Infinity, "Rock Bottom"]];
+const newTier = (v) => NEW_TIERS.find(([lo]) => v >= lo)[1];
 const SEASON_TIERS = [[85, "Legendary"], [70, "Elite"], [60, "Great"], [40, "Average"], [25, "Rough Year"], [15, "Dumpster Fire"], [-Infinity, "Rock Bottom"]];
 const seasonTier = (v) => SEASON_TIERS.find(([lo]) => v >= lo)[1];
 const clamp11 = (x) => Math.max(-1, Math.min(1, x));
@@ -702,17 +704,17 @@ function newDetail(x) {
   return `<div class="det"><h4>How the new score was calculated</h4>
     <table class="brk"><tbody><tr><th scope="row">Average season</th><td class="v">50.0</td><td class="d">Every season starts at 50</td></tr>
       ${rows.map(([k, v, d]) => `<tr><th scope="row">${k}</th><td class="v">${sg(v)}</td><td class="d">${esc(d)}</td></tr>`).join("")}
-      <tr class="tot"><th scope="row">New score</th><td class="v">${x.nscore.toFixed(1)}</td><td class="d">${seasonTier(x.nscore)} · current formula ${x.score.toFixed(1)} (${seasonTier(x.score)})</td></tr></tbody></table></div>`;
+      <tr class="tot"><th scope="row">New score</th><td class="v">${x.nscore.toFixed(1)}</td><td class="d">${newTier(x.nscore)} · current formula ${x.score.toFixed(1)} (${seasonTier(x.score)})</td></tr></tbody></table></div>`;
 }
 function newRows(list, where) {
   return list.map((x, i) => {
-    const open = SOPEN === `${where}|${x.id}`, d = x.nscore - x.score;
+    const open = SOPEN === `${where}|${x.id}`, d = x.nscore - x.score, res = x.tRunner ? "Won the toilet bowl game" : x.result;
     const cls = Math.abs(d) < 0.05 ? "" : d > 0 ? " up" : " dn";
     return `<tr class="sea${open ? " open" : ""}" data-id="${esc(x.id)}" tabindex="0" aria-expanded="${open}"><td>${i + 1}</td>` +
-      `<td class="tm"><span class="yr">${esc(x.season)}</span> ${esc(x.name)}<small>${esc(x.owner)}</small><small class="tier-sm">${esc(x.result)}</small></td>` +
-      `<td class="big">${x.nscore.toFixed(1)}<small class="slab">${seasonTier(x.nscore)}</small></td><td class="cur">${x.score.toFixed(1)}</td>` +
+      `<td class="tm"><span class="yr">${esc(x.season)}</span> ${esc(x.name)}<small>${esc(x.owner)}</small><small class="tier-sm">${esc(res)}</small></td>` +
+      `<td class="big">${x.nscore.toFixed(1)}<small class="slab">${newTier(x.nscore)}</small></td><td class="cur">${x.score.toFixed(1)}</td>` +
       `<td class="chg${cls}">${Math.abs(d) < 0.05 ? "0.0" : (d > 0 ? "+" : "−") + Math.abs(d).toFixed(1)}<small>#${x.nrank}, was #${x.crank}</small></td>` +
-      `<td class="hide-sm">${rec(x.w, x.l, x.t)}</td><td class="hide-sm res">${esc(x.result)}</td></tr>` +
+      `<td class="hide-sm">${rec(x.w, x.l, x.t)}</td><td class="hide-sm res">${esc(res)}</td></tr>` +
       (open ? `<tr class="detrow"><td colspan="7">${newDetail(x)}</td></tr>` : "");
   }).join("") || `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px">No finished seasons yet.</td></tr>`;
 }
@@ -728,7 +730,7 @@ function drawNew() {
     const up = L.filter((x) => x.nscore - x.score >= 0.05).length, dn = L.filter((x) => x.score - x.nscore >= 0.05).length;
     const avg = L.reduce((a, x) => a + Math.abs(x.nscore - x.score), 0) / n;
     const big = L.slice().sort((a, b) => Math.abs(b.nscore - b.score) - Math.abs(a.nscore - a.score))[0];
-    const tierMoves = L.filter((x) => seasonTier(x.nscore) !== seasonTier(x.score)).length;
+    const tierMoves = L.filter((x) => newTier(x.nscore) !== seasonTier(x.score)).length;
     $("nfSum").textContent = `Across ${n} team seasons: ${up} score higher, ${dn} lower, by ${avg.toFixed(1)} points on average. ` +
       `${same(top("nrank"), top("crank"))} of the top 10 and ${same(bot("nrank"), bot("crank"))} of the bottom 10 are the same seasons as now, and ${tierMoves} season${tierMoves === 1 ? "" : "s"} change label. ` +
       `Biggest move: ${big.season} ${big.name}, ${big.score.toFixed(1)} to ${big.nscore.toFixed(1)}.`;
