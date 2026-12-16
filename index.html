@@ -36,12 +36,12 @@ footer{color:var(--muted);font-size:13px}
 .theme button{min-height:38px;border:0;border-radius:99px;background:transparent;padding:6px 16px;font-weight:600;color:var(--muted)}
 .theme button[aria-checked="true"]{background:var(--accent);color:var(--accent-ink)}
 </style>
-<script src="leagues.js?v=2026-12-15d"></script>
+<script src="leagues.js?v=2026-12-16a"></script>
 <script>
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-15d";
+  var MINE = "2026-12-16a";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -80,7 +80,7 @@ footer{color:var(--muted);font-size:13px}
 <a class="card" href="power.html"><h3>Power Rankings</h3><p>Ranks teams by record (50%), points for (30%) and roster strength (20%), with tiers, a weekly chart and a PDF export.</p></a>
 <a class="card" href="odds.html"><span class="tag">New</span><h3>Playoff Tools</h3><p>Playoff odds from simulating the rest of the season, plus an opponent picker: if your league lets top seeds choose, see who you have the best chance to beat.</p></a>
 <a class="card" href="analysis.html"><h3>League Analysis</h3><p>Standings (median and all-play), luck (a luck vs skill plot and what-if schedules), weekly awards and a head-to-head matrix, for any season or all time.</p></a>
-<a class="card" href="hof.html"><span class="tag">New</span><h3>Hall of Fame</h3><p>Every manager's career scored 0 to 100, with tiers and a Mount Rushmore, plus the 10 best single seasons of all time.</p></a>
+<a class="card" href="hof.html"><span class="tag">New</span><h3>Hall of Fame</h3><p>Every manager's career scored 0 to 100, with tiers and a Mount Rushmore, plus the 10 best and 10 worst single seasons of all time.</p></a>
 </div></section>
 <footer>Not affiliated with Sleeper or the NFL. Data comes from Sleeper's public feeds.</footer>
 </div>

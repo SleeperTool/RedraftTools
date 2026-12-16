@@ -131,7 +131,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-15d";
+  var MINE = "2026-12-16a";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -143,14 +143,14 @@ details#pastBox summary{cursor:pointer;list-style:revert}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-15d"></script>
+<script src="leagues.js?v=2026-12-16a"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html">Power Rankings</a><a href="odds.html">Playoff Tools</a><a href="analysis.html">League Analysis</a><a href="hof.html" aria-current="page">Hall of Fame</a></div></nav>
 <div class="wrap">
   <header>
     <h1>Hall of Fame</h1>
-    <p class="sub">Every manager's career scored 0 to 100, with tiers and a look at each manager's time in the league, and the best single seasons of all time.</p>
+    <p class="sub">Every manager's career scored 0 to 100, with tiers and a look at each manager's time in the league, and the best and worst single seasons of all time.</p>
   </header>
   <section class="panel" aria-label="League">
     <div class="row">
@@ -175,7 +175,16 @@ details#pastBox summary{cursor:pointer;list-style:revert}
         <th>#</th><th>Season</th><th title="Season score, 0 to 100">Score</th><th title="Regular-season record">Record</th>
         <th class="hide-sm" title="All-play win rate">All-play</th><th class="hide-sm" title="Points for (rank that season)">Points for</th><th class="hide-sm">Playoffs</th>
       </tr></thead><tbody id="seasonList"></tbody></table></div>
-      <p class="hint">Tap a season to see how its score was calculated. Legendary 65+ · Elite 45–64 · Great 30–44 · Strong 20–29 · Good under 20.</p>
+      <p class="hint">Tap a season to see how its score was calculated. Legendary 85+ · Elite 70–84 · Great 60–69 · Average 40–59 · Rough Year 25–39 · Dumpster Fire 15–24 · Rock Bottom under 15.</p>
+    </section>
+    <section class="panel" aria-labelledby="worH" data-ht-sec="season" hidden>
+      <h2 id="worH">Worst Seasons of All Time</h2>
+      <p class="lead" id="worstLead"></p>
+      <div class="scroll"><table class="st hof sea"><thead><tr>
+        <th>#</th><th>Season</th><th title="Season score, 0 to 100">Score</th><th title="Regular-season record">Record</th>
+        <th class="hide-sm" title="All-play win rate">All-play</th><th class="hide-sm" title="Points for (rank that season)">Points for</th><th class="hide-sm">Playoffs</th>
+      </tr></thead><tbody id="worstList"></tbody></table></div>
+      <p class="hint">Tap a season to see how its score was calculated.</p>
     </section>
     <section class="panel rush" aria-labelledby="rushH" data-ht-sec="career">
       <h2 id="rushH">Mount Rushmore</h2>
@@ -209,13 +218,13 @@ details#pastBox summary{cursor:pointer;list-style:revert}
   </div>
   <section class="panel explain">
     <div><b>How the score works.</b> Two parts. <b>Body of work</b> (up to about 80): all-play win rate counts most, then regular-season record and how often you make the playoffs. It's measured as a rate, so it's fair to managers with fewer seasons, but with fewer seasons it's pulled toward average (50): full credit takes 6 seasons, or every season Sleeper has if that's fewer, but never fewer than 4. Anyone can earn full credit with time, whenever they joined. <b>Hardware</b> adds to it: a championship is the biggest bonus (18 for the first, then 12, 8, and 6 for each after), a runner-up finish adds 6 (then 3 each), every playoff win adds 1.5 (a first-round bye counts as a win, the same as on the Season tab), and every toilet bowl loss takes away 4. A consistently elite manager with no ring lands around 72–80; one lucky title on an average résumé lands around 60–68.</div>
-    <div><b>Best seasons (Season tab).</b> One manager's one season, scored 0 to 100 against that season's league, so a high-scoring year doesn't beat a low-scoring one just because of the rules. Regular season, up to 70: all-play win rate up to 35 (.500 = 0, .900 or better = 35), points per game compared with the league average up to 20 (average = 0, 30% or more above = 20), and record up to 15 (.500 = 0, perfect = 15); below average counts 0. Postseason, up to 30: 5 for each playoff win, with a first-round bye counting as a win, plus 15 for the title or 6 for runner-up. It rewards one dominant year more than the career score does: a great season that fell short still ranks high, and a title is the tiebreaker between great seasons rather than a pass for an average one. A season joins once its championship game is final, and seasons before Sleeper aren't ranked since there are no records or points for them. A manager can appear more than once. Tap a season for its breakdown. Labels: Legendary 65+, Elite 45–64, Great 30–44, Strong 20–29, Good under 20. The scale saves high numbers for historic seasons, so a title-winning year usually lands in the 30s–50s.</div>
+    <div><b>Best and worst seasons (Season tab).</b> Every manager's every finished season gets one score on one scale: 50 is an average season, 100 the best possible and 0 the worst, measured against that season's league so a high-scoring year doesn't win just because of the rules. Regular season, ±35: all-play win rate ±17.5 (.500 = 0, .900 = +17.5, .100 = −17.5), points per game compared with the league average ±10 (30% above = +10, 30% below = −10), and record ±7.5 (perfect +7.5, winless −7.5). Postseason: 2.5 for each playoff win, with a first-round bye counting as a win, plus 7.5 for the title or 3 for runner-up, and −15 for losing the toilet bowl. The best list is the top 10 and the worst list the bottom 10. A season joins once its championship game is final, and seasons before Sleeper aren't ranked since there are no records or points for them. A manager can appear more than once. Tap a season for its breakdown. Labels: Legendary 85+, Elite 70–84, Great 60–69, Average 40–59, Rough Year 25–39, Dumpster Fire 15–24, Rock Bottom under 15.</div>
     <div><b>Tiers.</b> Mount Rushmore 90+, First-Ballot Hall of Famer 80–89, Hall of Famer 70–79, Hall of Very Good 60–69, Journeyman 45–59, Practice Squad 30–44, Pooper Hall of Fame under 30.</div>
     <div><b>League history before Sleeper.</b> If your league played seasons before Sleeper, open that section under the Hall and pick each year's champion, runner-up and toilet bowl loser. They add titles, runner-ups and toilet bowls and their points. They're saved on this device for this league only.</div>
     <div><b>Playoffs and the toilet bowl</b> come from each season's brackets in Sleeper. Toilet bowl loser is the team that finishes last in the losers bracket, decided by the actual scores of those games; if a season has no losers bracket, it's the worst regular-season record.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-15d"></script>
+<script src="sleeper-core.js?v=2026-12-16a"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -487,21 +496,22 @@ function buildCareers(H, P, past = []) {
   return { careers: Object.values(C), nSeasons, target, seasons, baseApp, pastUsed, perSeason, C };
 }
 
-/* ---------------- best seasons ----------------
-   One manager's one season, 0-100, measured against that season's league. Regular season 70: all-play win %
-   35 (.500 = 0 up to .900 = 35), points per game vs the league average 20 (average = 0 up to 30% above = 20),
-   record 15 (.500 = 0 up to perfect = 15); below average counts 0, not negative. Postseason 30: 5 per playoff
-   win (a first-round bye counts as one), champion +15, runner-up +6. Finished seasons only (title decided). */
-const SEASON_W = { all: 35, pf: 20, rec: 15, win: 5, champ: 15, runner: 6 };
-// what a season score means (the scale saves high numbers for historic seasons)
-const SEASON_TIERS = [[65, "Legendary"], [45, "Elite"], [30, "Great"], [20, "Strong"], [-Infinity, "Good"]];
+/* ---------------- best and worst seasons ----------------
+   One manager's one season on one scale: 50 is an average season, 100 the best possible, 0 the worst. Measured
+   against that season's league. Regular season, +/-35: all-play +/-17.5 (.500 = 0, .900 = +17.5, .100 = -17.5),
+   points per game vs the league average +/-10 (+/-30%), record +/-7.5 (perfect +7.5, winless -7.5). Postseason:
+   2.5 per playoff win (a first-round bye counts as one), champion +7.5, runner-up +3, toilet bowl loss -15.
+   Best seasons are the top 10, worst the bottom 10. Finished seasons only (title decided). */
+const SEASON_W = { all: 17.5, pf: 10, rec: 7.5, win: 2.5, champ: 7.5, runner: 3, toilet: 15 };
+const SEASON_TIERS = [[85, "Legendary"], [70, "Elite"], [60, "Great"], [40, "Average"], [25, "Rough Year"], [15, "Dumpster Fire"], [-Infinity, "Rock Bottom"]];
 const seasonTier = (v) => SEASON_TIERS.find(([lo]) => v >= lo)[1];
+const clamp11 = (x) => Math.max(-1, Math.min(1, x));
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 function buildSeasons(R) {
   const out = [];
   for (const ps of R.perSeason) {
     if (!ps.playoffSeason) continue;
-    const { s, list, inPO, poW, poL, firstPO, champRid, runnerRid, avgPf, recPct, po } = ps;
+    const { s, list, inPO, poW, poL, firstPO, champRid, runnerRid, toiletRid, avgPf, recPct, po } = ps;
     const finalRound = Math.max(0, ...(po.wb || []).filter((m) => m.p === 1).map((m) => +m.r || 0));
     const byPf = list.slice().sort((a, b) => b.pf - a.pf);
     for (const x of list) {
@@ -510,15 +520,15 @@ function buildSeasons(R) {
       const pfg = x.pf / x.scores.length, rel = avgPf ? pfg / avgPf - 1 : 0, rp = recPct(x);
       const made = inPO.has(x.rid), bye = made && firstPO[x.rid] && firstPO[x.rid].r > 1;
       const wins = (poW[x.rid] || 0) + (bye ? 1 : 0);
-      const champ = x.rid === champRid, runner = x.rid === runnerRid;
+      const champ = x.rid === champRid, runner = x.rid === runnerRid, toilet = x.rid === toiletRid;
       const parts = {
-        all: SEASON_W.all * clamp01((x.allPct - 0.5) / 0.4),
-        pf: SEASON_W.pf * clamp01(rel / 0.3),
-        rec: SEASON_W.rec * clamp01((rp - 0.5) / 0.5),
-        win: SEASON_W.win * wins, champ: champ ? SEASON_W.champ : 0, runner: runner ? SEASON_W.runner : 0,
+        all: SEASON_W.all * clamp11((x.allPct - 0.5) / 0.4),
+        pf: SEASON_W.pf * clamp11(rel / 0.3),
+        rec: SEASON_W.rec * clamp11((rp - 0.5) / 0.5),
+        win: SEASON_W.win * wins, champ: champ ? SEASON_W.champ : 0, runner: runner ? SEASON_W.runner : 0, toilet: toilet ? -SEASON_W.toilet : 0,
       };
-      const score = Math.min(100, Object.values(parts).reduce((a, v) => a + v, 0));
-      let result = "Missed the playoffs";
+      const score = Math.max(0, Math.min(100, 50 + Object.values(parts).reduce((a, v) => a + v, 0)));
+      let result = toilet ? "Lost the toilet bowl" : "Missed the playoffs";
       if (champ) result = "Champion";
       else if (runner) result = "Runner-up";
       else if (made) {
@@ -528,30 +538,29 @@ function buildSeasons(R) {
       }
       out.push({ id: `${s.season}:${x.key}`, season: s.season, key: x.key, name: t.name || c.name || "", owner: t.owner || c.owner || "", avatar: t.avatar || c.avatar || "",
         w: x.w + (s.sleeperMedian ? x.mw : 0), l: x.l + (s.sleeperMedian ? x.ml : 0), t: x.t + (s.sleeperMedian ? x.mt : 0), rp, allPct: x.allPct, pf: x.pf, pfg, rel,
-        pfRank: byPf.indexOf(x) + 1, n: list.length, rank: x.rank, made, bye, wins, poW: poW[x.rid] || 0, poL: poL[x.rid] || 0, champ, runner, result, parts, score });
+        pfRank: byPf.indexOf(x) + 1, n: list.length, rank: x.rank, made, bye, wins, poW: poW[x.rid] || 0, poL: poL[x.rid] || 0, champ, runner, toilet, result, parts, score });
     }
   }
   return out.sort((a, b) => b.score - a.score || b.allPct - a.allPct);
 }
 function seasonDetail(x) {
   const pc = (v) => (v >= 0 ? "+" : "−") + Math.abs(Math.round(v * 100)) + "%";
+  const sg = (v) => (Math.abs(v) < 0.05 ? "0.0" : (v > 0 ? "+" : "−") + Math.abs(v).toFixed(1));
   const rows = [
-    ["All-play", x.parts.all, `${pct3(x.allPct)} (.500 = 0, .900 or better = 35)`],
-    ["Points for", x.parts.pf, `${x.pfg.toFixed(1)} a game, ${pc(x.rel)} vs the league average, ${ord(x.pfRank)} of ${x.n} (30% above = 20)`],
-    ["Record", x.parts.rec, `${rec(x.w, x.l, x.t)} (${pct3(x.rp)}), ${ord(x.rank)} in the standings`],
-    ["Playoff wins", x.parts.win, x.made ? `${x.poW} win${x.poW === 1 ? "" : "s"}${x.bye ? " plus a first-round bye" : ""}, 5 each` : "Missed the playoffs"],
-    ["Championship", x.parts.champ + x.parts.runner, x.champ ? "Champion, +15" : x.runner ? "Runner-up, +6" : "None"],
+    ["All-play", x.parts.all, `${pct3(x.allPct)} (.500 = 0, .900 = +17.5, .100 = −17.5)`],
+    ["Points for", x.parts.pf, `${x.pfg.toFixed(1)} a game, ${pc(x.rel)} vs the league average, ${ord(x.pfRank)} of ${x.n} (±30% = ±10)`],
+    ["Record", x.parts.rec, `${rec(x.w, x.l, x.t)} (${pct3(x.rp)}), ${ord(x.rank)} in the standings (perfect +7.5, winless −7.5)`],
+    ["Playoff wins", x.parts.win, x.made ? `${x.poW} win${x.poW === 1 ? "" : "s"}${x.bye ? " plus a first-round bye" : ""}, 2.5 each` : "Missed the playoffs"],
+    ["Finish", x.parts.champ + x.parts.runner + x.parts.toilet, x.champ ? "Champion, +7.5" : x.runner ? "Runner-up, +3" : x.toilet ? "Lost the toilet bowl, −15" : "None"],
   ];
   return `<div class="det"><h4>How the score was calculated</h4>
-    <table class="brk"><tbody>${rows.map(([k, v, d]) => `<tr><th scope="row">${k}</th><td class="v">${v ? "+" + v.toFixed(1) : "0.0"}</td><td class="d">${esc(d)}</td></tr>`).join("")}
-      <tr class="tot"><th scope="row">Score</th><td class="v">${x.score.toFixed(1)}</td><td class="d">${seasonTier(x.score)} · regular season ${(x.parts.all + x.parts.pf + x.parts.rec).toFixed(1)} of 70 · postseason ${(x.parts.win + x.parts.champ + x.parts.runner).toFixed(1)} of 30</td></tr></tbody></table></div>`;
+    <table class="brk"><tbody><tr><th scope="row">Average season</th><td class="v">50.0</td><td class="d">Every season starts at 50</td></tr>
+      ${rows.map(([k, v, d]) => `<tr><th scope="row">${k}</th><td class="v">${sg(v)}</td><td class="d">${esc(d)}</td></tr>`).join("")}
+      <tr class="tot"><th scope="row">Score</th><td class="v">${x.score.toFixed(1)}</td><td class="d">${seasonTier(x.score)} · 0 to 100</td></tr></tbody></table></div>`;
 }
 let SEASONS = [], SOPEN = null;
-function drawSeasons() {
-  SEASONS = buildSeasons(R);
-  const top = SEASONS.slice(0, 10), yrs = [...new Set(SEASONS.map((x) => x.season))];
-  $("seasonLead").textContent = yrs.length ? `The 10 best seasons from ${yrs.length} finished season${yrs.length === 1 ? "" : "s"} (${yrs.slice().sort()[0]}${yrs.length > 1 ? "–" + yrs.slice().sort()[yrs.length - 1] : ""}). A season joins once its championship game is final.` : "";
-  $("seasonList").innerHTML = top.map((x, i) => {
+function seasonRows(list) {
+  return list.map((x, i) => {
     const open = SOPEN === x.id;
     return `<tr class="sea${open ? " open" : ""}" data-id="${esc(x.id)}" tabindex="0" aria-expanded="${open}"><td>${i + 1}</td>` +
       `<td class="tm"><span class="yr">${esc(x.season)}</span> ${esc(x.name)}<small>${esc(x.owner)}</small><small class="tier-sm">${esc(x.result)}</small></td>` +
@@ -559,6 +568,16 @@ function drawSeasons() {
       `<td class="hide-sm">${x.pf.toFixed(1)} <small class="mut">(${ord(x.pfRank)})</small></td><td class="hide-sm res">${esc(x.result)}</td></tr>` +
       (open ? `<tr class="detrow"><td colspan="7">${seasonDetail(x)}</td></tr>` : "");
   }).join("") || `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px">No finished seasons yet: a season joins once its championship game is final.</td></tr>`;
+}
+function drawSeasons() {
+  SEASONS = buildSeasons(R);
+  const yrs = [...new Set(SEASONS.map((x) => x.season))].sort();
+  const span = yrs.length ? `${yrs.length} finished season${yrs.length === 1 ? "" : "s"} (${yrs[0]}${yrs.length > 1 ? "–" + yrs[yrs.length - 1] : ""})` : "";
+  $("seasonLead").textContent = yrs.length ? `The 10 best of ${SEASONS.length} team seasons from ${span}. 50 is an average season. A season joins once its championship game is final.` : "";
+  $("worstLead").textContent = yrs.length ? `The 10 worst of the same ${SEASONS.length} team seasons, on the same scale: lower is worse.` : "";
+  $("seasonList").innerHTML = seasonRows(SEASONS.slice(0, 10));
+  const worst = SEASONS.slice().sort((a, b) => a.score - b.score || a.allPct - b.allPct).slice(0, 10);
+  $("worstList").innerHTML = seasonRows(worst);
 }
 /* ---------------- Career / Season tabs ---------------- */
 let HTAB = ["career", "season"].includes(location.hash.slice(1)) ? location.hash.slice(1) : store.get("hofTab") === "season" ? "season" : "career";
@@ -686,8 +705,10 @@ $("newList").addEventListener("click", (e) => { const r = e.target.closest("tr.m
 $("hofList").addEventListener("keydown", (e) => { const r = e.target.closest("tr.mgr"); if (r && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggle(r); } });
 document.querySelector(".htabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-ht]"); if (!b) return; showHofTab(b.dataset.ht, true); $("newBox").hidden = !R || !R.careers.some((c) => !c.eligible) || HTAB !== "career"; });
 function toggleSea(row) { const k = row.dataset.id; SOPEN = SOPEN === k ? null : k; drawSeasons(); const again = document.querySelector(`tr.sea[data-id="${CSS.escape(k)}"]`); if (again) again.focus(); }
-$("seasonList").addEventListener("click", (e) => { const r = e.target.closest("tr.sea"); if (r) toggleSea(r); });
-$("seasonList").addEventListener("keydown", (e) => { const r = e.target.closest("tr.sea"); if (r && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleSea(r); } });
+for (const id of ["seasonList", "worstList"]) {
+  $(id).addEventListener("click", (e) => { const r = e.target.closest("tr.sea"); if (r) toggleSea(r); });
+  $(id).addEventListener("keydown", (e) => { const r = e.target.closest("tr.sea"); if (r && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleSea(r); } });
+}
 $("run").addEventListener("click", () => go(false));
 $("demo").addEventListener("click", () => go(true));
 $("leagueId").addEventListener("keydown", (e) => { if (e.key === "Enter") go(false); });
