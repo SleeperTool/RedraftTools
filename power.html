@@ -195,7 +195,7 @@ td .pill{display:inline-block;font-size:12px;font-weight:600;color:#fff;padding:
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-16k";
+  var MINE = "2026-12-16l";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -207,14 +207,14 @@ td .pill{display:inline-block;font-size:12px;font-weight:600;color:#fff;padding:
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-16k"></script>
+<script src="leagues.js?v=2026-12-16l"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html" aria-current="page">Power Rankings</a><a href="odds.html">Playoff Tools</a><a href="analysis.html">League Analysis</a><a href="hof.html">Hall of Fame</a></div></nav>
 <div class="wrap">
   <header>
     <h1>Power Rankings</h1>
-    <p class="sub">Who's actually good? Record counts 50%, points scored 30% and roster strength 20% (the New Formula tab tries 40% record, 40% all-play, 20% roster). After the regular season the rankings are final, and the Season menu shows past seasons. Enter your Sleeper league ID and press Run.</p>
+    <p class="sub">Who's actually good? Record counts 50%, points scored 30% and roster strength 20% (the New Formula tab tries 50% record, 30% all-play, 20% roster). After the regular season the rankings are final, and the Season menu shows past seasons. Enter your Sleeper league ID and press Run.</p>
   </header>
   <section class="panel" aria-label="Settings">
     <div class="row">
@@ -237,7 +237,7 @@ td .pill{display:inline-block;font-size:12px;font-weight:600;color:#fff;padding:
     </nav>
     <section class="panel" id="newPanel" hidden aria-labelledby="newH">
       <h2 id="newH">New Formula (trial)</h2>
-      <p class="lede">A proposed score, shown next to the current one so you can compare before choosing: <b>40% record, 40% all-play, 20% roster strength</b>. All-play replaces points for. It's your win rate if you played every team every week, so it measures how well you score week to week without schedule luck. Each part is a z-score against the league, scaled so 50 is average, the same as now. Nothing else on the page uses it yet.</p>
+      <p class="lede">A proposed score, shown next to the current one so you can compare before choosing: <b>50% record, 30% all-play, 20% roster strength</b>. All-play replaces points for. It's your win rate if you played every team every week, so it measures how well you score week to week without schedule luck. Each part is a z-score against the league, scaled so 50 is average, the same as now. Nothing else on the page uses it yet.</p>
       <p class="lede" id="newSum"></p>
       <div class="scroll"><table id="newTbl"><thead><tr><th>#</th><th>Team</th><th class="hide-sm">Record</th><th title="Win rate if you played every team every week"><span class="lg-l">All-play</span><span class="sm-l">AP</span></th><th class="hide-sm" title="Trade value of the best starting lineup, plus 15% of the top six bench players">Roster value</th><th title="Score under the new formula, and its tier">New</th><th title="Score and rank under the current formula"><span class="lg-l">Current</span><span class="sm-l">Now</span></th><th title="Spots gained or lost vs the current rankings"><span class="lg-l">Change</span><span class="sm-l">+/−</span></th></tr></thead><tbody id="newBody"></tbody></table></div>
     </section>
@@ -274,7 +274,7 @@ td .pill{display:inline-block;font-size:12px;font-weight:600;color:#fff;padding:
   <div class="band" id="tierDlgBand"><span id="tierDlgTitle"></span><button type="button" id="tierDlgClose" aria-label="Close">×</button></div>
   <div class="body"><div class="range" id="tierDlgRange"></div><p class="desc" id="tierDlgDesc"></p><p class="who" id="tierDlgWho"></p></div>
 </dialog>
-<script src="sleeper-core.js?v=2026-12-16k"></script>
+<script src="sleeper-core.js?v=2026-12-16l"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));

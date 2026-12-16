@@ -535,9 +535,9 @@
     }
     return Object.fromEntries(Object.entries(A).map(([rid, x]) => { const g = x.w + x.l + x.t; return [rid, g ? (x.w + 0.5 * x.t) / g : 0.5]; }));
   }
-  /* Trial formula (Power Rankings > New Formula): 40% record, 40% all-play, 20% roster strength, each a z-score
+  /* Trial formula (Power Rankings > New Formula): 50% record, 30% all-play, 20% roster strength, each a z-score
      against the league like the current score. rows: the current rankings; upto: the last week they count. */
-  function powerCompare(b, rows, upto, weights = [0.4, 0.4, 0.2]) {
+  function powerCompare(b, rows, upto, weights = [0.5, 0.3, 0.2]) {
     const ap = allPlayThrough(b, upto);
     const winPct = (r) => (r.gp ? (r.wins + 0.5 * r.ties) / r.gp : 0.5);
     const zw = zscores(Object.fromEntries(rows.map((r) => [r.rid, winPct(r)])));
