@@ -143,7 +143,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-16e";
+  var MINE = "2026-12-16f";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -155,7 +155,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-16e"></script>
+<script src="leagues.js?v=2026-12-16f"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html">Power Rankings</a><a href="odds.html">Playoff Tools</a><a href="analysis.html">League Analysis</a><a href="hof.html" aria-current="page">Hall of Fame</a></div></nav>
@@ -212,11 +212,11 @@ details#pastBox summary{cursor:pointer;list-style:revert}
     </section>
     <section class="panel" aria-labelledby="nfH" data-ht-sec="newf" hidden>
       <h2 id="nfH">New Formula (trial)</h2>
-      <p class="lead">A proposed season score, shown next to the current one so you can compare before choosing. Nothing else on the site uses it yet. Every season starts at 50 and lands exactly between 0 and 100, with no cap needed.</p>
+      <p class="lead">A proposed season score, shown next to the current one so you can compare before choosing. Nothing else on the site uses it yet. Every season starts at 50.</p>
       <ul class="nfl">
         <li><b>Regular season, ±30:</b> all-play ±15 and record ±15. Points for is dropped, since all-play already measures how well you scored week to week.</li>
         <li><b>Playoffs, up to +20:</b> 5 for each playoff win, a first-round bye counting as one. Winning the title game is worth 10 instead of 5. Champion +20, runner-up +10, semifinal loss +5, first-round loss 0.</li>
-        <li><b>Toilet bowl, down to −20:</b> the mirror image. −5 for each toilet-bracket loss, a toilet-bracket bye counting as a loss, and losing the toilet bowl itself is −10 instead of −5. Last place −20.</li>
+        <li><b>Toilet bowl:</b> −10 for losing it (last place) and −5 for the other team in that game. Earlier toilet-bracket games and byes don't count. Scores run from 10 to 100.</li>
       </ul>
       <p class="lead" id="nfSum"></p>
     </section>
@@ -284,7 +284,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
     <div><b>Playoffs and the toilet bowl</b> come from each season's brackets in Sleeper. Toilet bowl loser is the team that finishes last in the losers bracket, decided by the actual scores of those games; if a season has no losers bracket, it's the worst regular-season record.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-16e"></script>
+<script src="sleeper-core.js?v=2026-12-16f"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -510,6 +510,13 @@ function buildCareers(H, P, past = []) {
         if (lo != null) tL[lo] = (tL[lo] || 0) + 1;
       }
     }
+    // the other team in the toilet bowl game: escaped last place (new formula, -5)
+    let toiletRunner = null;
+    if (toiletRid != null && po) {
+      const g = po.lb.filter((m) => typeof m.t1 === "number" && typeof m.t2 === "number" && !(m.p && m.p !== 1) && (m.t1 === toiletRid || m.t2 === toiletRid))
+        .sort((a, b) => (b.p === 1) - (a.p === 1) || (+b.r || 0) - (+a.r || 0))[0];
+      if (g) toiletRunner = g.t1 === toiletRid ? g.t2 : g.t1;
+    }
     const playoffSeason = !!(po && po.fin && done);
     const avgPf = mean(list.map((x) => x.pf / x.scores.length)), avgPa = mean(list.filter((x) => x.games).map((x) => x.pa / x.games));
     const field = standings.filter((x) => inPO.has(x.rid));
@@ -534,7 +541,7 @@ function buildCareers(H, P, past = []) {
         if (x.rid === toiletRid) c.toilets++;
       }
     }
-    perSeason.push({ s, T, list, standings, done, playoffSeason, champRid, runnerRid, toiletRid, inPO, poW, poL, firstPO, beatInPO, lowSeed, topSeed, lastIn, avgPf, avgPa, sHigh, sLow, recPct, po, tL, tFirst, inTB, tMinR });
+    perSeason.push({ s, T, list, standings, done, playoffSeason, champRid, runnerRid, toiletRid, inPO, poW, poL, firstPO, beatInPO, lowSeed, topSeed, lastIn, avgPf, avgPa, sHigh, sLow, recPct, po, tL, tFirst, inTB, tMinR, toiletRunner });
   }
 
   // seasons before Sleeper (entered by hand): titles, runner-ups and toilet bowls only
@@ -579,9 +586,9 @@ function buildCareers(H, P, past = []) {
    Best seasons are the top 10, worst the bottom 10. Finished seasons only (title decided). */
 const SEASON_W = { all: 17.5, pf: 10, rec: 7.5, win: 2.5, champ: 10, runner: 3, toilet: 10 };
 /* Trial formula, shown on the New Formula tab only. 50 +/- 30 regular season (all-play 15, record 15),
-   up to +20 playoffs (5 a win, bye counts as a win, the title game worth 10), down to -20 toilet bowl (5 a loss,
-   a toilet-bracket bye counts as a loss, losing the toilet bowl itself worth 10). Exactly 0 to 100. */
-const NEW_W = { all: 15, rec: 15, win: 5, title: 5, tloss: 5, tlast: 5, cap: 20 };
+   up to +20 playoffs (5 a win, bye counts as a win, the title game worth 10), toilet bowl loser -10 and the
+   other team in that game -5. Runs 10 to 100. */
+const NEW_W = { all: 15, rec: 15, win: 5, title: 5, cap: 20, tlast: 10, trun: 5 };
 const SEASON_TIERS = [[85, "Legendary"], [70, "Elite"], [60, "Great"], [40, "Average"], [25, "Rough Year"], [15, "Dumpster Fire"], [-Infinity, "Rock Bottom"]];
 const seasonTier = (v) => SEASON_TIERS.find(([lo]) => v >= lo)[1];
 const clamp11 = (x) => Math.max(-1, Math.min(1, x));
@@ -590,7 +597,7 @@ function buildSeasons(R) {
   const out = [];
   for (const ps of R.perSeason) {
     if (!ps.playoffSeason) continue;
-    const { s, list, inPO, poW, poL, firstPO, champRid, runnerRid, toiletRid, avgPf, recPct, po, tL = {}, tFirst = {}, inTB = new Set(), tMinR } = ps;
+    const { s, list, inPO, poW, poL, firstPO, champRid, runnerRid, toiletRid, avgPf, recPct, po, toiletRunner = null } = ps;
     const finalRound = Math.max(0, ...(po.wb || []).filter((m) => m.p === 1).map((m) => +m.r || 0));
     const byPf = list.slice().sort((a, b) => b.pf - a.pf);
     for (const x of list) {
@@ -608,9 +615,9 @@ function buildSeasons(R) {
       };
       const score = Math.max(0, Math.min(100, 50 + Object.values(parts).reduce((a, v) => a + v, 0)));
       // trial formula (New Formula tab)
-      const inT = inTB.has(x.rid), tbye = inT && tFirst[x.rid] > tMinR, tLoss = tL[x.rid] || 0;
+      const tRunner = x.rid === toiletRunner;
       const poPts = made ? Math.min(NEW_W.cap, NEW_W.win * wins + (champ ? NEW_W.title : 0)) : 0;
-      const tbPts = toilet && !inT ? NEW_W.cap : inT ? Math.min(NEW_W.cap, NEW_W.tloss * (tLoss + (tbye ? 1 : 0)) + (toilet ? NEW_W.tlast : 0)) : 0;
+      const tbPts = toilet ? NEW_W.tlast : tRunner ? NEW_W.trun : 0;
       const nparts = {
         all: NEW_W.all * clamp11((x.allPct - 0.5) / 0.4),
         rec: NEW_W.rec * clamp11((rp - 0.5) / 0.5),
@@ -627,7 +634,7 @@ function buildSeasons(R) {
       }
       out.push({ id: `${s.season}:${x.key}`, season: s.season, key: x.key, name: t.name || c.name || "", owner: t.owner || c.owner || "", avatar: t.avatar || c.avatar || "",
         w: x.w + (s.sleeperMedian ? x.mw : 0), l: x.l + (s.sleeperMedian ? x.ml : 0), t: x.t + (s.sleeperMedian ? x.mt : 0), rp, allPct: x.allPct, pf: x.pf, pfg, rel,
-        pfRank: byPf.indexOf(x) + 1, n: list.length, rank: x.rank, made, bye, wins, poW: poW[x.rid] || 0, poL: poL[x.rid] || 0, champ, runner, toilet, result, parts, score, nparts, nscore, inT, tbye, tLoss });
+        pfRank: byPf.indexOf(x) + 1, n: list.length, rank: x.rank, made, bye, wins, poW: poW[x.rid] || 0, poL: poL[x.rid] || 0, champ, runner, toilet, result, parts, score, nparts, nscore, tRunner });
     }
   }
   out.sort((a, b) => b.nscore - a.nscore || b.allPct - a.allPct).forEach((x, i) => { x.nrank = i + 1; });
@@ -685,7 +692,7 @@ function newDetail(x) {
   const pc = (v) => (v >= 0 ? "+" : "−") + Math.abs(Math.round(v * 100)) + "%";
   const sg = (v) => (Math.abs(v) < 0.05 ? "0.0" : (v > 0 ? "+" : "−") + Math.abs(v).toFixed(1));
   const po = !x.made ? "Missed the playoffs" : [x.bye ? "bye" : "", x.poW ? `${x.poW} win${x.poW === 1 ? "" : "s"}` : ""].filter(Boolean).join(" + ") + (x.champ ? ", title game worth 10" : "") + (x.wins ? ", 5 each" : ", no wins");
-  const tb = x.inT ? [x.tbye ? "bye (counts as a loss)" : "", x.tLoss ? `${x.tLoss} loss${x.tLoss === 1 ? "" : "es"}` : ""].filter(Boolean).join(" + ") + (x.toilet ? ", lost the toilet bowl (worth 10)" : x.tLoss || x.tbye ? ", escaped last place" : ", no losses") : x.toilet ? "Last place (no toilet bracket that year)" : "Not in the toilet bracket";
+  const tb = x.toilet ? "Lost the toilet bowl, −10" : x.tRunner ? "Won the toilet bowl game, escaped last place, −5" : "None";
   const rows = [
     ["All-play", x.nparts.all, `${pct3(x.allPct)} (.500 = 0, .900 = +15, .100 = −15)`],
     ["Record", x.nparts.rec, `${rec(x.w, x.l, x.t)} (${pct3(x.rp)}), .500 = 0 (perfect +15, winless −15)`],
