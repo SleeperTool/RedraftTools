@@ -98,6 +98,13 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
 .allsea summary::before{content:"";width:10px;height:10px;border-right:2.5px solid var(--accent);border-bottom:2.5px solid var(--accent);transform:rotate(-45deg);transition:transform .15s;flex:none}
 .allsea[open] summary::before{transform:rotate(45deg)}
 .allbar{display:flex;align-items:center;gap:8px;margin:8px 0 10px}.allbar .f{margin:0}.allbar select{width:auto;min-width:150px}
+.nfl{margin:4px 0 10px;padding-left:20px;line-height:1.5}.nfl li{margin:4px 0}
+.st.nf td.cur{color:var(--muted);font-variant-numeric:tabular-nums}
+.st.nf td.chg{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.st.nf td.chg small{display:block;font-weight:600;font-size:11px;color:var(--muted);white-space:normal}
+@media(max-width:700px){.st.nf td.chg{white-space:normal;min-width:52px}.st.nf td.cur{padding-left:4px;padding-right:4px}}
+.st.nf td.chg.up{color:#1f8a4c}.st.nf td.chg.dn{color:#c0392b}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .st.nf td.chg.up{color:#4fd18b}:root:not([data-theme="light"]) .st.nf td.chg.dn{color:#ff8a7a}}
+:root[data-theme="dark"] .st.nf td.chg.up{color:#4fd18b}:root[data-theme="dark"] .st.nf td.chg.dn{color:#ff8a7a}
 tr.sea{cursor:pointer}tr.sea:hover td{background:var(--surface-2)}tr.sea.open td{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
 tr.mgr{cursor:pointer}tr.mgr:hover td{background:var(--surface-2)}tr.mgr.open td{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
 tr.detrow td{white-space:normal;max-width:0;text-align:left;background:var(--surface-2);padding:14px}
@@ -136,7 +143,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-16c";
+  var MINE = "2026-12-16d";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -148,7 +155,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-16c"></script>
+<script src="leagues.js?v=2026-12-16d"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html">Power Rankings</a><a href="odds.html">Playoff Tools</a><a href="analysis.html">League Analysis</a><a href="hof.html" aria-current="page">Hall of Fame</a></div></nav>
@@ -172,6 +179,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
     <nav class="htabs" role="tablist" aria-label="Hall of Fame sections">
       <button type="button" role="tab" data-ht="career" aria-selected="true">Career</button>
       <button type="button" role="tab" data-ht="season" aria-selected="false">Season</button>
+      <button type="button" role="tab" data-ht="newf" aria-selected="false">New Formula</button>
     </nav>
     <section class="panel" aria-labelledby="seaH" data-ht-sec="season" hidden>
       <h2 id="seaH">Best Seasons of All Time</h2>
@@ -200,6 +208,42 @@ details#pastBox summary{cursor:pointer;list-style:revert}
           <th class="hide-sm" title="All-play win rate">All-play</th><th class="hide-sm" title="Points for (rank that season)">Points for</th><th class="hide-sm">Playoffs</th>
         </tr></thead><tbody id="allList"></tbody></table></div>
         <p class="hint">Every finished team season, best to worst, on the same scale as the lists above. Tap a season to see how its score was calculated.</p>
+      </details>
+    </section>
+    <section class="panel" aria-labelledby="nfH" data-ht-sec="newf" hidden>
+      <h2 id="nfH">New Formula (trial)</h2>
+      <p class="lead">A proposed season score, shown next to the current one so you can compare before choosing. Nothing else on the site uses it yet. Every season starts at 50 and lands exactly between 0 and 100, with no cap needed.</p>
+      <ul class="nfl">
+        <li><b>Regular season, ±30:</b> all-play ±15, points per game vs the league average ±9, record ±6. Same measures as now, scaled down from ±35.</li>
+        <li><b>Playoffs, up to +20:</b> 5 for each playoff win, a first-round bye counting as one. Winning the title game is worth 10 instead of 5. Champion +20, runner-up +10, semifinal loss +5, first-round loss 0.</li>
+        <li><b>Toilet bowl, down to −20:</b> the mirror image. −5 for each toilet-bracket loss, a toilet-bracket bye counting as a loss, and losing the toilet bowl itself is −10 instead of −5. Last place −20.</li>
+      </ul>
+      <p class="lead" id="nfSum"></p>
+    </section>
+    <section class="panel" aria-labelledby="nbH" data-ht-sec="newf" hidden>
+      <h2 id="nbH">Best Seasons, New Formula</h2>
+      <div class="scroll"><table class="st hof sea nf"><thead><tr>
+          <th>#</th><th>Season</th><th title="Season score under the new formula">New</th><th title="Score under the current formula">Current</th><th title="New minus current, and the season's all-time rank under each">Change</th>
+          <th class="hide-sm" title="Regular-season record">Record</th><th class="hide-sm">Playoffs</th>
+      </tr></thead><tbody id="nBest"></tbody></table></div>
+      <p class="hint">Tap a season to see how the new score was calculated. Same labels as the Season tab.</p>
+    </section>
+    <section class="panel" aria-labelledby="nwH" data-ht-sec="newf" hidden>
+      <h2 id="nwH">Worst Seasons, New Formula</h2>
+      <div class="scroll"><table class="st hof sea nf"><thead><tr>
+          <th>#</th><th>Season</th><th title="Season score under the new formula">New</th><th title="Score under the current formula">Current</th><th title="New minus current, and the season's all-time rank under each">Change</th>
+          <th class="hide-sm" title="Regular-season record">Record</th><th class="hide-sm">Playoffs</th>
+      </tr></thead><tbody id="nWorst"></tbody></table></div>
+    </section>
+    <section class="panel" aria-label="Every season, new formula" data-ht-sec="newf" hidden>
+      <details class="allsea" id="nAllSea">
+        <summary><span id="nAllSum">Every season, both formulas</span></summary>
+        <div class="allbar"><label class="f" for="nYear">Season</label><select id="nYear"></select>
+          <label class="f" for="nSort">Sort</label><select id="nSort"><option value="new">New score</option><option value="up">Biggest gain</option><option value="down">Biggest drop</option></select></div>
+        <div class="scroll"><table class="st hof sea nf"><thead><tr>
+          <th>#</th><th>Season</th><th title="Season score under the new formula">New</th><th title="Score under the current formula">Current</th><th title="New minus current, and the season's all-time rank under each">Change</th>
+          <th class="hide-sm" title="Regular-season record">Record</th><th class="hide-sm">Playoffs</th>
+        </tr></thead><tbody id="nAll"></tbody></table></div>
       </details>
     </section>
     <section class="panel rush" aria-labelledby="rushH" data-ht-sec="career">
@@ -240,7 +284,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
     <div><b>Playoffs and the toilet bowl</b> come from each season's brackets in Sleeper. Toilet bowl loser is the team that finishes last in the losers bracket, decided by the actual scores of those games; if a season has no losers bracket, it's the worst regular-season record.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-16c"></script>
+<script src="sleeper-core.js?v=2026-12-16d"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -451,6 +495,21 @@ function buildCareers(H, P, past = []) {
         toiletRid = toiletLoser(tb, po.pts || {}, standings);
       } else if (standings.length) toiletRid = standings[standings.length - 1].rid;
     }
+    // toilet bracket, game by game (new formula): real-score losses and who started after round 1
+    const tL = {}, tFirst = {}, inTB = new Set();
+    let tMinR = Infinity;
+    if (po && po.fin) {
+      const rk = {}; standings.forEach((x) => { rk[x.rid] = x.rank; });
+      for (const m of po.lb) {
+        if (typeof m.t1 !== "number" || typeof m.t2 !== "number" || (m.p && m.p !== 1)) continue;   // placement games don't count
+        const Pp = (po.pts || {})[m.r] || {}, a = Pp[m.t1], b = Pp[m.t2];
+        let lo = null;
+        if (a != null && b != null) lo = a !== b ? (a < b ? m.t1 : m.t2) : (rk[m.t1] || 0) > (rk[m.t2] || 0) ? m.t1 : m.t2;
+        for (const t of [m.t1, m.t2]) { inTB.add(t); if (!tFirst[t] || m.r < tFirst[t]) tFirst[t] = m.r; }
+        tMinR = Math.min(tMinR, +m.r || 1);
+        if (lo != null) tL[lo] = (tL[lo] || 0) + 1;
+      }
+    }
     const playoffSeason = !!(po && po.fin && done);
     const avgPf = mean(list.map((x) => x.pf / x.scores.length)), avgPa = mean(list.filter((x) => x.games).map((x) => x.pa / x.games));
     const field = standings.filter((x) => inPO.has(x.rid));
@@ -475,7 +534,7 @@ function buildCareers(H, P, past = []) {
         if (x.rid === toiletRid) c.toilets++;
       }
     }
-    perSeason.push({ s, T, list, standings, done, playoffSeason, champRid, runnerRid, toiletRid, inPO, poW, poL, firstPO, beatInPO, lowSeed, topSeed, lastIn, avgPf, avgPa, sHigh, sLow, recPct, po });
+    perSeason.push({ s, T, list, standings, done, playoffSeason, champRid, runnerRid, toiletRid, inPO, poW, poL, firstPO, beatInPO, lowSeed, topSeed, lastIn, avgPf, avgPa, sHigh, sLow, recPct, po, tL, tFirst, inTB, tMinR });
   }
 
   // seasons before Sleeper (entered by hand): titles, runner-ups and toilet bowls only
@@ -519,6 +578,10 @@ function buildCareers(H, P, past = []) {
    2.5 per playoff win (a first-round bye counts as one), champion +10, runner-up +3, toilet bowl loss -10.
    Best seasons are the top 10, worst the bottom 10. Finished seasons only (title decided). */
 const SEASON_W = { all: 17.5, pf: 10, rec: 7.5, win: 2.5, champ: 10, runner: 3, toilet: 10 };
+/* Trial formula, shown on the New Formula tab only. 50 +/- 30 regular season (all-play 15, points 9, record 6),
+   up to +20 playoffs (5 a win, bye counts as a win, the title game worth 10), down to -20 toilet bowl (5 a loss,
+   a toilet-bracket bye counts as a loss, losing the toilet bowl itself worth 10). Exactly 0 to 100. */
+const NEW_W = { all: 15, pf: 9, rec: 6, win: 5, title: 5, tloss: 5, tlast: 5, cap: 20 };
 const SEASON_TIERS = [[85, "Legendary"], [70, "Elite"], [60, "Great"], [40, "Average"], [25, "Rough Year"], [15, "Dumpster Fire"], [-Infinity, "Rock Bottom"]];
 const seasonTier = (v) => SEASON_TIERS.find(([lo]) => v >= lo)[1];
 const clamp11 = (x) => Math.max(-1, Math.min(1, x));
@@ -527,7 +590,7 @@ function buildSeasons(R) {
   const out = [];
   for (const ps of R.perSeason) {
     if (!ps.playoffSeason) continue;
-    const { s, list, inPO, poW, poL, firstPO, champRid, runnerRid, toiletRid, avgPf, recPct, po } = ps;
+    const { s, list, inPO, poW, poL, firstPO, champRid, runnerRid, toiletRid, avgPf, recPct, po, tL = {}, tFirst = {}, inTB = new Set(), tMinR } = ps;
     const finalRound = Math.max(0, ...(po.wb || []).filter((m) => m.p === 1).map((m) => +m.r || 0));
     const byPf = list.slice().sort((a, b) => b.pf - a.pf);
     for (const x of list) {
@@ -544,6 +607,17 @@ function buildSeasons(R) {
         win: SEASON_W.win * wins, champ: champ ? SEASON_W.champ : 0, runner: runner ? SEASON_W.runner : 0, toilet: toilet ? -SEASON_W.toilet : 0,
       };
       const score = Math.max(0, Math.min(100, 50 + Object.values(parts).reduce((a, v) => a + v, 0)));
+      // trial formula (New Formula tab)
+      const inT = inTB.has(x.rid), tbye = inT && tFirst[x.rid] > tMinR, tLoss = tL[x.rid] || 0;
+      const poPts = made ? Math.min(NEW_W.cap, NEW_W.win * wins + (champ ? NEW_W.title : 0)) : 0;
+      const tbPts = toilet && !inT ? NEW_W.cap : inT ? Math.min(NEW_W.cap, NEW_W.tloss * (tLoss + (tbye ? 1 : 0)) + (toilet ? NEW_W.tlast : 0)) : 0;
+      const nparts = {
+        all: NEW_W.all * clamp11((x.allPct - 0.5) / 0.4),
+        pf: NEW_W.pf * clamp11(rel / 0.3),
+        rec: NEW_W.rec * clamp11((rp - 0.5) / 0.5),
+        po: poPts, tb: -tbPts,
+      };
+      const nscore = Math.max(0, Math.min(100, 50 + Object.values(nparts).reduce((a, v) => a + v, 0)));
       let result = toilet ? "Lost the toilet bowl" : "Missed the playoffs";
       if (champ) result = "Champion";
       else if (runner) result = "Runner-up";
@@ -554,10 +628,12 @@ function buildSeasons(R) {
       }
       out.push({ id: `${s.season}:${x.key}`, season: s.season, key: x.key, name: t.name || c.name || "", owner: t.owner || c.owner || "", avatar: t.avatar || c.avatar || "",
         w: x.w + (s.sleeperMedian ? x.mw : 0), l: x.l + (s.sleeperMedian ? x.ml : 0), t: x.t + (s.sleeperMedian ? x.mt : 0), rp, allPct: x.allPct, pf: x.pf, pfg, rel,
-        pfRank: byPf.indexOf(x) + 1, n: list.length, rank: x.rank, made, bye, wins, poW: poW[x.rid] || 0, poL: poL[x.rid] || 0, champ, runner, toilet, result, parts, score });
+        pfRank: byPf.indexOf(x) + 1, n: list.length, rank: x.rank, made, bye, wins, poW: poW[x.rid] || 0, poL: poL[x.rid] || 0, champ, runner, toilet, result, parts, score, nparts, nscore, inT, tbye, tLoss });
     }
   }
-  return out.sort((a, b) => b.score - a.score || b.allPct - a.allPct);
+  out.sort((a, b) => b.nscore - a.nscore || b.allPct - a.allPct).forEach((x, i) => { x.nrank = i + 1; });
+  out.sort((a, b) => b.score - a.score || b.allPct - a.allPct).forEach((x, i) => { x.crank = i + 1; });
+  return out;
 }
 function seasonDetail(x) {
   const pc = (v) => (v >= 0 ? "+" : "−") + Math.abs(Math.round(v * 100)) + "%";
@@ -598,15 +674,75 @@ function drawSeasons() {
   const keep = $("allYear").value;
   $("allYear").innerHTML = `<option value="all">All seasons</option>` + yrsDesc.map((y) => `<option value="${esc(y)}">${esc(y)}</option>`).join("");
   $("allYear").value = keep && (keep === "all" || yrs.includes(keep)) ? keep : "all";
-  drawAll();
+  drawAll(); drawNew();
 }
 function drawAll() {
   const y = $("allYear").value || "all", list = SEASONS.filter((x) => y === "all" || x.season === y);
   $("allSum").textContent = `Every season grade (${SEASONS.length})`;
   $("allList").innerHTML = seasonRows(list, "allList");
 }
+/* ---------------- New Formula tab ---------------- */
+function newDetail(x) {
+  const pc = (v) => (v >= 0 ? "+" : "−") + Math.abs(Math.round(v * 100)) + "%";
+  const sg = (v) => (Math.abs(v) < 0.05 ? "0.0" : (v > 0 ? "+" : "−") + Math.abs(v).toFixed(1));
+  const po = !x.made ? "Missed the playoffs" : [x.bye ? "bye" : "", x.poW ? `${x.poW} win${x.poW === 1 ? "" : "s"}` : ""].filter(Boolean).join(" + ") + (x.champ ? ", title game worth 10" : "") + (x.wins ? ", 5 each" : ", no wins");
+  const tb = x.inT ? [x.tbye ? "bye (counts as a loss)" : "", x.tLoss ? `${x.tLoss} loss${x.tLoss === 1 ? "" : "es"}` : ""].filter(Boolean).join(" + ") + (x.toilet ? ", lost the toilet bowl (worth 10)" : x.tLoss || x.tbye ? ", escaped last place" : ", no losses") : x.toilet ? "Last place (no toilet bracket that year)" : "Not in the toilet bracket";
+  const rows = [
+    ["All-play", x.nparts.all, `${pct3(x.allPct)} (.500 = 0, .900 = +15, .100 = −15)`],
+    ["Points for", x.nparts.pf, `${x.pfg.toFixed(1)} a game, ${pc(x.rel)} vs the league average (±30% = ±9)`],
+    ["Record", x.nparts.rec, `${rec(x.w, x.l, x.t)} (${pct3(x.rp)}) (perfect +6, winless −6)`],
+    ["Playoffs", x.nparts.po, po],
+    ["Toilet bowl", x.nparts.tb, tb],
+  ];
+  return `<div class="det"><h4>How the new score was calculated</h4>
+    <table class="brk"><tbody><tr><th scope="row">Average season</th><td class="v">50.0</td><td class="d">Every season starts at 50</td></tr>
+      ${rows.map(([k, v, d]) => `<tr><th scope="row">${k}</th><td class="v">${sg(v)}</td><td class="d">${esc(d)}</td></tr>`).join("")}
+      <tr class="tot"><th scope="row">New score</th><td class="v">${x.nscore.toFixed(1)}</td><td class="d">${seasonTier(x.nscore)} · current formula ${x.score.toFixed(1)} (${seasonTier(x.score)})</td></tr></tbody></table></div>`;
+}
+function newRows(list, where) {
+  return list.map((x, i) => {
+    const open = SOPEN === `${where}|${x.id}`, d = x.nscore - x.score;
+    const cls = Math.abs(d) < 0.05 ? "" : d > 0 ? " up" : " dn";
+    return `<tr class="sea${open ? " open" : ""}" data-id="${esc(x.id)}" tabindex="0" aria-expanded="${open}"><td>${i + 1}</td>` +
+      `<td class="tm"><span class="yr">${esc(x.season)}</span> ${esc(x.name)}<small>${esc(x.owner)}</small><small class="tier-sm">${esc(x.result)}</small></td>` +
+      `<td class="big">${x.nscore.toFixed(1)}<small class="slab">${seasonTier(x.nscore)}</small></td><td class="cur">${x.score.toFixed(1)}</td>` +
+      `<td class="chg${cls}">${Math.abs(d) < 0.05 ? "0.0" : (d > 0 ? "+" : "−") + Math.abs(d).toFixed(1)}<small>#${x.nrank}, was #${x.crank}</small></td>` +
+      `<td class="hide-sm">${rec(x.w, x.l, x.t)}</td><td class="hide-sm res">${esc(x.result)}</td></tr>` +
+      (open ? `<tr class="detrow"><td colspan="7">${newDetail(x)}</td></tr>` : "");
+  }).join("") || `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px">No finished seasons yet.</td></tr>`;
+}
+function drawNew() {
+  const L = SEASONS, n = L.length;
+  const best = L.slice().sort((a, b) => a.nrank - b.nrank), worst = best.slice().reverse();
+  $("nBest").innerHTML = newRows(best.slice(0, 10), "nBest");
+  $("nWorst").innerHTML = newRows(worst.slice(0, 10), "nWorst");
+  if (n) {
+    const top = (k) => new Set(L.filter((x) => x[k] <= Math.min(10, n)).map((x) => x.id));
+    const bot = (k) => new Set(L.filter((x) => x[k] > n - Math.min(10, n)).map((x) => x.id));
+    const same = (A, B) => [...A].filter((x) => B.has(x)).length;
+    const up = L.filter((x) => x.nscore - x.score >= 0.05).length, dn = L.filter((x) => x.score - x.nscore >= 0.05).length;
+    const avg = L.reduce((a, x) => a + Math.abs(x.nscore - x.score), 0) / n;
+    const big = L.slice().sort((a, b) => Math.abs(b.nscore - b.score) - Math.abs(a.nscore - a.score))[0];
+    const tierMoves = L.filter((x) => seasonTier(x.nscore) !== seasonTier(x.score)).length;
+    $("nfSum").textContent = `Across ${n} team seasons: ${up} score higher, ${dn} lower, by ${avg.toFixed(1)} points on average. ` +
+      `${same(top("nrank"), top("crank"))} of the top 10 and ${same(bot("nrank"), bot("crank"))} of the bottom 10 are the same seasons as now, and ${tierMoves} season${tierMoves === 1 ? "" : "s"} change label. ` +
+      `Biggest move: ${big.season} ${big.name}, ${big.score.toFixed(1)} to ${big.nscore.toFixed(1)}.`;
+  } else $("nfSum").textContent = "";
+  const yrs = [...new Set(L.map((x) => x.season))].sort().reverse(), keep = $("nYear").value;
+  $("nYear").innerHTML = `<option value="all">All seasons</option>` + yrs.map((y) => `<option value="${esc(y)}">${esc(y)}</option>`).join("");
+  $("nYear").value = keep && (keep === "all" || yrs.includes(keep)) ? keep : "all";
+  drawNewAll();
+}
+function drawNewAll() {
+  const y = $("nYear").value || "all", srt = $("nSort").value;
+  const list = SEASONS.filter((x) => y === "all" || x.season === y).sort((a, b) =>
+    srt === "up" ? (b.nscore - b.score) - (a.nscore - a.score) : srt === "down" ? (a.nscore - a.score) - (b.nscore - b.score) : a.nrank - b.nrank);
+  $("nAllSum").textContent = `Every season, both formulas (${SEASONS.length})`;
+  $("nAll").innerHTML = newRows(list, "nAll");
+}
 /* ---------------- Career / Season tabs ---------------- */
-let HTAB = ["career", "season"].includes(location.hash.slice(1)) ? location.hash.slice(1) : store.get("hofTab") === "season" ? "season" : "career";
+const HTABS = ["career", "season", "newf"];
+let HTAB = HTABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : HTABS.includes(store.get("hofTab")) ? store.get("hofTab") : "career";
 function showHofTab(t, push) {
   HTAB = t; store.set("hofTab", t);
   document.querySelectorAll(".htabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.ht === t));
@@ -733,11 +869,12 @@ document.querySelector(".htabs").addEventListener("click", (e) => { const b = e.
 function toggleSea(row) {
   const where = row.closest("tbody").id, k = `${where}|${row.dataset.id}`;
   SOPEN = SOPEN === k ? null : k;
-  if (where === "allList") drawAll(); else drawSeasons();
+  ({ allList: drawAll, nBest: drawNew, nWorst: drawNew, nAll: drawNewAll }[where] || drawSeasons)();
   const again = $(where).querySelector(`tr.sea[data-id="${CSS.escape(row.dataset.id)}"]`); if (again) again.focus();
 }
 $("allYear").addEventListener("change", drawAll);
-for (const id of ["seasonList", "worstList", "allList"]) {
+$("nYear").addEventListener("change", drawNewAll); $("nSort").addEventListener("change", drawNewAll);
+for (const id of ["seasonList", "worstList", "allList", "nBest", "nWorst", "nAll"]) {
   $(id).addEventListener("click", (e) => { const r = e.target.closest("tr.sea"); if (r) toggleSea(r); });
   $(id).addEventListener("keydown", (e) => { const r = e.target.closest("tr.sea"); if (r && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleSea(r); } });
 }
