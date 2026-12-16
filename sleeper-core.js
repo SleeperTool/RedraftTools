@@ -521,6 +521,36 @@
         roster: rs.roster, ...cur[t.rid], tier: tierFor(cur[t.rid].score), move: prevRank ? prevRank[t.rid] - (i + 1) : null }; });
     return { rows, vals: fv, week: W };
   }
+  // all-play win rate through week `upto`: each week, every team plays every other team on points
+  function allPlayThrough(b, upto) {
+    const A = {};
+    for (const t of b.teams) A[t.rid] = { w: 0, l: 0, t: 0 };
+    for (let w = 1; w <= upto; w++) {
+      const rows = (b.matchups[w] || []).filter((r) => r.roster_id in A && r.points != null);
+      for (const r of rows) for (const o of rows) {
+        if (o === r) continue;
+        const a = num(r.points), c = num(o.points);
+        if (a > c) A[r.roster_id].w++; else if (a < c) A[r.roster_id].l++; else A[r.roster_id].t++;
+      }
+    }
+    return Object.fromEntries(Object.entries(A).map(([rid, x]) => { const g = x.w + x.l + x.t; return [rid, g ? (x.w + 0.5 * x.t) / g : 0.5]; }));
+  }
+  /* Trial formula (Power Rankings > New Formula): 40% record, 40% all-play, 20% roster strength, each a z-score
+     against the league like the current score. rows: the current rankings; upto: the last week they count. */
+  function powerCompare(b, rows, upto, weights = [0.4, 0.4, 0.2]) {
+    const ap = allPlayThrough(b, upto);
+    const winPct = (r) => (r.gp ? (r.wins + 0.5 * r.ties) / r.gp : 0.5);
+    const zw = zscores(Object.fromEntries(rows.map((r) => [r.rid, winPct(r)])));
+    const za = zscores(Object.fromEntries(rows.map((r) => [r.rid, ap[r.rid]])));
+    const zr = zscores(Object.fromEntries(rows.map((r) => [r.rid, r.roster])));
+    const out = rows.map((r) => {
+      const z = weights[0] * zw[r.rid] + weights[1] * za[r.rid] + weights[2] * zr[r.rid];
+      const newScore = (z + 2.5) / 5 * 100;
+      return { ...r, allPct: ap[r.rid], zAll: za[r.rid], zWinN: zw[r.rid], zRosterN: zr[r.rid], newScore, newTier: tierFor(newScore), curRank: r.rank, curScore: r.score };
+    }).sort((x, y) => y.newScore - x.newScore);
+    out.forEach((r, i) => { r.newRank = i + 1; });
+    return out;
+  }
   // the regular season is over for this league (every regular-season week has been played)
   const regularSeasonDone = (b) => (b.early || b.gp) >= b.regEnd || b.cw > b.lastWeek;
   // power score for every week played: that week's record and points for, plus the roster the team
@@ -2229,7 +2259,7 @@
   }
 
   const api = { API, POSITIONS, weeklyDefaultProj, opponentPicker, SOS_POS, dynastyRankings, ensureDynastyInputs, defenseRatings, scheduleStrength, sosRanges, loadDefenseData, sosColor, restOfSeasonRankings, SLOT_ACCEPTS, TIERS, liveNet, makeSampleNet, loadLeague, computeValues, bestLineup,
-    lineupStrength, rosterValue, powerRankings, analyzeTrade, earlyFinalWeek, nflWeekFinal, settleToFinishedWeek, recordWithWeek, loadWeekRows, weekPoints, weeklyRankings, kickerRankings, kickerPlayoffRankings, longKickBonus, kickerProfile, describeKicking, kickerPoints, loadLeagueHistory, analyzeSeasons, startSitOdds, STADIUMS, WX, INTERNATIONAL, weatherPenalty, loadSchedule, gameWeather, gameHours, awayFromHome, weekWeather, teamWeather, addKickoffs, gameLocked, computeDynasty, loadSeasonTotals, ageFactor, powerHistory, powerFinal, regularSeasonDone, powerScores, standingsThrough, evaluateTrade, tradeBalance, tradeSuggestions, projPoints, tierFor, zscores,
+    lineupStrength, rosterValue, powerRankings, analyzeTrade, earlyFinalWeek, nflWeekFinal, settleToFinishedWeek, recordWithWeek, loadWeekRows, weekPoints, weeklyRankings, kickerRankings, kickerPlayoffRankings, longKickBonus, kickerProfile, describeKicking, kickerPoints, loadLeagueHistory, analyzeSeasons, startSitOdds, STADIUMS, WX, INTERNATIONAL, weatherPenalty, loadSchedule, gameWeather, gameHours, awayFromHome, weekWeather, teamWeather, addKickoffs, gameLocked, computeDynasty, loadSeasonTotals, ageFactor, powerHistory, powerFinal, regularSeasonDone, powerScores, allPlayThrough, powerCompare, standingsThrough, evaluateTrade, tradeBalance, tradeSuggestions, projPoints, tierFor, zscores,
     settings: { BLEND_2027, ROS_OUT_CREDITS, BENCH_CREDIT, BENCH_COUNT, DONE_WEIGHT, FULL_GAMES, BYE_CREDIT, WAIVER_RANK, STAR_POWER, STREAM_DISCOUNT, ROSTER_WEEKS, QUESTIONABLE, DOUBTFUL, WEEKLY_PROJ, RECENT_GAMES } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SleeperCore = api;
