@@ -371,13 +371,14 @@
     return out;
   }
   function tierFor(score) { return TIERS.find(([lo]) => score >= lo)[1]; }
-  function powerScores(rows, weights = [0.5, 0.3, 0.2]) {
+  // 40% record, 40% all-play, 20% roster strength, each a z-score against the league; 50 = average
+  function powerScores(rows, weights = [0.4, 0.4, 0.2]) {
     const zw = zscores(Object.fromEntries(rows.map((r) => [r.rid, r.winPct])));
-    const zp = zscores(Object.fromEntries(rows.map((r) => [r.rid, r.pf])));
+    const zp = zscores(Object.fromEntries(rows.map((r) => [r.rid, r.ap])));
     const zr = zscores(Object.fromEntries(rows.map((r) => [r.rid, r.roster])));
     return Object.fromEntries(rows.map((r) => {
       const z = weights[0] * zw[r.rid] + weights[1] * zp[r.rid] + weights[2] * zr[r.rid];
-      return [r.rid, { score: (z + 2.5) / 5 * 100, zWin: zw[r.rid], zPf: zp[r.rid], zRoster: zr[r.rid] }];
+      return [r.rid, { score: (z + 2.5) / 5 * 100, zWin: zw[r.rid], zAll: zp[r.rid], zRoster: zr[r.rid] }];
     }));
   }
   // records + points for through week `upto`, rebuilt from the weekly matchups
@@ -468,23 +469,24 @@
   function powerRankings(b, vals) {
     const rosterScore = {};
     for (const t of b.teams) rosterScore[t.rid] = rosterValue(b, vals, t.players.filter((p) => !t.taxi.has(p)));
-    const build = (rec) => b.teams.map((t) => {
+    const build = (rec, upto) => { const ap = allPlayThrough(b, upto); return b.teams.map((t) => {
       const r = rec[t.rid], g = r.w + r.l + r.t;
-      return { rid: t.rid, winPct: g ? (r.w + 0.5 * r.t) / g : 0.5, pf: r.pf, roster: rosterScore[t.rid] };
-    });
+      return { rid: t.rid, winPct: g ? (r.w + 0.5 * r.t) / g : 0.5, pf: r.pf, ap: ap[t.rid], roster: rosterScore[t.rid] };
+    }); };
     const official = Object.fromEntries(b.teams.map((t) => [t.rid, { w: t.wins, l: t.losses, t: t.ties, pf: t.pf }]));
     const now = b.early ? recordWithWeek(b, b.early) : official;        // b.early: a finished week Sleeper hasn't counted yet
-    const cur = powerScores(build(now));
+    const nowW = b.early || b.gp, apNow = allPlayThrough(b, nowW);
+    const cur = powerScores(build(now, nowW));
     const order = b.teams.slice().sort((x, y) => cur[y.rid].score - cur[x.rid].score);
     let prevRank = null;
     const done = b.early || b.gp;
     if (done >= 2) {
-      const prev = powerScores(build(standingsThrough(b, done - 1)));
+      const prev = powerScores(build(standingsThrough(b, done - 1), done - 1));
       const po = b.teams.slice().sort((x, y) => prev[y.rid].score - prev[x.rid].score);
       prevRank = Object.fromEntries(po.map((t, i) => [t.rid, i + 1]));
     }
     return order.map((t, i) => ({
-      rank: i + 1, rid: t.rid, name: t.name, owner: t.owner, avatar: t.avatar || "", wins: now[t.rid].w, losses: now[t.rid].l, ties: now[t.rid].t, pf: now[t.rid].pf,
+      rank: i + 1, rid: t.rid, name: t.name, owner: t.owner, avatar: t.avatar || "", wins: now[t.rid].w, losses: now[t.rid].l, ties: now[t.rid].t, pf: now[t.rid].pf, allPct: apNow[t.rid],
       gp: now[t.rid].w + now[t.rid].l + now[t.rid].t, roster: rosterScore[t.rid], ...cur[t.rid], tier: tierFor(cur[t.rid].score),
       move: prevRank ? prevRank[t.rid] - (i + 1) : null,
     }));
@@ -509,15 +511,15 @@
   function powerFinal(b) {
     const W = b.regEnd, fv = finalValues(b);
     const build = (w) => {
-      const rec = standingsThrough(b, w);
+      const rec = standingsThrough(b, w), ap = allPlayThrough(b, w);
       return { rec, rows: b.teams.map((t) => { const r = rec[t.rid], g = r.w + r.l + r.t;
-        return { rid: t.rid, winPct: g ? (r.w + 0.5 * r.t) / g : 0.5, pf: r.pf, roster: rosterValue(b, fv, rosterAt(b, w, t), "fv") }; }) };
+        return { rid: t.rid, winPct: g ? (r.w + 0.5 * r.t) / g : 0.5, pf: r.pf, ap: ap[t.rid], roster: rosterValue(b, fv, rosterAt(b, w, t), "fv") }; }) };
     };
     const now = build(W), cur = powerScores(now.rows), prev = W >= 2 ? powerScores(build(W - 1).rows) : null;
     const order = b.teams.slice().sort((x, y) => cur[y.rid].score - cur[x.rid].score);
     const prevRank = prev ? Object.fromEntries(b.teams.slice().sort((x, y) => prev[y.rid].score - prev[x.rid].score).map((t, i) => [t.rid, i + 1])) : null;
     const rows = order.map((t, i) => { const r = now.rec[t.rid], rs = now.rows.find((x) => x.rid === t.rid);
-      return { rank: i + 1, rid: t.rid, name: t.name, owner: t.owner, avatar: t.avatar || "", wins: r.w, losses: r.l, ties: r.t, pf: r.pf, gp: r.w + r.l + r.t,
+      return { rank: i + 1, rid: t.rid, name: t.name, owner: t.owner, avatar: t.avatar || "", wins: r.w, losses: r.l, ties: r.t, pf: r.pf, allPct: rs.ap, gp: r.w + r.l + r.t,
         roster: rs.roster, ...cur[t.rid], tier: tierFor(cur[t.rid].score), move: prevRank ? prevRank[t.rid] - (i + 1) : null }; });
     return { rows, vals: fv, week: W };
   }
@@ -535,22 +537,6 @@
     }
     return Object.fromEntries(Object.entries(A).map(([rid, x]) => { const g = x.w + x.l + x.t; return [rid, g ? (x.w + 0.5 * x.t) / g : 0.5]; }));
   }
-  /* Trial formula (Power Rankings > New Formula): 50% record, 30% all-play, 20% roster strength, each a z-score
-     against the league like the current score. rows: the current rankings; upto: the last week they count. */
-  function powerCompare(b, rows, upto, weights = [0.5, 0.3, 0.2]) {
-    const ap = allPlayThrough(b, upto);
-    const winPct = (r) => (r.gp ? (r.wins + 0.5 * r.ties) / r.gp : 0.5);
-    const zw = zscores(Object.fromEntries(rows.map((r) => [r.rid, winPct(r)])));
-    const za = zscores(Object.fromEntries(rows.map((r) => [r.rid, ap[r.rid]])));
-    const zr = zscores(Object.fromEntries(rows.map((r) => [r.rid, r.roster])));
-    const out = rows.map((r) => {
-      const z = weights[0] * zw[r.rid] + weights[1] * za[r.rid] + weights[2] * zr[r.rid];
-      const newScore = (z + 2.5) / 5 * 100;
-      return { ...r, allPct: ap[r.rid], zAll: za[r.rid], zWinN: zw[r.rid], zRosterN: zr[r.rid], newScore, newTier: tierFor(newScore), curRank: r.rank, curScore: r.score };
-    }).sort((x, y) => y.newScore - x.newScore);
-    out.forEach((r, i) => { r.newRank = i + 1; });
-    return out;
-  }
   // the regular season is over for this league (every regular-season week has been played)
   const regularSeasonDone = (b) => (b.early || b.gp) >= b.regEnd || b.cw > b.lastWeek;
   // power score for every week played: that week's record and points for, plus the roster the team
@@ -564,12 +550,12 @@
       let sc;
       if (w === last && current) sc = Object.fromEntries(current.map((r) => [r.rid, r.score]));
       else {
-        const rec = standingsThrough(b, w);
+        const rec = standingsThrough(b, w), ap = allPlayThrough(b, w);
         const rosterAt = {};
         for (const row of b.matchups[w] || []) rosterAt[row.roster_id] = (row.players || []).map(String);
         const rows = b.teams.map((t) => {
           const r = rec[t.rid], g = r.w + r.l + r.t;
-          return { rid: t.rid, winPct: g ? (r.w + 0.5 * r.t) / g : 0.5, pf: r.pf, roster: rosterValue(b, vals, rosterAt[t.rid] || t.players, key) };
+          return { rid: t.rid, winPct: g ? (r.w + 0.5 * r.t) / g : 0.5, pf: r.pf, ap: ap[t.rid], roster: rosterValue(b, vals, rosterAt[t.rid] || t.players, key) };
         });
         const ps = powerScores(rows);
         sc = Object.fromEntries(rows.map((r) => [r.rid, ps[r.rid].score]));
@@ -2259,7 +2245,7 @@
   }
 
   const api = { API, POSITIONS, weeklyDefaultProj, opponentPicker, SOS_POS, dynastyRankings, ensureDynastyInputs, defenseRatings, scheduleStrength, sosRanges, loadDefenseData, sosColor, restOfSeasonRankings, SLOT_ACCEPTS, TIERS, liveNet, makeSampleNet, loadLeague, computeValues, bestLineup,
-    lineupStrength, rosterValue, powerRankings, analyzeTrade, earlyFinalWeek, nflWeekFinal, settleToFinishedWeek, recordWithWeek, loadWeekRows, weekPoints, weeklyRankings, kickerRankings, kickerPlayoffRankings, longKickBonus, kickerProfile, describeKicking, kickerPoints, loadLeagueHistory, analyzeSeasons, startSitOdds, STADIUMS, WX, INTERNATIONAL, weatherPenalty, loadSchedule, gameWeather, gameHours, awayFromHome, weekWeather, teamWeather, addKickoffs, gameLocked, computeDynasty, loadSeasonTotals, ageFactor, powerHistory, powerFinal, regularSeasonDone, powerScores, allPlayThrough, powerCompare, standingsThrough, evaluateTrade, tradeBalance, tradeSuggestions, projPoints, tierFor, zscores,
+    lineupStrength, rosterValue, powerRankings, analyzeTrade, earlyFinalWeek, nflWeekFinal, settleToFinishedWeek, recordWithWeek, loadWeekRows, weekPoints, weeklyRankings, kickerRankings, kickerPlayoffRankings, longKickBonus, kickerProfile, describeKicking, kickerPoints, loadLeagueHistory, analyzeSeasons, startSitOdds, STADIUMS, WX, INTERNATIONAL, weatherPenalty, loadSchedule, gameWeather, gameHours, awayFromHome, weekWeather, teamWeather, addKickoffs, gameLocked, computeDynasty, loadSeasonTotals, ageFactor, powerHistory, powerFinal, regularSeasonDone, powerScores, allPlayThrough, standingsThrough, evaluateTrade, tradeBalance, tradeSuggestions, projPoints, tierFor, zscores,
     settings: { BLEND_2027, ROS_OUT_CREDITS, BENCH_CREDIT, BENCH_COUNT, DONE_WEIGHT, FULL_GAMES, BYE_CREDIT, WAIVER_RANK, STAR_POWER, STREAM_DISCOUNT, ROSTER_WEEKS, QUESTIONABLE, DOUBTFUL, WEEKLY_PROJ, RECENT_GAMES } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SleeperCore = api;
