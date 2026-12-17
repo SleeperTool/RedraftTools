@@ -96,15 +96,28 @@
   }
 
   /* ---------------- loading ---------------- */
+  /* Sleeper sometimes drops or rate-limits a request when a page asks for many at once (League Analysis and the
+     Hall read every week of every season). A dropped request is retried twice, with a short wait, so one hiccup
+     can't quietly leave a season out. A timeout or a 404 isn't retried. */
   const liveNet = {
     fetchJson: async (url) => {
-      const ctl = new AbortController();
-      const timer = setTimeout(() => ctl.abort(), 30000);
-      try {
-        const res = await fetch(url, { signal: ctl.signal });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        return await res.json();
-      } finally { clearTimeout(timer); }
+      for (let attempt = 0; ; attempt++) {
+        const ctl = new AbortController();
+        const timer = setTimeout(() => ctl.abort(), 30000);
+        let res;
+        try { res = await fetch(url, { signal: ctl.signal }); }
+        catch (e) {
+          clearTimeout(timer);
+          if (ctl.signal.aborted || attempt >= 2) throw e;
+          await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
+          continue;
+        }
+        try {
+          if ((res.status === 429 || res.status >= 500) && attempt < 2) { await new Promise((r) => setTimeout(r, 800 * (attempt + 1))); continue; }
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          return await res.json();
+        } finally { clearTimeout(timer); }
+      }
     },
   };
   async function firstOk(net, urls, ok) {
@@ -1740,9 +1753,12 @@
         }
         else if (state.season_type === "pre" || lg.status === "pre_draft" || lg.status === "drafting") lastDone = 0;
       }
+      // a season that can't be read stops the load with a message, instead of quietly going missing
+      const failed = () => { throw new Error(`Sleeper didn't send all of the ${season} season. Press Run to try again.`); };
       const [users, rosters] = await Promise.all([
-        net.fetchJson(`${API}/league/${lid}/users`).catch(() => []), net.fetchJson(`${API}/league/${lid}/rosters`).catch(() => []),
+        net.fetchJson(`${API}/league/${lid}/users`).catch(failed), net.fetchJson(`${API}/league/${lid}/rosters`).catch(failed),
       ]);
+      if (!Array.isArray(rosters) || !rosters.length) failed();
       const um = {};
       for (const u of users || []) um[u.user_id] = u;
       const teams = (rosters || []).map((r) => {
@@ -1756,7 +1772,7 @@
       for (let w = 1; w <= lastDone; w++) wk.push(w);
       const weeks = (await Promise.all(wk.map(async (w) => {
         let rows = [];
-        try { rows = (await net.fetchJson(`${API}/league/${lid}/matchups/${w}`)) || []; } catch (e) { rows = []; }
+        try { rows = (await net.fetchJson(`${API}/league/${lid}/matchups/${w}`)) || []; } catch (e) { failed(); }
         rows = rows.map((r) => {
           let bb = null;                                    // best bench player's points (Hall of Fame badges)
           if (r.players_points && Array.isArray(r.starters)) {

@@ -136,7 +136,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-17d";
+  var MINE = "2026-12-17e";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -148,7 +148,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-17d"></script>
+<script src="leagues.js?v=2026-12-17e"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html">Power Rankings</a><a href="odds.html">Playoff Tools</a><a href="analysis.html">League Analysis</a><a href="hof.html" aria-current="page">Hall of Fame</a></div></nav>
@@ -242,7 +242,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
     <div><b>Playoffs and last place</b> come from each season's Sleeper brackets, using the actual scores. In a toilet bowl year, last place is the team that loses the toilet bowl. In a consolation year (winners keep playing for 7th) or with no losers bracket, it's the worst regular-season record, since that bracket decides nothing at the bottom. The site tells the two formats apart by whether winners or losers keep playing.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-17d"></script>
+<script src="sleeper-core.js?v=2026-12-17e"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -320,7 +320,8 @@ async function loadPlayoffs(net, H) {
   await Promise.all(H.seasons.map(async (s) => {
     if (s.current && s.status !== "complete") return;
     let wb = [], lb = [];
-    try { [wb, lb] = await Promise.all([net.fetchJson(`${API}/league/${s.leagueId}/winners_bracket`), net.fetchJson(`${API}/league/${s.leagueId}/losers_bracket`)]); } catch (e) {}
+    const failed = () => { throw new Error(`Sleeper didn't send the ${s.season} playoffs. Press Run to try again.`); };
+    try { [wb, lb] = await Promise.all([net.fetchJson(`${API}/league/${s.leagueId}/winners_bracket`), net.fetchJson(`${API}/league/${s.leagueId}/losers_bracket`)]); } catch (e) { failed(); }
     wb = Array.isArray(wb) ? wb : []; lb = Array.isArray(lb) ? lb : [];
     const fin = wb.find((m) => m.p === 1 && m.w);
     // real scores for every playoff week, so results don't depend on how Sleeper labels w/l
@@ -330,7 +331,7 @@ async function loadPlayoffs(net, H) {
       try {
         const rows = await net.fetchJson(`${API}/league/${s.leagueId}/matchups/${s.playoffWeekStart + r - 1}`) || [];
         pts[r] = {}; for (const x of rows) pts[r][x.roster_id] = +x.points || 0;
-      } catch (e) {}
+      } catch (e) { failed(); }
     }));
     let finalPts = null;
     if (fin) {
