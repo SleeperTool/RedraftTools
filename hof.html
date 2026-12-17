@@ -98,10 +98,6 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
 .allsea summary::before{content:"";width:10px;height:10px;border-right:2.5px solid var(--accent);border-bottom:2.5px solid var(--accent);transform:rotate(-45deg);transition:transform .15s;flex:none}
 .allsea[open] summary::before{transform:rotate(45deg)}
 .allbar{display:flex;align-items:center;gap:8px;margin:8px 0 10px}.allbar .f{margin:0}.allbar select{width:auto;min-width:150px}
-.st.cf td.chg{font-weight:700;white-space:nowrap}.st.cf td.chg small,.st.cf td small{display:block;font-weight:600;font-size:11px;color:var(--muted)}
-.st.cf td.chg.up{color:#1f8a4c}.st.cf td.chg.dn{color:#c0392b}.st.cf td.cur{color:var(--muted)}tr.cfr{cursor:pointer}
-:root[data-theme="dark"] .st.cf td.chg.up{color:#4fd18b}:root[data-theme="dark"] .st.cf td.chg.dn{color:#ff8a7a}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .st.cf td.chg.up{color:#4fd18b}:root:not([data-theme="light"]) .st.cf td.chg.dn{color:#ff8a7a}}
 tr.sea{cursor:pointer}tr.sea:hover td{background:var(--surface-2)}tr.sea.open td{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
 tr.mgr{cursor:pointer}tr.mgr:hover td{background:var(--surface-2)}tr.mgr.open td{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
 tr.detrow td{white-space:normal;max-width:0;text-align:left;background:var(--surface-2);padding:14px}
@@ -140,7 +136,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-17c";
+  var MINE = "2026-12-17d";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -152,7 +148,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-17c"></script>
+<script src="leagues.js?v=2026-12-17d"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html">Power Rankings</a><a href="odds.html">Playoff Tools</a><a href="analysis.html">League Analysis</a><a href="hof.html" aria-current="page">Hall of Fame</a></div></nav>
@@ -176,7 +172,6 @@ details#pastBox summary{cursor:pointer;list-style:revert}
     <nav class="htabs" role="tablist" aria-label="Hall of Fame sections">
       <button type="button" role="tab" data-ht="career" aria-selected="true">Career</button>
       <button type="button" role="tab" data-ht="season" aria-selected="false">Season</button>
-      <button type="button" role="tab" data-ht="newf" aria-selected="false">New Formula</button>
     </nav>
     <section class="panel" aria-labelledby="seaH" data-ht-sec="season" hidden>
       <h2 id="seaH">Best Seasons of All Time</h2>
@@ -231,16 +226,6 @@ details#pastBox summary{cursor:pointer;list-style:revert}
         <p class="hint" id="pastNote"></p>
       </details>
     </section>
-    <section class="panel" aria-labelledby="cfH" data-ht-sec="newf" hidden>
-      <h2 id="cfH">Career score, New Formula (trial)</h2>
-      <p class="lead">A proposed career score, shown next to the current one. Body of work is unchanged. <b>Hardware becomes the season score's postseason points, added up over your career:</b> +5 per playoff win (a first-round bye counts as one), with the title game worth 10, so a champion gets 20, a runner-up 10 and a semifinal loss after a bye 5. Last place is −10, and the other team in the toilet bowl game −5. Seasons entered by hand have no games, so their champion gets 20 and runner-up 10. Hardware still shrinks as the league ages, the same as now.</p>
-      <p class="lead" id="cfSum"></p>
-      <div class="scroll"><table class="st hof cf"><thead><tr>
-        <th>#</th><th>Manager</th><th title="Career score under the new formula">New</th><th title="Score under the current formula">Current</th><th title="New minus current, and rank under each">Change</th>
-        <th class="hide-sm">Titles</th><th class="hide-sm" title="Playoff wins, byes included">Playoff wins</th><th class="hide-sm" title="Last places, and toilet bowl games">Last</th>
-      </tr></thead><tbody id="cfList"></tbody></table></div>
-      <p class="hint">Tap a manager to see how the new score was calculated.</p>
-    </section>
     <section class="panel" aria-labelledby="newH" id="newBox" data-ht-sec="career" hidden>
       <h2 id="newH">Not yet eligible</h2>
       <p class="lead">Managers need two seasons to be scored. Tap one for a summary of their time so far.</p>
@@ -248,7 +233,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
     </section>
   </div>
   <section class="panel explain">
-    <div data-ht-sec="career"><b>Career score.</b> Two parts. <b>Body of work</b> (15 to 82): how good you've been per season, from all-play win rate and regular-season record, half each, starting at 50 for an average manager. It's a rate, so it's fair to newer managers, but it's pulled toward 50 until you have 6 Sleeper seasons (fewer while the league is young, never fewer than 4). <b>Hardware</b> adds to it: +18 for every title, +6 for every runner-up, +1.5 per playoff win (a first-round bye counts as one), −6 per last place. <b>As the league ages, all hardware counts for less,</b> since more titles have existed: full value through half as many finished seasons as there are teams (6 in a 12-team league), then 68% at 10 seasons, 50% at 15 and 41% at 20. It's the same for everyone at any moment, so a ring is worth the same whoever won it and whenever. An elite manager with no ring lands around 72–80; one lucky title on an average résumé around 60–68.</div>
+    <div data-ht-sec="career"><b>Career score.</b> Two parts. <b>Body of work</b> (15 to 82): how good you've been per season, from all-play win rate and regular-season record, half each, starting at 50 for an average manager. It's a rate, so it's fair to newer managers, but it's pulled toward 50 until you have 6 Sleeper seasons (fewer while the league is young, never fewer than 4). <b>Hardware</b> adds the same postseason points as the season score, over your whole career: +5 per playoff win (a first-round bye counts as one), with the title game worth 10, so a title run is 20, a runner-up 10 and a semifinal loss after a bye 5. Last place is −10, and the other team in the toilet bowl game −5. Seasons entered by hand have no games, so their champion gets 20 and runner-up 10. <b>As the league ages, all hardware counts for less,</b> since more titles have existed: full value through half as many finished seasons as there are teams (6 in a 12-team league), then 68% at 10 seasons, 50% at 15 and 41% at 20. It's the same for everyone at any moment, so a ring is worth the same whoever won it and whenever.</div>
     <div data-ht-sec="career"><b>Tiers.</b> Mount Rushmore 90+, First-Ballot Hall of Famer 80–89, Hall of Famer 70–79, Hall of Very Good 60–69, Journeyman 45–59, Practice Squad 30–44, Pooper Hall of Fame under 30.</div>
     <div data-ht-sec="career"><b>League history before Sleeper.</b> Open that section under the Hall and pick each earlier year's champion, runner-up and toilet bowl loser. They count toward titles, runner-ups and toilet bowls, saved on this device for this league.</div>
     <div data-ht-sec="season"><b>Season score.</b> 50 is an average season, measured against that season's league. <b>Regular season ±30:</b> all-play ±15 (.500 = 0, .800 or better +15, .200 or worse −15) and record ±15 (.500 = 0, perfect +15, winless −15). <b>Playoffs up to +20:</b> 5 per playoff win, a first-round bye counting as one, and the title game worth 10: champion +20, runner-up +10, semifinal loss +5. <b>Last place:</b> −10 for losing the toilet bowl, and −5 for the other team in that game. In a consolation-bracket year, the worst regular-season record gets −10 and nobody gets −5. Scores run 10 to 100.</div>
@@ -257,7 +242,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
     <div><b>Playoffs and last place</b> come from each season's Sleeper brackets, using the actual scores. In a toilet bowl year, last place is the team that loses the toilet bowl. In a consolation year (winners keep playing for 7th) or with no losers bracket, it's the worst regular-season record, since that bracket decides nothing at the bottom. The site tells the two formats apart by whether winners or losers keep playing.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-17c"></script>
+<script src="sleeper-core.js?v=2026-12-17d"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -274,14 +259,12 @@ const sd = (a) => { if (a.length < 2) return 0; const m = mean(a); return Math.s
 const TIERS = [[90, "Mount Rushmore"], [80, "First-Ballot Hall of Famer"], [70, "Hall of Famer"], [60, "Hall of Very Good"],
   [45, "Journeyman"], [30, "Practice Squad"], [-1, "Pooper Hall of Fame"]];
 const tierOf = (s) => TIERS.find(([lo]) => s >= lo)[1];
-/* Hardware: every title worth the same, and all of it shrinking as the league ages (more titles have existed), the
-   same for everyone. Full value through half as many finished seasons as there are teams (never fewer than 4),
-   then (start / seasons)^0.75: 68% at 10 seasons, 50% at 15, 41% at 20 in a 12-team league. */
-const HW = { title: 18, runner: 6, win: 1.5, last: 6 };
-/* Trial: hardware = the season score's postseason points. 5 per playoff win (a bye counts), the title game worth 10
-   (so +5 more for a title), -10 last place, -5 for the other team in the toilet bowl game. Seasons entered by hand have
-   no games, so their champion gets the full 20 and runner-up 10. Same league-age scaling. */
-const TRIAL = { win: 5, title: 5, pastTitle: 20, pastRunner: 10, last: 10, tgame: 5 };
+/* Hardware: the season score's postseason points, added up over a career. 5 per playoff win (a first-round bye counts
+   as one), the title game worth 10 (so 5 more for each title); -10 per last place, -5 for the other team in a toilet
+   bowl game. Seasons entered by hand have no games, so their champion gets 20 and runner-up 10. All of it shrinks as
+   the league ages, the same for everyone: full value through half as many finished seasons as there are teams (never
+   fewer than 4), then (start / seasons)^0.75: 68% at 10 seasons, 50% at 15, 41% at 20 in a 12-team league. */
+const HW = { win: 5, title: 5, pastTitle: 20, pastRunner: 10, last: 10, tgame: 5 };
 const ageStart = (teams) => Math.max(4, Math.round(teams / 2));
 const ageFactor = (age, teams) => (age <= ageStart(teams) ? 1 : Math.pow(ageStart(teams) / age, 0.75));
 
@@ -314,7 +297,7 @@ function readPast() {
     return p;
   }).filter((p) => p.season || p.champ || p.runner || p.toilet);
 }
-function rebuild() { R = buildCareers(H, P, loadPast()); draw(); drawPast(); drawSeasons(); drawCf(); }
+function rebuild() { R = buildCareers(H, P, loadPast()); draw(); drawPast(); drawSeasons(); }
 $("pastAdd").addEventListener("click", () => {
   const ys = [...$("pastList").querySelectorAll("input")].map((i) => +i.value).filter(Boolean);
   const base = ys.length ? Math.min(...ys) : (R.seasons[0] ? +R.seasons[0].season : new Date().getFullYear());
@@ -558,19 +541,13 @@ function buildCareers(H, P, past = []) {
     const Q = 0.5 * (c.allPct - 0.5) / 0.1 + 0.5 * (c.recPct - 0.5) / 0.15;
     c.long = Math.min(1, n / target);
     c.body = Math.max(15, Math.min(82, 50 + 18 * Q * (0.4 + 0.6 * c.long)));
-    c.titlePts = HW.title * c.titles * hwF; c.runnerPts = HW.runner * c.runners * hwF;
-    c.winPts = HW.win * (c.pw + c.byes) * hwF; c.toiletPts = -HW.last * c.toilets * hwF;
-    c.score = Math.max(0, Math.min(100, Math.round(c.body + c.titlePts + c.runnerPts + c.winPts + c.toiletPts)));
-    // trial (New Formula tab): the season score's playoff and last-place points, added up, scaled by league age
-    const pT = c.pastTitles || 0, pR = c.pastRunners || 0, pL = c.pastToilets || 0, tg = c.toiletGames || 0;
-    c.t = {
-      wins: TRIAL.win * (c.pw + c.byes) * hwF,
-      title: TRIAL.title * (c.titles - pT) * hwF,
-      past: (TRIAL.pastTitle * pT + TRIAL.pastRunner * pR) * hwF,
-      last: -TRIAL.last * c.toilets * hwF,
-      tgame: -TRIAL.tgame * tg * hwF,
-    };
-    c.nscore = Math.max(0, Math.min(100, Math.round(c.body + Object.values(c.t).reduce((a, v) => a + v, 0))));
+    const pT = c.pastTitles || 0, pR = c.pastRunners || 0;
+    c.winPts = HW.win * (c.pw + c.byes) * hwF;
+    c.titlePts = (HW.title * (c.titles - pT) + HW.pastTitle * pT) * hwF;
+    c.runnerPts = HW.pastRunner * pR * hwF;
+    c.toiletPts = -HW.last * c.toilets * hwF;
+    c.tgamePts = -HW.tgame * (c.toiletGames || 0) * hwF;
+    c.score = Math.max(0, Math.min(100, Math.round(c.body + c.winPts + c.titlePts + c.runnerPts + c.toiletPts + c.tgamePts)));
     c.eligible = n >= 2;
     c.tier = tierOf(c.score);
   }
@@ -673,44 +650,9 @@ function drawAll() {
   $("allSum").textContent = `Every season grade (${SEASONS.length})`;
   $("allList").innerHTML = seasonRows(list, "allList");
 }
-/* ---------------- New Formula tab (career hardware trial) ---------------- */
-let CFOPEN = null;
-function drawCf() {
-  if (!R) return;
-  const el = R.careers.filter((c) => c.eligible);
-  el.slice().sort((a, b) => b.score - a.score || b.titles - a.titles || b.allPct - a.allPct).forEach((c, i) => { c.crank = i + 1; });
-  const L = el.slice().sort((a, b) => b.nscore - a.nscore || b.titles - a.titles || b.allPct - a.allPct);
-  L.forEach((c, i) => { c.nrank = i + 1; c.ntier = tierOf(c.nscore); });
-  const sg = (v) => (Math.abs(v) < 0.05 ? "0.0" : (v > 0 ? "+" : "−") + Math.abs(v).toFixed(1)), pct = R.hwF < 1 ? ` × ${Math.round(R.hwF * 100)}%` : "";
-  const moved = L.filter((c) => c.nrank !== c.crank).length, tierMoves = L.filter((c) => c.ntier !== c.tier).length;
-  const avgD = L.length ? L.reduce((a, c) => a + (c.nscore - c.score), 0) / L.length : 0;
-  const big = L.slice().sort((a, b) => Math.abs(b.nscore - b.score) - Math.abs(a.nscore - a.score))[0];
-  $("cfSum").textContent = L.length ? `Compared with the current formula: scores move ${Math.abs(avgD) < 0.05 ? "0.0" : (avgD > 0 ? "up " : "down ") + Math.abs(avgD).toFixed(1)} on average, ${moved} of ${L.length} managers change rank and ${tierMoves} change tier.` +
-    (big && big.nscore !== big.score ? ` Biggest move: ${big.name}, ${big.score} to ${big.nscore}.` : "") : "";
-  $("cfList").innerHTML = L.map((c) => {
-    const d = c.nscore - c.score, open = CFOPEN === c.key, sT = c.titles - (c.pastTitles || 0);
-    const rows = [["Body of work", c.body, `Unchanged: all-play ${pct3(c.allPct)} · record ${pct3(c.recPct)}`],
-      ["Playoff wins", c.t.wins, `${c.pw + c.byes} (byes included) × 5${pct}`],
-      ["Title games won", c.t.title, `${sT} × 5 more (a title game is worth 10)${pct}`],
-      ["Before Sleeper", c.t.past, `${c.pastTitles || 0} title${c.pastTitles === 1 ? "" : "s"} × 20, ${c.pastRunners || 0} runner-up × 10${pct}`],
-      ["Last place", c.t.last, `${c.toilets} × −10${pct}`],
-      ["Toilet bowl game", c.t.tgame, `${c.toiletGames || 0} × −5${pct}`]].filter((r, i) => i < 2 || r[1] !== 0 || i === 4);
-    return `<tr class="cfr${open ? " open" : ""}" data-key="${esc(c.key)}" tabindex="0" aria-expanded="${open}"><td>${c.nrank}</td>` +
-      `<td class="tm">${esc(c.name)}<small>${esc(c.owner)} · ${c.seasons.length} season${c.seasons.length === 1 ? "" : "s"}</small></td>` +
-      `<td class="big">${c.nscore}<small class="slab">${esc(c.ntier)}</small></td><td class="cur">${c.score}<small>${esc(c.tier)}</small></td>` +
-      `<td class="chg${d > 0 ? " up" : d < 0 ? " dn" : ""}">${d > 0 ? "+" : d < 0 ? "−" : ""}${Math.abs(d)}<small>#${c.nrank}, was #${c.crank}</small></td>` +
-      `<td class="hide-sm">${c.titles}</td><td class="hide-sm">${c.pw + c.byes}</td><td class="hide-sm">${c.toilets}${c.toiletGames ? `<small>+${c.toiletGames} TB game</small>` : ""}</td></tr>` +
-      (open ? `<tr class="detrow"><td colspan="8"><div class="det"><h4>How the new score was calculated</h4><table class="brk"><tbody>` +
-        rows.map(([k, v, t]) => `<tr><th scope="row">${k}</th><td class="v">${k === "Body of work" ? v.toFixed(1) : sg(v)}</td><td class="d">${esc(t)}</td></tr>`).join("") +
-        `<tr class="tot"><th scope="row">New score</th><td class="v">${c.nscore}</td><td class="d">${esc(c.ntier)} · current formula ${c.score} (${esc(c.tier)})</td></tr></tbody></table></div></td></tr>` : "");
-  }).join("");
-}
-function toggleCf(row) { const k = row.dataset.key; CFOPEN = CFOPEN === k ? null : k; drawCf(); const a = document.querySelector(`tr.cfr[data-key="${CSS.escape(k)}"]`); if (a) a.focus(); }
-$("cfList").addEventListener("click", (e) => { const r = e.target.closest("tr.cfr"); if (r) toggleCf(r); });
-$("cfList").addEventListener("keydown", (e) => { const r = e.target.closest("tr.cfr"); if (r && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleCf(r); } });
 /* ---------------- Career / Season tabs ---------------- */
-const HTABS = ["career", "season", "newf"];
-const hashTab = location.hash.slice(1), savedTab = store.get("hofTab");
+const HTABS = ["career", "season"];
+const hashTab = location.hash.slice(1) === "newf" ? "career" : location.hash.slice(1), savedTab = store.get("hofTab") === "newf" ? "career" : store.get("hofTab");
 let HTAB = HTABS.includes(hashTab) ? hashTab : HTABS.includes(savedTab) ? savedTab : "career";
 function showHofTab(t, push) {
   HTAB = t; store.set("hofTab", t);
@@ -773,8 +715,11 @@ function detail(c) {
   const sgn = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1);
   const x = (n, v) => ` · ${n} × ${v}${R.hwF < 1 ? ` × ${Math.round(R.hwF * 100)}%` : ""}`;
   const parts = [["Body of work", c.body, `All-play ${pct3(c.allPct)} · record ${pct3(c.recPct)} · longevity ${c.seasons.length} of ${R.target} seasons (${Math.round(c.long * 100)}%)`],
-    ["Championships", c.titlePts, `${c.titles} title${c.titles === 1 ? "" : "s"}${c.pastTitles ? ` (${c.pastTitles} before Sleeper)` : ""}${x(c.titles, 18)}`], ["Runner-up", c.runnerPts, `${c.runners} finish${c.runners === 1 ? "" : "es"}${c.pastRunners ? ` (${c.pastRunners} before Sleeper)` : ""}${x(c.runners, 6)}`],
-    ["Playoff wins", c.winPts, `${c.pw + c.byes} win${c.pw + c.byes === 1 ? "" : "s"} (${rec(c.pw, c.pl, 0)}${c.byes ? `, plus ${c.byes} bye${c.byes === 1 ? "" : "s"}` : ""})${x(c.pw + c.byes, 1.5)}`], ["Last place", c.toiletPts, `${c.toilets} last-place finish${c.toilets === 1 ? "" : "es"}${c.pastToilets ? ` (${c.pastToilets} before Sleeper)` : ""}${x(c.toilets, "−6")}`]];
+    ["Playoff wins", c.winPts, `${c.pw + c.byes} win${c.pw + c.byes === 1 ? "" : "s"} (${rec(c.pw, c.pl, 0)}${c.byes ? `, plus ${c.byes} bye${c.byes === 1 ? "" : "s"}` : ""})${x(c.pw + c.byes, 5)}`],
+    ["Championships", c.titlePts, `${c.titles} title${c.titles === 1 ? "" : "s"}` + (c.titles - (c.pastTitles || 0) ? ` · title games count 10, so ${c.titles - (c.pastTitles || 0)} × 5 more` : "") + (c.pastTitles ? ` · ${c.pastTitles} before Sleeper × 20` : "") + (R.hwF < 1 ? ` · × ${Math.round(R.hwF * 100)}%` : "")],
+    ["Runner-up", c.runnerPts, `${c.runners} finish${c.runners === 1 ? "" : "es"}` + (c.runners - (c.pastRunners || 0) ? " · counted in playoff wins" : "") + (c.pastRunners ? ` · ${c.pastRunners} before Sleeper × 10` : "") + (c.pastRunners && R.hwF < 1 ? ` · × ${Math.round(R.hwF * 100)}%` : "")],
+    ["Last place", c.toiletPts, `${c.toilets} last-place finish${c.toilets === 1 ? "" : "es"}${c.pastToilets ? ` (${c.pastToilets} before Sleeper)` : ""}${x(c.toilets, "−10")}`]];
+  if (c.toiletGames) parts.push(["Toilet bowl game", c.tgamePts, `${c.toiletGames} × −5 for playing in the toilet bowl game${R.hwF < 1 ? ` × ${Math.round(R.hwF * 100)}%` : ""}`]);
   return `<div class="det">
     <h4>How the score was calculated</h4>
     <table class="brk"><tbody>${parts.map(([k, v, d]) => `<tr><th scope="row">${k}</th><td class="v">${k === "Body of work" ? v.toFixed(1) : sgn(v)}</td><td class="d">${esc(d)}</td></tr>`).join("")}
@@ -842,7 +787,7 @@ async function go(sample) {
     status(sample ? "sample" : notes.length ? "note" : "", notes.join(" "));
     $("app").hidden = false;
     SOPEN = null;
-    draw(); drawPast(); drawSeasons(); drawCf(); showHofTab(HTAB, false); $("newBox").hidden = !R.careers.some((c) => !c.eligible) || HTAB !== "career";
+    draw(); drawPast(); drawSeasons(); showHofTab(HTAB, false); $("newBox").hidden = !R.careers.some((c) => !c.eligible) || HTAB !== "career";
   } catch (e) {
     const msg = String(e && e.message || e);
     status("error", /fetch|network|abort/i.test(msg) ? "Could not reach Sleeper. Check the league ID and your connection, then try again." : msg);
