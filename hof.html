@@ -136,7 +136,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-16t";
+  var MINE = "2026-12-17a";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -148,7 +148,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-16t"></script>
+<script src="leagues.js?v=2026-12-17a"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html">Power Rankings</a><a href="odds.html">Playoff Tools</a><a href="analysis.html">League Analysis</a><a href="hof.html" aria-current="page">Hall of Fame</a></div></nav>
@@ -220,8 +220,8 @@ details#pastBox summary{cursor:pointer;list-style:revert}
     </section>
     <section class="panel" aria-labelledby="pastH" data-ht-sec="career">
       <details id="pastBox"><summary><h2 id="pastH" style="display:inline">League history before Sleeper</h2></summary>
-        <p class="lead">Seasons your league played before it moved to Sleeper. Pick each year's champion, runner-up and toilet bowl loser. They count toward titles, runner-ups, toilet bowls and the score. Playoff wins and records from those years aren't counted, since Sleeper has no games for them. Saved on this device for this league.</p>
-        <div class="scroll"><table class="past"><thead><tr><th>Year</th><th>Champion</th><th>Runner-up</th><th>Toilet bowl loser</th><th></th></tr></thead><tbody id="pastList"></tbody></table></div>
+        <p class="lead">Seasons your league played before it moved to Sleeper. Pick each year's champion, runner-up and last-place team. They count toward titles, runner-ups and last places, and toward the league's age, which sets how much hardware is worth. Records, playoff wins and longevity come from Sleeper games only, so those years don't add to them. Saved on this device for this league.</p>
+        <div class="scroll"><table class="past"><thead><tr><th>Year</th><th>Champion</th><th>Runner-up</th><th>Last place</th><th></th></tr></thead><tbody id="pastList"></tbody></table></div>
         <div class="row" style="margin-top:10px"><button id="pastAdd" type="button">Add a season</button><button id="pastSave" class="primary" type="button">Save</button></div>
         <p class="hint" id="pastNote"></p>
       </details>
@@ -242,7 +242,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
     <div><b>Playoffs and last place</b> come from each season's Sleeper brackets, using the actual scores. In a toilet bowl year, last place is the team that loses the toilet bowl. In a consolation year (winners keep playing for 7th) or with no losers bracket, it's the worst regular-season record, since that bracket decides nothing at the bottom. The site tells the two formats apart by whether winners or losers keep playing.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-16t"></script>
+<script src="sleeper-core.js?v=2026-12-17a"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -277,7 +277,7 @@ function managerOptions(sel) {
 }
 function pastRow(p) {
   return `<tr><td><input type="text" inputmode="numeric" maxlength="4" placeholder="2022" value="${esc(p.season || "")}" aria-label="Year"></td>` +
-    ["champ", "runner", "toilet"].map((k) => `<td><select data-k="${k}" aria-label="${k === "champ" ? "Champion" : k === "runner" ? "Runner-up" : "Toilet bowl loser"}">${managerOptions(p[k])}</select></td>`).join("") +
+    ["champ", "runner", "toilet"].map((k) => `<td><select data-k="${k}" aria-label="${k === "champ" ? "Champion" : k === "runner" ? "Runner-up" : "Last place"}">${managerOptions(p[k])}</select></td>`).join("") +
     `<td><button type="button" class="pastDel" aria-label="Remove this season">Remove</button></td></tr>`;
 }
 function drawPast() {
@@ -686,6 +686,23 @@ function tenure(c) {
   out.push(`Team of the Week ${c.totw} time${c.totw === 1 ? "" : "s"}, Pooper Team ${c.poop} time${c.poop === 1 ? "" : "s"}.`);
   return out.join(" ");
 }
+/* the line under "The Hall": what the scores are built on right now; it follows hand-entered seasons and future ones */
+function hallLead(nEligible) {
+  const sl = R.seasons.map((x) => String(x.season)), past = R.pastUsed.map((p) => String(p.season));
+  const all = [...new Set([...sl, ...past])].sort(), first = all[0], last = all[all.length - 1];
+  const fin = R.perSeason.filter((p) => p.playoffSeason).length, live = sl.length - fin;
+  const pl = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  const start = ageStart(R.nTeams || 12), pct = Math.round(R.hwF * 100);
+  let t = `${pl(all.length, "season")} of history (${first}${all.length > 1 ? "–" + last : ""})`;
+  t += past.length ? `: ${sl.length} on Sleeper and ${past.length} entered by hand` : " on Sleeper";
+  t += live ? `, with ${sl[sl.length - 1]} still in progress. ` : ". ";
+  t += `${pl(nEligible, "eligible manager")}. `;
+  t += past.length ? `Body of work uses Sleeper seasons only, since seasons entered by hand have no game records: full credit at ${pl(R.target, "season")}. `
+    : `Body of work gets full credit at ${pl(R.target, "season")}. `;
+  t += R.hwF < 1 ? `Titles and other hardware count ${pct}%, since the league has ${pl(R.leagueAge, "finished season")} (full value through ${start}).`
+    : `Titles and other hardware count 100%: the league has ${pl(R.leagueAge, "finished season")}, and values start shrinking after ${start}.`;
+  return t;
+}
 function detail(c) {
   const sgn = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1);
   const x = (n, v) => ` · ${n} × ${v}${R.hwF < 1 ? ` × ${Math.round(R.hwF * 100)}%` : ""}`;
@@ -723,7 +740,7 @@ function drawRushmore(top) {
 function draw() {
   const el = R.careers.filter((c) => c.eligible).sort((a, b) => b.score - a.score || b.titles - a.titles || b.allPct - a.allPct);
   const yrs = R.seasons.map((s) => s.season);
-  $("hofLead").textContent = `${yrs.length} season${yrs.length === 1 ? "" : "s"} (${yrs[0]}${yrs.length > 1 ? "–" + yrs[yrs.length - 1] : ""}), ${el.length} eligible manager${el.length === 1 ? "" : "s"}. Full longevity credit at ${R.target} season${R.target === 1 ? "" : "s"}. Hardware counts ${Math.round(R.hwF * 100)}%` + (R.hwF < 1 ? ` (the league has ${R.leagueAge} finished seasons).` : ` until the league passes ${ageStart(R.nTeams || 12)} finished seasons.`);
+  $("hofLead").textContent = hallLead(el.length);
   drawRushmore(el.slice(0, 4));
   let rank = 0, prev = null;
   $("hofList").innerHTML = el.map((c, i) => {
