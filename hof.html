@@ -163,7 +163,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-18b";
+  var MINE = "2026-12-18c";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -175,7 +175,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-18b"></script>
+<script src="leagues.js?v=2026-12-18c"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html">Power Rankings</a><a href="odds.html">Playoff Tools</a><a href="analysis.html">League Analysis</a><a href="hof.html" aria-current="page">Hall of Fame</a></div></nav>
@@ -255,7 +255,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
         <th title="Championships">Titles</th><th class="hide-sm" title="Runner-up finishes">2nd</th><th class="hide-sm" title="Playoff record">Playoffs</th>
         <th class="hide-sm" title="All-play win rate">All-play</th><th class="hide-sm" title="Regular-season record">Record</th><th class="hide-sm" title="Last-place finishes (toilet bowl losses)">Last</th>
       </tr></thead><tbody id="hofList"></tbody></table></div>
-      <p class="hint">Tap a manager to see how their score was calculated and a summary of their time in the league.</p>
+      <p class="hint">Tap a manager to read their story and see how their score was calculated.</p>
     </section>
     <section class="panel" aria-labelledby="pastH" data-ht-sec="career">
       <details id="pastBox"><summary><h2 id="pastH" style="display:inline">League history before Sleeper</h2></summary>
@@ -281,7 +281,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
     <div><b>Playoffs and last place</b> come from each season's Sleeper brackets, using the actual scores. In a toilet bowl year, last place is the team that loses the toilet bowl. In a consolation year (winners keep playing for 7th) or with no losers bracket, it's the worst regular-season record, since that bracket decides nothing at the bottom. The site tells the two formats apart by whether winners or losers keep playing.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-18b"></script>
+<script src="sleeper-core.js?v=2026-12-18c"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -732,13 +732,17 @@ function seasonWriteup(x, short) {
   if (!short) s.push(`Season score ${x.score.toFixed(1)}, ${seasonTier(x.score)}: ${x.allRank === 1 ? "the best season on record" : `#${x.allRank} of ${SEASONS.length} all time`}.`);
   return s.join(" ");
 }
-/* Career story: every manager gets the verdict for their tier, then the beats that stand out most in their own
-   history (titles, a signature season, their arc, how they do in the playoffs, luck, low points, quirks), ranked by
-   how notable each is. Each beat has a few phrasings, picked per manager, so no two stories read alike, and every
-   beat is rebuilt from the numbers each time, so stories change as seasons are played. */
+/* Career story: one write-up per manager, told from their numbers. First the site works out what kind of career it
+   is (a dynasty, a hot-handed champion, a dominant team with nothing to show for it, a lucky record, a hard-luck one,
+   the league's doormat, and so on) from how good they've really been week to week (all-play), how their record
+   compares, and what they've done in the playoffs. That decides how the story opens. Then it adds the most notable
+   things from their own history that the opening didn't already cover, where they are now, and how they rank. Each
+   kind of story and each detail has several wordings, picked per manager, and all of it is rebuilt from the numbers
+   every time, so the story changes as seasons are played. */
 function careerWriteup(c, short) {
-  const P = (beat, arr) => hashPick(c.key + "|" + beat, arr);
-  const nm = c.name, n = c.seasons.length, nT = R.nTeams || 12, pl = (k, w, ws) => `${k} ${k === 1 ? w : ws || w + "s"}`;
+  const P = (tag, arr) => hashPick(c.key + "|" + tag, arr);
+  const nm = c.name, poss = /s$/i.test(c.name) ? c.name + "'" : c.name + "'s", n = c.seasons.length, nT = R.nTeams || 12, pl = (k, w, ws) => `${k} ${k === 1 ? w : ws || w + "s"}`;
+  const aRec = (w, l, t) => { const r = rec(w, l, t); return (/^(8|11|18)\b/.test(r) ? "an " : "a ") + r; };
   const el = R.careers.filter((x) => x.eligible);
   const apRank = el.slice().sort((a, b) => b.allPct - a.allPct).findIndex((x) => x.key === c.key) + 1;
   const hallRank = el.slice().sort((a, b) => b.score - a.score || b.titles - a.titles || b.allPct - a.allPct).findIndex((x) => x.key === c.key) + 1;
@@ -747,92 +751,124 @@ function careerWriteup(c, short) {
   const cur = c.log.find((x) => !x.done);
   const latest = String(R.seasons[R.seasons.length - 1].season), left = !c.seasons.map(String).includes(latest);
   const champS = mine.filter((x) => x.champ), pastChamps = c.pastLog.filter((x) => x.champ).map((x) => x.season);
-  const allChampYrs = champS.map((x) => x.season).concat(pastChamps).sort();
-  const beats = [];   // [salience, sentence]
-  const aRec = (w, l, t) => { const r = rec(w, l, t); return (/^(8|11|18)\b/.test(r) ? "an " : "a ") + r; };
+  const champYrs = champS.map((x) => x.season).concat(pastChamps).sort();
+  const ap = pct3(c.allPct), apR = `${ord(apRank)} of ${el.length}`, recS = rec(c.w, c.l, c.t), gap = c.recPct - c.allPct;
+  const wk = `${beat(c.allPct, nT)} of ${nT - 1}`;
+  const skill = c.allPct >= 0.58 || (apRank <= 2 && c.allPct >= 0.55) ? "elite" : c.allPct >= 0.53 ? "good" : c.allPct > 0.47 ? "avg" : c.allPct > 0.42 ? "poor" : "bad";
+  const pg = c.pw + c.pl, hotPO = pg >= 3 && c.pw / pg >= 0.75;
+  const arcD = mine.length >= 2 ? mine[mine.length - 1].score - mine[0].score : 0;
+  const lastPlaces = mine.filter((x) => x.toilet);
+  const used = new Set();
+  const t1 = champS[0];
 
-  // 1. verdict
-  const verdict = ({
-    "Mount Rushmore": [`${nm} is one of the greatest managers this league has seen.`, `There's a short list of the league's all-time greats, and ${nm} is on it.`, `If the league had a museum, ${nm} would have a wing.`],
-    "First-Ballot Hall of Famer": [`${nm} is a first-ballot Hall of Famer.`, `Few managers have been as good for as long as ${nm}.`, `${nm} is the standard other managers get measured against.`],
-    "Hall of Famer": [`${nm} belongs in any conversation about the league's best.`, `${nm} has been one of the league's toughest outs.`, `${nm} is a Hall of Famer, and it isn't close.`],
-    "Hall of Very Good": [`${nm} is very good, if not quite great.`, `${nm} wins more than they lose and is rarely an easy week.`, `${nm} is the kind of team nobody wants to see on the schedule.`],
-    "Journeyman": [`${nm} is the definition of middle of the pack.`, `${nm} has been neither a threat nor a pushover.`, `${nm} lives in the middle of the standings.`],
-    "Practice Squad": [`${nm} has spent more weeks chasing than leading.`, `It's been a grind for ${nm}.`, `${nm} is still searching for a winning formula.`],
-    "Pooper Hall of Fame": [`${nm} has been a reliable source of wins for everyone else.`, `When the schedule says ${nm}, the rest of the league smiles.`, `${nm} has had a rough run in this league.`],
-  }[c.tier]) || [`${nm} has a career score of ${c.score}.`];
+  // 1. what kind of career this is
+  let kind;
+  if (champYrs.length >= 2) kind = "dynasty";
+  else if (champYrs.length && (skill === "elite" || skill === "good")) kind = "complete";
+  else if (champYrs.length) kind = "hothand";
+  else if (c.runners >= 2) kind = "bridesmaid";
+  else if (skill === "elite") kind = "emptyhanded";
+  else if (gap >= 0.04 && (skill === "avg" || skill === "poor" || skill === "bad")) kind = "lucky";
+  else if (gap <= -0.04 && skill !== "bad" && skill !== "poor") kind = "snakebit";
+  else if (skill === "bad" || c.toilets >= 2 || (lastPlaces.length && skill === "poor")) kind = "doormat";
+  else if (mine.length >= 2 && Math.abs(arcD) >= 15) kind = arcD > 0 ? "rising" : "fading";
+  else if (skill === "good") kind = "contender";
+  else if (skill === "poor") kind = "strugglers";
+  else kind = "middle";
 
-  // 2. identity: how good they are week to week, against the league
-  const wk = `about ${beat(c.allPct, nT)} of ${nT - 1} teams in a typical week`;
-  const identity = apRank === 1 ? P("id", [`Nobody has scored more consistently: their ${pct3(c.allPct)} all-play rate is the league's best, good for beating ${wk}.`, `Their ${pct3(c.allPct)} all-play rate leads the league; they beat ${wk}.`])
-    : apRank <= 3 ? P("id", [`Their ${pct3(c.allPct)} all-play rate ranks ${ord(apRank)} in the league: they beat ${wk}.`, `Week to week only ${pl(apRank - 1, "manager has", "managers have")} scored better; their ${pct3(c.allPct)} all-play rate beats ${wk}.`])
-    : apRank === el.length ? P("id", [`Their ${pct3(c.allPct)} all-play rate is the league's lowest: they beat ${wk}.`, `No one has had a harder time on the scoreboard: a ${pct3(c.allPct)} all-play rate, beating ${wk}.`])
-    : c.allPct >= 0.52 ? `A ${pct3(c.allPct)} all-play rate (${ord(apRank)} in the league) means they beat ${wk}.`
-    : c.allPct > 0.48 ? P("id", [`A ${pct3(c.allPct)} all-play rate puts them right at league average: they beat ${wk}.`, `Week to week they're a coin flip: a ${pct3(c.allPct)} all-play rate, ${ord(apRank)} in the league.`])
-    : `A ${pct3(c.allPct)} all-play rate (${ord(apRank)} in the league) means they beat only ${wk}.`;
+  const open = {
+    dynasty: () => { used.add("titles"); return P("o", [
+      `${nm} is the closest thing this league has to a dynasty: titles in ${yearsList(champYrs)}.`,
+      `Banners hang in ${poss} rafters from ${yearsList(champYrs)}, and nobody else can say that.`]); },
+    complete: () => { used.add("titles"); used.add("id"); return P("o", [
+      `${nm} has done it the hard way and the right way: a ${ap} all-play rate (${apR}) and a title in ${yearsList(champYrs)} to go with it.`,
+      `There's no asterisk on ${poss} ${yearsList(champYrs)} title. A ${ap} all-play rate, ${apR} in the league, says they were good every week, not just in December.`]); },
+    hothand: () => { used.add("titles"); used.add("id"); return t1 ? P("o", [
+      `${nm} is proof you don't need the best team to win it all. Their ${ap} all-play rate is ordinary (${apR}), but the ${t1.season} ${rec(t1.w, t1.l, t1.t)} team got hot at exactly the right time and took the title.`,
+      `On paper ${nm} is a middle-of-the-road team: a ${ap} all-play rate, ${apR}. In December of ${t1.season}, paper didn't matter. ${aRec(t1.w, t1.l, t1.t).replace(/^a/, "A")} team ran the table in the playoffs.`])
+      : `${poss} banner comes from before the league moved to Sleeper; since then a ${ap} all-play rate (${apR}) has been ordinary.`; },
+    bridesmaid: () => { used.add("po"); return P("o", [
+      `${nm} keeps knocking on the door: ${c.runners} trips to the title game, ${c.runners} losses once there.`,
+      `Close, and close again. ${nm} has finished runner-up ${c.runners} times without a ring.`]); },
+    emptyhanded: () => { used.add("id"); return P("o", [
+      `Week to week, few teams have been scarier than ${nm}. A ${ap} all-play rate (${apR}) means they'd beat ${wk} teams in a typical week, yet there's no title to show for it.`,
+      `${nm} has the numbers of a champion and the trophy case of an also-ran: a ${ap} all-play rate, ${apR} in the league, and no ring.`]); },
+    lucky: () => { used.add("lk"); used.add("id"); const what = skill === "avg" ? "an average team" : skill === "poor" ? "a below-average team" : "one of the league's weakest teams";
+      return c.recPct >= 0.55 ? P("o", [
+      `Look at ${poss} ${recS} record and you'd think they were a contender. Look at the ${ap} all-play rate (${apR}) and you see ${what} that's caught a lot of opponents on bad weeks.`,
+      `${poss} ${recS} record has fooled a few people. A ${ap} all-play rate (${apR}) says this is ${what} with a very friendly schedule.`])
+      : P("o", [
+      `${poss} record tells a kinder story than the scoreboard. They're ${recS}, but a ${ap} all-play rate (${apR}) says they've really been ${what}, saved from worse by the schedule.`,
+      `${recS} doesn't look great, and it should look worse: ${poss} ${ap} all-play rate (${apR}) is the mark of ${what} that keeps drawing opponents on off weeks.`]); },
+    snakebit: () => { used.add("lk"); used.add("id"); return P("o", [
+      `${nm} deserves better than their ${recS} record. A ${ap} all-play rate (${apR}) says they've been a good team that kept running into opponents' best weeks.`,
+      `The schedule has had it out for ${nm}: a ${ap} all-play rate (${apR}) should have produced more than ${pl(c.w, "win")}.`]); },
+    doormat: () => { used.add("id"); used.add("low"); const lp = lastPlaces[0]; return P("o", [
+      `When the schedule shows ${nm}, the rest of the league pencils in a win. Their ${ap} all-play rate is ${apRank === el.length ? "the league's lowest" : apR}${lp ? `, and ${lp.season} ended in last place` : ""}.`,
+      `${nm} has been the league's soft spot: a ${ap} all-play rate (${apR}) means they'd beat only ${wk} teams in a typical week${c.toilets ? `, with ${c.toilets === 1 ? "a last-place finish" : c.toilets + " last-place finishes"} along the way` : ""}.`]); },
+    rising: () => { used.add("arc"); return P("o", [
+      `${nm} is a team on the way up: their season score went from ${mine[0].score.toFixed(0)} in ${mine[0].season} to ${mine[mine.length - 1].score.toFixed(0)} in ${mine[mine.length - 1].season}.`,
+      `Whatever ${nm} changed, it's working. ${mine[0].season} scored ${mine[0].score.toFixed(0)}; ${mine[mine.length - 1].season} scored ${mine[mine.length - 1].score.toFixed(0)}.`]); },
+    fading: () => { used.add("arc"); return P("o", [
+      `${nm} has been heading the wrong way: from ${mine[0].score.toFixed(0)} in ${mine[0].season} to ${mine[mine.length - 1].score.toFixed(0)} in ${mine[mine.length - 1].season}.`,
+      `The early returns for ${nm} were better than the recent ones: ${mine[0].season} scored ${mine[0].score.toFixed(0)}, ${mine[mine.length - 1].season} only ${mine[mine.length - 1].score.toFixed(0)}.`]); },
+    contender: () => { used.add("id"); return P("o", [
+      `${nm} is a legitimate contender without the hardware yet: a ${ap} all-play rate (${apR}) means they beat ${wk} teams in a typical week.`,
+      `${nm} wins more weeks than they lose, and it isn't luck: a ${ap} all-play rate, ${apR} in the league.`]); },
+    strugglers: () => { used.add("id"); return P("o", [
+      `${nm} has been fighting uphill: a ${ap} all-play rate (${apR}) means they'd beat only ${wk} teams in a typical week.`,
+      `It hasn't come easy for ${nm}. A ${ap} all-play rate, ${apR} in the league, puts them on the wrong side of most matchups.`]); },
+    middle: () => { used.add("id"); return P("o", [
+      `${nm} is about as average as it gets: a ${ap} all-play rate (${apR}) and a ${recS} record that matches it.`,
+      `Nothing about ${poss} numbers jumps off the page: a ${ap} all-play rate, ${apR} in the league, and a ${recS} record to match.`]); },
+  }[kind]();
+  if (short) return open;
 
-  // 3. titles
-  if (allChampYrs.length >= 2) beats.push([100, P("ti", [`They're the closest thing the league has to a dynasty, with titles in ${yearsList(allChampYrs)}.`, `${allChampYrs.length} titles (${yearsList(allChampYrs)}) put them in rare company.`])]);
-  else if (champS.length === 1) {
-    const t = champS[0];
-    beats.push([100, t.rp <= 0.55 ? P("ti", [`Their ${t.season} title came from ${aRec(t.w, t.l, t.t)} team that got hot at the right time.`, `In ${t.season} ${aRec(t.w, t.l, t.t)} team caught fire in the playoffs and won it all.`])
-      : P("ti", [`The ${t.season} title capped ${aRec(t.w, t.l, t.t)} season${t.bye ? " that started with a first-round bye" : ""}.`, `They won it all in ${t.season}, going ${t.poW}-0 in the playoffs after ${aRec(t.w, t.l, t.t)} regular season.`])]);
-  } else if (pastChamps.length === 1) beats.push([90, `Their lone title came in ${pastChamps[0]}, before the league moved to Sleeper.`]);
-  if (pastChamps.length && champS.length) beats.push([60, `That's on top of ${pastChamps.length === 1 ? "a title" : pastChamps.length + " titles"} from before the league moved to Sleeper.`]);
-
-  // 4. signature season (if it isn't the title already told)
+  // 2. the rest of their story, most notable first, skipping what the opening already told
+  const beats = [];
+  const add = (tag, sal, text) => { if (!used.has(tag) && text) beats.push([sal, tag, text]); };
+  if (kind === "hothand" && gap >= 0.04) add("lk", 70, `Even the ${recS} record flatters them a little; the schedule helped.`);
+  if (!used.has("titles")) {
+    if (pastChamps.length) add("titles", 90, `Their title came in ${yearsList(pastChamps)}, before the league moved to Sleeper.`);
+  } else if (pastChamps.length && champS.length && kind !== "dynasty") add("past", 50, `That's on top of a title from before the league moved to Sleeper.`);
+  if (kind === "dynasty") add("id2", 75, `They've backed it up every week too: a ${ap} all-play rate, ${apR} in the league.`);
   if (best && !best.champ) {
     const perfect = best.l === 0 && best.t === 0, others = SEASONS.filter((x) => x.l === 0 && x.t === 0).length;
-    const end = best.made ? (best.runner ? " before falling in the title game" : best.result.startsWith("Lost") ? `, then ${best.result.toLowerCase().replace("lost", "lost")}` : "") : ", but it still missed the playoffs";
-    if (perfect) beats.push([95, `Their ${best.season} team went ${rec(best.w, best.l, best.t)}${others === 1 ? ", the only perfect regular season in league history" : ""}${end}.`]);
-    else if (best.histBestAP && SEASONS.length > nT) beats.push([85, `Their ${best.season} team posted the best all-play rate on record (${pct3(best.allPct)})${end}.`]);
-    else if (best.score >= 70) beats.push([65, P("sig", [`The high-water mark is ${best.season}: ${rec(best.w, best.l, best.t)} with a ${pct3(best.allPct)} all-play rate${end}.`, `${best.season} was their masterpiece, ${rec(best.w, best.l, best.t)} and ${ord(best.rank)} in the standings${end}.`])]);
+    const end = best.made ? (best.runner ? ", only to lose the title game" : best.result.startsWith("Lost") ? `, then ${best.result.toLowerCase()}` : "") : " and still missed the playoffs";
+    if (perfect) add("sig", 95, `Their ${best.season} team went ${rec(best.w, best.l, best.t)}${others === 1 ? ", the only perfect regular season the league has seen" : ""}${end}.`);
+    else if (best.histBestAP && SEASONS.length > nT) add("sig", 85, `Their ${best.season} team owns the best all-play rate on record (${pct3(best.allPct)})${end}.`);
+    else if (best.score >= 68) add("sig", 62, P("sig", [`The high point was ${best.season}: ${rec(best.w, best.l, best.t)}, ${ord(best.rank)} in the standings${end}.`, `${best.season} was their best work, ${rec(best.w, best.l, best.t)} with a ${pct3(best.allPct)} all-play rate${end}.`]));
   }
-
-  // 5. playoffs persona
-  const pg = c.pw + c.pl;
-  if (c.runners - (c.pastRunners || 0) >= 2 || (c.runners >= 2 && !c.titles)) beats.push([70, P("po", [`They've been the bridesmaid ${c.runners} times, reaching the title game and coming up short.`, `${c.runners} runner-up finishes: close enough to taste it, never quite there.`])]);
-  else if (c.playoffSeasons >= 2 && c.apps === c.playoffSeasons) beats.push([55, P("po", [`They've made the playoffs every single year${pg ? `, going ${rec(c.pw, c.pl, 0)} once there` : ""}.`, `${c.apps} for ${c.apps} on playoff trips${pg ? `, ${rec(c.pw, c.pl, 0)} in the games themselves` : ""}.`])]);
-  else if (c.playoffSeasons >= 2 && c.apps === 0) beats.push([60, P("po", [`They're still waiting on a first playoff trip.`, `The playoffs have stayed out of reach so far: 0 for ${c.playoffSeasons}.`])]);
-  else if (pg >= 3 && c.pw / pg >= 0.67) beats.push([58, `Once in the playoffs they're dangerous: ${rec(c.pw, c.pl, 0)}${c.byes ? ` with ${pl(c.byes, "bye")}` : ""}.`]);
-  else if (c.pw === 0 && c.pl >= 2) beats.push([52, `The postseason hasn't been kind: ${rec(c.pw, c.pl, 0)} in playoff games.`]);
-  else if (pg) beats.push([25, `In the playoffs they're ${rec(c.pw, c.pl, 0)}${c.byes ? ` with ${pl(c.byes, "first-round bye")}` : ""}.`]);
-
-  // 6. arc across seasons
+  if (c.playoffSeasons >= 2 && c.apps === c.playoffSeasons) add("po", 55, P("po", [`They've made the playoffs every year${pg ? `, going ${rec(c.pw, c.pl, 0)} once there` : ""}.`, `${c.apps} for ${c.apps} on playoff trips${pg ? `, ${rec(c.pw, c.pl, 0)} in the games` : ""}.`]));
+  else if (c.playoffSeasons >= 2 && c.apps === 0) add("po", 60, P("po", [`They're still waiting on a first playoff trip.`, `The playoffs have stayed out of reach: 0 for ${c.playoffSeasons}.`]));
+  else if (hotPO && kind !== "hothand") add("po", 58, `In the playoffs they've been dangerous: ${rec(c.pw, c.pl, 0)}.`);
+  else if (c.pw === 0 && c.pl >= 2) add("po", 52, `The playoffs haven't been kind: ${rec(c.pw, c.pl, 0)}.`);
+  if (gap >= 0.04) add("lk", 42, P("lk", [`Their ${recS} record has outrun their scoring, so some of it is schedule luck.`, `The schedule has been a friend: ${recS} is better than their scoring says it should be.`]));
+  else if (gap <= -0.04) add("lk", 42, P("lk", [`Their ${recS} record undersells them.`, `By their scoring they should have more than ${pl(c.w, "win")}.`]));
   if (mine.length >= 2) {
-    const first = mine[0], lastS = mine[mine.length - 1], d = lastS.score - first.score, range = best.score - worst.score;
-    if (mine.length >= 3 && range >= 30 && Math.abs(d) < 15) beats.push([45, `Boom or bust: their seasons swing from ${best.season}'s ${best.score.toFixed(0)} to ${worst.season}'s ${worst.score.toFixed(0)}.`]);
-    else if (d >= 15) beats.push([48, P("arc", [`They're trending up, from ${first.score.toFixed(0)} in ${first.season} to ${lastS.score.toFixed(0)} in ${lastS.season}.`, `The arrow is pointing up: ${first.season}'s ${first.score.toFixed(0)} became ${lastS.season}'s ${lastS.score.toFixed(0)}.`])]);
-    else if (d <= -15) beats.push([48, P("arc", [`They've slipped, from ${first.score.toFixed(0)} in ${first.season} to ${lastS.score.toFixed(0)} in ${lastS.season}.`, `The trend isn't their friend: ${first.season}'s ${first.score.toFixed(0)} fell to ${lastS.score.toFixed(0)} in ${lastS.season}.`])]);
-    else if (range < 10) beats.push([30, Math.round(worst.score) === Math.round(best.score) ? `Consistent, if nothing else: ${mine.length === 2 ? "both seasons" : "every season"} scored ${best.score.toFixed(0)}.` : `Consistent, if nothing else: every season has landed between ${worst.score.toFixed(0)} and ${best.score.toFixed(0)}.`]);
+    const range = best.score - worst.score;
+    if (mine.length >= 3 && range >= 30 && Math.abs(arcD) < 15) add("arc", 45, `Boom or bust: their seasons swing from ${best.season}'s ${best.score.toFixed(0)} to ${worst.season}'s ${worst.score.toFixed(0)}.`);
+    else if (arcD >= 15) add("arc", 48, `They're trending up, from ${mine[0].score.toFixed(0)} in ${mine[0].season} to ${mine[mine.length - 1].score.toFixed(0)} in ${mine[mine.length - 1].season}.`);
+    else if (arcD <= -15) add("arc", 48, `They've slipped since, from ${mine[0].score.toFixed(0)} in ${mine[0].season} to ${mine[mine.length - 1].score.toFixed(0)} in ${mine[mine.length - 1].season}.`);
+    else if (range < 10) {
+      const span = Math.round(worst.score) === Math.round(best.score) ? `scored ${best.score.toFixed(0)}` : `scored between ${worst.score.toFixed(0)} and ${best.score.toFixed(0)}`;
+      const both = mine.length === 2 ? "both seasons" : "every season";
+      add("arc", 28, skill === "poor" || skill === "bad" ? `There hasn't been a bounce-back yet: ${both} ${span}.` : best.score >= 60 ? `They do it every year: ${both} ${span}.` : `They're consistent, if nothing else: ${both} ${span}.`);
+    }
   }
-
-  // 7. luck
-  const gap = c.recPct - c.allPct;
-  if (gap >= 0.04) beats.push([42, P("lk", [`Their ${rec(c.w, c.l, c.t)} record has outrun their scoring, so some of it is schedule luck.`, `The schedule has been a friend: their ${rec(c.w, c.l, c.t)} record is better than their scoring says it should be.`])]);
-  else if (gap <= -0.04) beats.push([42, P("lk", [`Their ${rec(c.w, c.l, c.t)} record undersells them; the schedule hasn't been kind.`, `They've been unlucky: by their scoring, they should have more than ${pl(c.w, "win")}.`])]);
-
-  // 8. low point
-  const lastPlaces = mine.filter((x) => x.toilet);
-  if (lastPlaces.length) { const lp = lastPlaces[0]; beats.push([50, `They hit bottom in ${lp.season}: ${rec(lp.w, lp.l, lp.t)} and last place.`]); }
-  else if (worst && worst.score < 30 && worst !== best) beats.push([35, `The low point was ${worst.season}, ${aRec(worst.w, worst.l, worst.t)} season that scored just ${worst.score.toFixed(0)}.`]);
-
-  // 9. weekly highs and lows
+  if (lastPlaces.length) { const lp = lastPlaces[0]; add("low", 50, `They hit bottom in ${lp.season}: ${rec(lp.w, lp.l, lp.t)} and last place.`); }
   const maxTotw = Math.max(...el.map((x) => x.totw)), maxPoop = Math.max(...el.map((x) => x.poop));
-  if (c.totw && c.totw === maxTotw) beats.push([38, `No one has more Team of the Week awards (${c.totw}).`]);
-  if (c.poop && c.poop === maxPoop) beats.push([36, `They also lead the league in Pooper Team weeks (${c.poop}).`]);
-
-  // 10. names
-  if (c.names.length >= 3) beats.push([15, `They've run it back under ${c.names.length} team names.`]);
-
-  // assemble: verdict, identity, the 3 most notable beats, then now
+  if (c.totw && c.totw === maxTotw) add("totw", 38, `No one has more Team of the Week awards (${c.totw}).`);
+  if (c.poop && c.poop === maxPoop) add("poop", 36, `They also lead the league in Pooper Team weeks (${c.poop}).`);
   beats.sort((a, b) => b[0] - a[0]);
-  if (short) return [P("v", verdict), beats.length ? beats[0][1] : identity].join(" ");
-  const out = [P("v", verdict), identity, ...beats.slice(0, 3).map((b) => b[1])];
-  if (cur) out.push(`This year: ${rec(cur.w, cur.l, cur.t)}, ${ord(cur.rank)} in the standings${cur.made ? " and in the playoffs" : ""}.`);
-  if (left) out.push(`They haven't played since ${c.seasons[c.seasons.length - 1]}, so the story is finished, and it will count for less as the league ages.`);
-  else if (n < R.target) out.push(`With ${pl(n, "season")} so far, the story is just getting started.`);
-  out.push(`Career score ${c.score}, ${ord(hallRank)} in the Hall.`);
+  const out = [open, ...beats.slice(0, 3).map((b) => b[2])];
+
+  // 3. now, and where they stand
+  if (cur) out.push(P("now", [`This year they're ${rec(cur.w, cur.l, cur.t)}, ${ord(cur.rank)} in the standings${cur.made ? " and in the playoffs" : ""}.`, `${cur.season} so far: ${rec(cur.w, cur.l, cur.t)}, ${ord(cur.rank)}${cur.made ? ", playoff-bound" : ""}.`]));
+  if (left) out.push(`They haven't played since ${c.seasons[c.seasons.length - 1]}, so their chapter is closed, and it will count for less as the league ages.`);
+  else if (n < R.target) out.push(`${pl(n, "season")} in, the story is just getting started.`);
+  const alias = c.names.filter((x) => x !== c.name);
+  out.push(`${n === 1 ? "One season" : `${n} seasons`} (${c.seasons[0]}${n > 1 ? "–" + c.seasons[n - 1] : ""}${alias.length ? `, also as ${yearsList(alias.map((x) => `“${x}”`))}` : ""}): career score ${c.score}, ${c.tier}, ${ord(hallRank)} in the Hall.`);
   return out.join(" ");
 }
 /* ---------------- compare: two facing pages ---------------- */
@@ -994,13 +1030,12 @@ function detail(c) {
   const raw = 50 + bodyD + c.winPts + c.titlePts + c.runnerPts + c.toiletPts + c.tgamePts;
   const note = R.hwF < 1 ? `<p class="hint">Playoff wins, titles and last places count ${Math.round(R.hwF * 100)}% because the league has ${R.leagueAge} finished seasons: the older the league, the more titles have existed, so each is worth a little less.</p>` : "";
   return `<div class="det">
-    <h4>Scouting report</h4>
+    <h4>Their story</h4>
     <p class="wrp">${esc(careerWriteup(c))}</p>
     <h4>How the score was calculated</h4>
     <table class="brk"><tbody>${rows.map(([k, v, d, cls]) => `<tr${cls ? ` class="${cls}"` : ""}><th scope="row">${k}</th><td class="v">${v == null ? "" : cls === "base" ? v.toFixed(1) : f1(v)}</td><td class="d">${esc(d)}</td></tr>`).join("")}
       <tr class="tot"><th scope="row">Score</th><td class="v">${c.score}</td><td class="d">${esc(c.tier)} · ${raw.toFixed(1)}, rounded${raw > 100 || raw < 0 ? " and kept between 0 and 100" : ""}</td></tr></tbody></table>${note}
-    <h4>Tenure</h4>
-    <p class="ten">${esc(tenure(c))}</p></div>`;
+    </div>`;
 }
 /* Mount Rushmore: an original granite ridge with the top four managers' pictures as the carved faces */
 const ROCK = `<svg class="rock" viewBox="0 0 900 420" preserveAspectRatio="none" aria-hidden="true">
