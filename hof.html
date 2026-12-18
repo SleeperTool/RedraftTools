@@ -98,7 +98,30 @@ h2{font-family:var(--display);font-size:28px;margin:0 0 2px}
 .allsea summary::before{content:"";width:10px;height:10px;border-right:2.5px solid var(--accent);border-bottom:2.5px solid var(--accent);transform:rotate(-45deg);transition:transform .15s;flex:none}
 .allsea[open] summary::before{transform:rotate(45deg)}
 .allbar{display:flex;align-items:center;gap:8px;margin:8px 0 10px}.allbar .f{margin:0}.allbar select{width:auto;min-width:150px}
-tr.sea{cursor:pointer}tr.sea:hover td{background:var(--surface-2)}tr.sea.open td{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
+tr.sea{cursor:pointer}
+/* compare: two facing pages, the same rows on each so they line up like a book */
+.cmpP{padding-top:12px;padding-bottom:12px}
+.cmpBar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.cmpH{font-family:var(--display);font-size:24px;margin:0}
+.cmpTog{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:999px;padding:5px 12px 5px 5px;font-weight:700;cursor:pointer;min-height:36px}
+.cmpTog .knob{width:34px;height:20px;border-radius:999px;background:var(--line);position:relative;transition:background .15s}
+.cmpTog .knob::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+.cmpTog[aria-pressed="true"] .knob{background:var(--accent)}.cmpTog[aria-pressed="true"] .knob::after{left:16px}
+.cmpBox{margin-top:10px}
+.book{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
+.book>div{padding:5px 10px;border-top:1px solid var(--line);min-width:0;font-size:14px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.book>div:nth-child(odd){border-right:2px solid var(--line);background:linear-gradient(to left,rgba(0,0,0,.035),transparent 18px)}
+.book>div:nth-child(even){background:linear-gradient(to right,rgba(0,0,0,.035),transparent 18px)}
+.book>div.top{display:block;border-top:0;padding:10px}
+.book>div.top select{width:100%;font-size:14px;padding:6px 8px;margin-bottom:6px}
+.book .nm{font-weight:800;line-height:1.15;overflow-wrap:anywhere}.book .ow{color:var(--muted);font-size:12px}
+.book .sc{font-family:var(--display);font-size:30px;font-weight:700;color:var(--accent);line-height:1}.book .tr{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.book .k{color:var(--muted);font-size:12px;white-space:nowrap}.book .v{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.book>div.win .v{color:var(--accent)}.book>div.win .v::before{content:"▲ ";font-size:9px;vertical-align:2px}
+.book>div.wu{display:block;font-size:13px;line-height:1.4;color:var(--ink);padding:8px 10px 10px}
+@media(max-width:700px){.book>div{padding:4px 7px;font-size:13px;gap:4px}.book .k{font-size:11px}.book .sc{font-size:24px}.book>div.wu{font-size:12px;line-height:1.35}.cmpH{font-size:22px}
+.book>div.top{padding:7px}.book>div.top select{font-size:13px;padding:4px 6px;margin-bottom:4px}.book .nm{font-size:14px}.book .ow,.book .tr{font-size:11px}}
+.wrp{margin:0 0 10px;line-height:1.5}tr.sea:hover td{background:var(--surface-2)}tr.sea.open td{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
 tr.mgr{cursor:pointer}tr.mgr:hover td{background:var(--surface-2)}tr.mgr.open td{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
 tr.detrow td{white-space:normal;max-width:0;text-align:left;background:var(--surface-2);padding:14px}
 .det table.brk{width:auto;margin-bottom:6px}.det table.brk th{text-align:left;text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink);padding:4px 14px 4px 0}
@@ -140,7 +163,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-17l";
+  var MINE = "2026-12-18a";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -152,7 +175,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-17l"></script>
+<script src="leagues.js?v=2026-12-18a"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html">Power Rankings</a><a href="odds.html">Playoff Tools</a><a href="analysis.html">League Analysis</a><a href="hof.html" aria-current="page">Hall of Fame</a></div></nav>
@@ -177,6 +200,12 @@ details#pastBox summary{cursor:pointer;list-style:revert}
       <button type="button" role="tab" data-ht="career" aria-selected="true">Career</button>
       <button type="button" role="tab" data-ht="season" aria-selected="false">Season</button>
     </nav>
+    <section class="panel cmpP" data-ht-sec="season" hidden>
+      <div class="cmpBar"><h2 class="cmpH">Compare seasons</h2><button type="button" class="cmpTog" id="cmpSTog" aria-pressed="false" aria-controls="cmpSBox"><span class="knob"></span><span class="lbl">Off</span></button></div>
+      <div id="cmpSBox" class="cmpBox" hidden>
+        <div class="book" id="cmpSBook"></div>
+      </div>
+    </section>
     <section class="panel" aria-labelledby="seaH" data-ht-sec="season" hidden>
       <h2 id="seaH">Best Seasons of All Time</h2>
       <p class="lead" id="seasonLead"></p>
@@ -205,6 +234,12 @@ details#pastBox summary{cursor:pointer;list-style:revert}
         </tr></thead><tbody id="allList"></tbody></table></div>
         <p class="hint">Every finished team season, best to worst, on the same scale as the lists above. Tap a season to see how its score was calculated.</p>
       </details>
+    </section>
+    <section class="panel cmpP" data-ht-sec="career" >
+      <div class="cmpBar"><h2 class="cmpH">Compare managers</h2><button type="button" class="cmpTog" id="cmpCTog" aria-pressed="false" aria-controls="cmpCBox"><span class="knob"></span><span class="lbl">Off</span></button></div>
+      <div id="cmpCBox" class="cmpBox" hidden>
+        <div class="book" id="cmpCBook"></div>
+      </div>
     </section>
     <section class="panel rush" aria-labelledby="rushH" data-ht-sec="career">
       <h2 id="rushH">Mount Rushmore</h2>
@@ -246,7 +281,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
     <div><b>Playoffs and last place</b> come from each season's Sleeper brackets, using the actual scores. In a toilet bowl year, last place is the team that loses the toilet bowl. In a consolation year (winners keep playing for 7th) or with no losers bracket, it's the worst regular-season record, since that bracket decides nothing at the bottom. The site tells the two formats apart by whether winners or losers keep playing.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-17l"></script>
+<script src="sleeper-core.js?v=2026-12-18a"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -627,7 +662,7 @@ function seasonDetail(x) {
   ];
   if (x.tRunner) rows.push(["Toilet bowl game", x.parts.tb, "1 × −5 · won the toilet bowl game, escaped last place"]);
   const poNote = Math.abs(5 * nonFinal + 10 * sW - x.parts.po) > 1e-9 ? `<p class="hint">Playoff points are capped at +20.</p>` : "";
-  return `<div class="det"><h4>How the score was calculated</h4>
+  return `<div class="det"><h4>Write-up</h4><p class="wrp">${esc(seasonWriteup(x))}</p><h4>How the score was calculated</h4>
     <table class="brk"><tbody>${rows.map(([k, v, d, cls]) => `<tr${cls ? ` class="${cls}"` : ""}><th scope="row">${k}</th><td class="v">${cls === "base" ? v.toFixed(1) : sg(v)}</td><td class="d">${esc(d)}</td></tr>`).join("")}
       <tr class="tot"><th scope="row">Score</th><td class="v">${x.score.toFixed(1)}</td><td class="d">${seasonTier(x.score)}</td></tr></tbody></table>${poNote}</div>`;
 }
@@ -644,6 +679,7 @@ function seasonRows(list, where) {
 }
 function drawSeasons() {
   SEASONS = buildSeasons(R);
+  annotateSeasons(SEASONS);
   const yrs = [...new Set(SEASONS.map((x) => x.season))].sort();
   const span = yrs.length ? `${yrs.length} finished season${yrs.length === 1 ? "" : "s"} (${yrs[0]}${yrs.length > 1 ? "–" + yrs[yrs.length - 1] : ""})` : "";
   $("seasonLead").textContent = yrs.length ? `The 10 best of ${SEASONS.length} team seasons from ${span}. 50 is an average season. A season joins once its championship game is final.` : "";
@@ -656,12 +692,149 @@ function drawSeasons() {
   $("allYear").innerHTML = `<option value="all">All seasons</option>` + yrsDesc.map((y) => `<option value="${esc(y)}">${esc(y)}</option>`).join("");
   $("allYear").value = keep && (keep === "all" || yrs.includes(keep)) ? keep : "all";
   drawAll();
+  drawCmpS(); drawCmpC();
 }
 function drawAll() {
   const y = $("allYear").value || "all", list = SEASONS.filter((x) => y === "all" || x.season === y);
   $("allSum").textContent = `Every season grade (${SEASONS.length})`;
   $("allList").innerHTML = seasonRows(list, "allList");
 }
+/* ---------------- write-ups ----------------
+   Written by the page from each season's and manager's numbers, so they update as the league plays. Phrasing varies
+   by manager (picked from a few versions) but stays the same each time you open it. */
+const hashPick = (key, arr) => { let h = 0; for (const ch of String(key)) h = (h * 31 + ch.charCodeAt(0)) | 0; return arr[Math.abs(h) % arr.length]; };
+const beat = (pct, n) => Math.round(pct * (n - 1));
+function annotateSeasons(L) {
+  const by = {};
+  for (const x of L) (by[x.season] = by[x.season] || []).push(x);
+  for (const yr in by) by[yr].slice().sort((a, b) => b.allPct - a.allPct).forEach((x, i) => { x.apRank = i + 1; });
+  const bestAP = Math.max(...L.map((x) => x.allPct)), worstAP = Math.min(...L.map((x) => x.allPct));
+  const bestRP = Math.max(...L.map((x) => x.rp)), worstRP = Math.min(...L.map((x) => x.rp));
+  L.forEach((x, i) => { x.allRank = i + 1; x.histBestAP = x.allPct === bestAP; x.histWorstAP = x.allPct === worstAP; x.histBestRP = x.rp === bestRP; x.histWorstRP = x.rp === worstRP; });
+}
+function seasonWriteup(x, short) {
+  const g = x.w + x.l + x.t, exp = x.allPct * g, luck = x.w + x.t / 2 - exp, n = x.n || 12, s = [];
+  s.push(`${x.name} went ${rec(x.w, x.l, x.t)}, ${ord(x.rank)} in the standings` +
+    (x.histBestRP && SEASONS.length > n ? ", the best record in league history." : x.histWorstRP && SEASONS.length > n ? ", the worst record in league history." : x.rank === 1 ? ", the league's best record that year." : "."));
+  s.push(`Their ${pct3(x.allPct)} all-play rate ranked ${ord(x.apRank)} that season${x.histBestAP && SEASONS.length > n ? " and is the best on record" : x.histWorstAP && SEASONS.length > n ? " and is the lowest on record" : ""}: in a typical week they outscored ${beat(x.allPct, n)} of ${n - 1} teams.`);
+  if (!short) {
+    s.push(`They averaged ${x.pfg.toFixed(1)} points a game, ${Math.abs(Math.round(x.rel * 100))}% ${x.rel >= 0 ? "above" : "below"} the league average (${ord(x.pfRank)} in points).`);
+    if (luck >= 1.5) s.push(`Their record ran about ${Math.round(luck)} win${Math.round(luck) === 1 ? "" : "s"} ahead of their scoring, so the schedule helped.`);
+    else if (luck <= -1.5) s.push(`Their record ran about ${Math.round(-luck)} win${Math.round(-luck) === 1 ? "" : "s"} behind their scoring; the schedule did them no favors.`);
+  }
+  const po = x.champ ? `Then won it all${x.bye ? " after a first-round bye" : ""}, going ${x.poW}-0 in the playoffs.`
+    : x.runner ? "Then reached the title game and lost it."
+    : x.made ? `${x.result.replace(/^Lost/, "Then lost")}.`
+    : x.toilet ? (x.result === "Lost the toilet bowl" ? "Missed the playoffs and lost the toilet bowl: last place." : "Missed the playoffs and finished last.")
+    : x.tRunner ? "Missed the playoffs, then won the toilet bowl game to escape last place."
+    : "Missed the playoffs.";
+  s.push(po);
+  if (!short) s.push(`Season score ${x.score.toFixed(1)}, ${seasonTier(x.score)}: ${x.allRank === 1 ? "the best season on record" : `#${x.allRank} of ${SEASONS.length} all time`}.`);
+  return s.join(" ");
+}
+function careerWriteup(c, short) {
+  const bodyD = c.body - 50, n = c.seasons.length, nT = R.nTeams || 12, last = c.seasons[c.seasons.length - 1];
+  const latest = String(R.seasons[R.seasons.length - 1].season), left = !c.seasons.map(String).includes(latest);
+  const mine = SEASONS.filter((x) => x.key === c.key).sort((a, b) => b.score - a.score);
+  const champYrs = c.log.filter((x) => x.champ).map((x) => x.season).concat(c.pastLog.filter((x) => x.champ).map((x) => x.season));
+  const t = c.tier, s = [], nm = c.name;
+  const open = {
+    "Mount Rushmore": [`${nm} is one of the greatest managers this league has seen.`, `There's a short list of the league's all-time greats, and ${nm} is on it.`],
+    "First-Ballot Hall of Famer": [`${nm} is a first-ballot Hall of Famer: one of the league's best, with the résumé to prove it.`, `Few managers have been as good for as long as ${nm}.`],
+    "Hall of Famer": [`${nm} belongs in any conversation about the league's best managers.`, `${nm} has been one of the league's toughest outs.`],
+    "Hall of Very Good": [`${nm} is very good, if not quite great.`, `${nm} wins more than they lose and is rarely an easy week.`],
+    "Journeyman": [`${nm} is the definition of middle of the pack.`, `${nm} has been neither a threat nor a pushover: a true journeyman.`],
+    "Practice Squad": [`${nm} has spent more weeks chasing than leading.`, `It's been a grind for ${nm}, who loses more often than not.`],
+    "Pooper Hall of Fame": [`${nm} has been a reliable source of wins for everyone else.`, `When the schedule says ${nm}, the rest of the league smiles.`],
+  }[t] || [`${nm} has a career score of ${c.score}.`];
+  s.push(hashPick(c.key, open));
+  const ap = `${pct3(c.allPct)} all-play rate`, wk = `they'd beat about ${beat(c.allPct, nT)} of ${nT - 1} teams in a typical week`;
+  if (c.titles && bodyD < 6) s.push(`The trophy case says champion (${yearsList(champYrs)}), but the weekly numbers are more ordinary: a ${ap} means ${wk}. They've done their damage in the playoffs.`);
+  else if (c.titles) s.push(`They've done it both ways: a ${ap}, meaning ${wk}, and a title in ${yearsList(champYrs)}.`);
+  else if (bodyD >= 10) s.push(`Week in, week out they've been among the best (a ${ap} means ${wk}), but the ring has eluded them${c.runners ? `, with ${c.runners} runner-up finish${c.runners === 1 ? "" : "es"} to show for it` : ""}.`);
+  else if (bodyD >= 3) s.push(`Their ${ap} means ${wk}: ${bodyD >= 6 ? "solidly" : "a bit"} above average${c.apps ? `, good for ${c.apps} playoff trip${c.apps === 1 ? "" : "s"}` : ""}${c.runners ? ` and ${c.runners} runner-up finish${c.runners === 1 ? "" : "es"}` : ""}.`);
+  else if (bodyD > -3) s.push(`A ${ap} puts them right at league average: ${wk}.`);
+  else s.push(`Their ${ap} means ${wk}${c.toilets ? `, and they've finished last ${c.toilets === 1 ? "once" : c.toilets + " times"}` : ""}.`);
+  if (short) return s.join(" ");
+  const gap = c.recPct - c.allPct;
+  if (gap >= 0.04) s.push(`Their ${rec(c.w, c.l, c.t)} record has outrun their scoring, so some of it is schedule luck.`);
+  else if (gap <= -0.04) s.push(`Their ${rec(c.w, c.l, c.t)} record undersells them; the schedule hasn't been kind.`);
+  if (c.pw + c.pl) s.push(`In the playoffs they're ${rec(c.pw, c.pl, 0)}${c.byes ? ` with ${c.byes} first-round bye${c.byes === 1 ? "" : "s"}` : ""}.`);
+  if (mine.length >= 2) { const b = mine[0], w = mine[mine.length - 1]; s.push(`Their seasons range from ${b.season} (${b.score.toFixed(1)}, ${seasonTier(b.score)}) to ${w.season} (${w.score.toFixed(1)}, ${seasonTier(w.score)}).`); }
+  else if (mine.length === 1) s.push(`Their one graded season, ${mine[0].season}, scored ${mine[0].score.toFixed(1)} (${seasonTier(mine[0].score)}).`);
+  if (left) s.push(`They haven't played since ${last}, so their résumé is frozen at ${n} season${n === 1 ? "" : "s"} and will count for less as the league ages.`);
+  else if (n < R.target) s.push(`With ${n} season${n === 1 ? "" : "s"} so far, the jury is still out.`);
+  return s.join(" ");
+}
+
+/* ---------------- compare: two facing pages ---------------- */
+const CMP = { cmpC: { on: store.get("cmpC") === "1", a: null, b: null }, cmpS: { on: store.get("cmpS") === "1", a: null, b: null } };
+function cmpRowsHtml(rows, A, B) {
+  let h = "";
+  for (const r of rows) {
+    const va = r.v(A), vb = r.v(B), na = r.n ? r.n(A) : null, nb = r.n ? r.n(B) : null;
+    let wa = false, wb = false;
+    if (na != null && nb != null && na !== nb) { const aBetter = r.low ? na < nb : na > nb; wa = aBetter; wb = !aBetter; }
+    h += `<div class="${wa ? "win" : ""}"><span class="k">${r.k}</span><span class="v">${esc(va)}</span></div><div class="${wb ? "win" : ""}"><span class="k">${r.k}</span><span class="v">${esc(vb)}</span></div>`;
+  }
+  return h;
+}
+function drawCmpC() {
+  const st = CMP.cmpC; $("cmpCTog").setAttribute("aria-pressed", st.on); $("cmpCTog").querySelector(".lbl").textContent = st.on ? "On" : "Off"; $("cmpCBox").hidden = !st.on;
+  if (!st.on || !R) return;
+  const L = R.careers.filter((c) => c.eligible).sort((a, b) => b.score - a.score || b.titles - a.titles || b.allPct - a.allPct);
+  if (L.length < 2) { $("cmpCBook").innerHTML = `<div class="top">Two eligible managers are needed to compare.</div><div class="top"></div>`; return; }
+  const get = (k, i) => L.find((c) => c.key === k) || L[i];
+  const A = get(st.a, 0), B = get(st.b, A === L[1] ? 0 : 1); st.a = A.key; st.b = B.key;
+  const opts = (sel) => L.map((c, i) => `<option value="${esc(c.key)}"${c.key === sel ? " selected" : ""}>#${i + 1} ${esc(c.name)} (${c.score})</option>`).join("");
+  const top = (c, side) => `<div class="top"><select data-side="${side}" aria-label="Manager ${side === "a" ? "on the left" : "on the right"}">${opts(c.key)}</select>` +
+    `<div class="nm">${esc(c.name)}</div><div class="ow">${esc(c.owner)} · ${c.seasons.length} season${c.seasons.length === 1 ? "" : "s"}</div><div class="sc">${c.score}</div><div class="tr">${esc(c.tier)}</div></div>`;
+  const f1 = (v) => (Math.abs(v) < 0.05 ? "0.0" : (v > 0 ? "+" : "−") + Math.abs(v).toFixed(1));
+  const hw = (c) => c.winPts + c.titlePts + c.runnerPts + c.toiletPts + c.tgamePts;
+  const best = (c) => SEASONS.filter((x) => x.key === c.key).sort((a, b) => b.score - a.score)[0];
+  const rows = [
+    { k: "Record", v: (c) => `${rec(c.w, c.l, c.t)}`, n: (c) => c.recPct },
+    { k: "All-play", v: (c) => pct3(c.allPct), n: (c) => c.allPct },
+    { k: "Body of work", v: (c) => f1(c.body - 50), n: (c) => c.body },
+    { k: "Titles", v: (c) => String(c.titles), n: (c) => c.titles },
+    { k: "Runner-up", v: (c) => String(c.runners), n: (c) => c.runners },
+    { k: "Playoffs", v: (c) => `${rec(c.pw, c.pl, 0)}${c.byes ? ` +${c.byes} bye${c.byes === 1 ? "" : "s"}` : ""}`, n: (c) => c.pw + c.byes },
+    { k: "Last place", v: (c) => String(c.toilets), n: (c) => c.toilets, low: true },
+    { k: "Hardware", v: (c) => f1(hw(c)), n: hw },
+    { k: "Best season", v: (c) => { const b = best(c); return b ? `${b.season} · ${b.score.toFixed(1)}` : "–"; }, n: (c) => { const b = best(c); return b ? b.score : null; } },
+  ];
+  $("cmpCBook").innerHTML = top(A, "a") + top(B, "b") + cmpRowsHtml(rows, A, B) +
+    `<div class="wu">${esc(careerWriteup(A, true))}</div><div class="wu">${esc(careerWriteup(B, true))}</div>`;
+}
+function drawCmpS() {
+  const st = CMP.cmpS; $("cmpSTog").setAttribute("aria-pressed", st.on); $("cmpSTog").querySelector(".lbl").textContent = st.on ? "On" : "Off"; $("cmpSBox").hidden = !st.on;
+  if (!st.on || !SEASONS.length) return;
+  const L = SEASONS;
+  if (L.length < 2) { $("cmpSBook").innerHTML = `<div class="top">Two finished seasons are needed to compare.</div><div class="top"></div>`; return; }
+  const get = (id, i) => L.find((x) => x.id === id) || L[i];
+  const A = get(st.a, 0), B = get(st.b, A === L[1] ? 0 : 1); st.a = A.id; st.b = B.id;
+  const yrs = [...new Set(L.map((x) => x.season))].sort().reverse();
+  const opts = (sel) => yrs.map((y) => `<optgroup label="${esc(y)}">` + L.filter((x) => x.season === y).sort((a, b) => b.score - a.score)
+    .map((x) => `<option value="${esc(x.id)}"${x.id === sel ? " selected" : ""}>${esc(x.season)} ${esc(x.name)} (${x.score.toFixed(1)})</option>`).join("") + "</optgroup>").join("");
+  const top = (x, side) => `<div class="top"><select data-side="${side}" aria-label="Season ${side === "a" ? "on the left" : "on the right"}">${opts(x.id)}</select>` +
+    `<div class="nm">${esc(x.season)} ${esc(x.name)}</div><div class="ow">${esc(x.owner)} · ${esc(x.result)}</div><div class="sc">${x.score.toFixed(1)}</div><div class="tr">${esc(seasonTier(x.score))} · #${x.allRank} all time</div></div>`;
+  const f1 = (v) => (Math.abs(v) < 0.05 ? "0.0" : (v > 0 ? "+" : "−") + Math.abs(v).toFixed(1));
+  const rows = [
+    { k: "Record", v: (x) => `${rec(x.w, x.l, x.t)} · ${ord(x.rank)}`, n: (x) => x.rp },
+    { k: "All-play", v: (x) => `${pct3(x.allPct)} · ${ord(x.apRank)}`, n: (x) => x.allPct },
+    { k: "Points/game", v: (x) => `${x.pfg.toFixed(1)} (${x.rel >= 0 ? "+" : "−"}${Math.abs(Math.round(x.rel * 100))}%)`, n: (x) => x.rel },
+    { k: "Regular season", v: (x) => f1(x.parts.all + x.parts.rec), n: (x) => x.parts.all + x.parts.rec },
+    { k: "Playoffs", v: (x) => f1(x.parts.po), n: (x) => x.parts.po },
+    { k: "Last place", v: (x) => f1(x.parts.tb), n: (x) => x.parts.tb },
+  ];
+  $("cmpSBook").innerHTML = top(A, "a") + top(B, "b") + cmpRowsHtml(rows, A, B) +
+    `<div class="wu">${esc(seasonWriteup(A, true))}</div><div class="wu">${esc(seasonWriteup(B, true))}</div>`;
+}
+for (const [k, draw] of [["cmpC", () => drawCmpC()], ["cmpS", () => drawCmpS()]]) {
+  $(k + "Tog").addEventListener("click", () => { CMP[k].on = !CMP[k].on; store.set(k, CMP[k].on ? "1" : "0"); draw(); });
+  $(k + "Book").addEventListener("change", (e) => { const sel = e.target.closest("select[data-side]"); if (!sel) return; CMP[k][sel.dataset.side] = sel.value; draw(); });
+}
+drawCmpC(); drawCmpS();
 /* ---------------- Career / Season tabs ---------------- */
 const HTABS = ["career", "season"];
 const hashTab = location.hash.slice(1) === "newf" ? "career" : location.hash.slice(1), savedTab = store.get("hofTab") === "newf" ? "career" : store.get("hofTab");
@@ -753,6 +926,8 @@ function detail(c) {
   const raw = 50 + bodyD + c.winPts + c.titlePts + c.runnerPts + c.toiletPts + c.tgamePts;
   const note = R.hwF < 1 ? `<p class="hint">Playoff wins, titles and last places count ${Math.round(R.hwF * 100)}% because the league has ${R.leagueAge} finished seasons: the older the league, the more titles have existed, so each is worth a little less.</p>` : "";
   return `<div class="det">
+    <h4>Scouting report</h4>
+    <p class="wrp">${esc(careerWriteup(c))}</p>
     <h4>How the score was calculated</h4>
     <table class="brk"><tbody>${rows.map(([k, v, d, cls]) => `<tr${cls ? ` class="${cls}"` : ""}><th scope="row">${k}</th><td class="v">${v == null ? "" : cls === "base" ? v.toFixed(1) : f1(v)}</td><td class="d">${esc(d)}</td></tr>`).join("")}
       <tr class="tot"><th scope="row">Score</th><td class="v">${c.score}</td><td class="d">${esc(c.tier)} · ${raw.toFixed(1)}, rounded${raw > 100 || raw < 0 ? " and kept between 0 and 100" : ""}</td></tr></tbody></table>${note}
