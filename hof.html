@@ -103,6 +103,8 @@ tr.mgr{cursor:pointer}tr.mgr:hover td{background:var(--surface-2)}tr.mgr.open td
 tr.detrow td{white-space:normal;max-width:0;text-align:left;background:var(--surface-2);padding:14px}
 .det table.brk{width:auto;margin-bottom:6px}.det table.brk th{text-align:left;text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink);padding:4px 14px 4px 0}
 .det table.brk td{border:0;padding:4px 14px 4px 0;font-size:14px}.det table.brk td.v{font-weight:700;text-align:right;min-width:52px}.det table.brk td.d{text-align:left;white-space:normal;color:var(--muted)}
+.det table.brk tr.sub th{font-weight:500;color:var(--muted);padding-left:14px;font-size:13px}.det table.brk tr.sub td{font-size:13px;color:var(--muted)}.det table.brk tr.sub td.v{font-weight:600}
+.det table.brk tr.grp th{padding-top:8px}.det table.brk tr.grp td{padding-top:8px}
 .det table.brk tr.tot th,.det table.brk tr.tot td{border-top:1px solid var(--line);font-size:16px}.det table.brk tr.tot td.v{color:var(--accent);font-family:var(--display);font-size:22px}
 .det td,.det th,.det p,.det span{white-space:normal!important}
 .det h4{font-family:var(--display);font-size:18px;margin:4px 0 6px}.det p.ten{margin:0;font-size:14px;line-height:1.55;max-width:80ch}
@@ -136,7 +138,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-17g";
+  var MINE = "2026-12-17h";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -148,7 +150,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-17g"></script>
+<script src="leagues.js?v=2026-12-17h"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html">Power Rankings</a><a href="odds.html">Playoff Tools</a><a href="analysis.html">League Analysis</a><a href="hof.html" aria-current="page">Hall of Fame</a></div></nav>
@@ -242,7 +244,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
     <div><b>Playoffs and last place</b> come from each season's Sleeper brackets, using the actual scores. In a toilet bowl year, last place is the team that loses the toilet bowl. In a consolation year (winners keep playing for 7th) or with no losers bracket, it's the worst regular-season record, since that bracket decides nothing at the bottom. The site tells the two formats apart by whether winners or losers keep playing.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-17g"></script>
+<script src="sleeper-core.js?v=2026-12-17h"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -714,18 +716,39 @@ function hallLead(nEligible) {
   return t;
 }
 function detail(c) {
-  const sgn = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1);
-  const x = (n, v) => ` · ${n} × ${v}${R.hwF < 1 ? ` × ${Math.round(R.hwF * 100)}%` : ""}`;
-  const parts = [["Body of work", c.body, `All-play ${pct3(c.allPct)} · record ${pct3(c.recPct)} · longevity ${c.seasons.length} of ${R.target} seasons (${Math.round(c.long * 100)}%)`],
-    ["Playoff wins", c.winPts, `${c.pw + c.byes} win${c.pw + c.byes === 1 ? "" : "s"} (${rec(c.pw, c.pl, 0)}${c.byes ? `, plus ${c.byes} bye${c.byes === 1 ? "" : "s"}` : ""})${x(c.pw + c.byes, 2.5)}`],
-    ["Championships", c.titlePts, `${c.titles} title${c.titles === 1 ? "" : "s"}` + (c.titles - (c.pastTitles || 0) ? ` · title games count 5, so ${c.titles - (c.pastTitles || 0)} × 2.5 more` : "") + (c.pastTitles ? ` · ${c.pastTitles} before Sleeper × 10` : "") + (R.hwF < 1 ? ` · × ${Math.round(R.hwF * 100)}%` : "")],
-    ["Runner-up", c.runnerPts, `${c.runners} finish${c.runners === 1 ? "" : "es"}` + (c.runners - (c.pastRunners || 0) ? " · counted in playoff wins" : "") + (c.pastRunners ? ` · ${c.pastRunners} before Sleeper × 5` : "") + (c.pastRunners && R.hwF < 1 ? ` · × ${Math.round(R.hwF * 100)}%` : "")],
-    ["Last place", c.toiletPts, `${c.toilets} last-place finish${c.toilets === 1 ? "" : "es"}${c.pastToilets ? ` (${c.pastToilets} before Sleeper)` : ""}${x(c.toilets, "−5")}`]];
-  if (c.toiletGames) parts.push(["Toilet bowl game", c.tgamePts, `${c.toiletGames} × −2.5 for playing in the toilet bowl game${R.hwF < 1 ? ` × ${Math.round(R.hwF * 100)}%` : ""}`]);
+  const f1 = (v) => (Math.abs(v) < 0.05 ? "0.0" : (v > 0 ? "+" : "−") + Math.abs(v).toFixed(1));
+  const pctF = R.hwF < 1 ? ` × ${Math.round(R.hwF * 100)}%` : "";
+  const hw = (n, each) => `${n} × ${each}${pctF}`;
+  const pl = (n, w, ws) => `${n} ${n === 1 ? w : ws || w + "s"}`;
+  // body of work: the two halves before and after longevity
+  const aPts = 90 * (c.allPct - 0.5), rPts = 60 * (c.recPct - 0.5), lw = 0.4 + 0.6 * c.long, bodyD = c.body - 50;
+  const clamped = Math.abs((aPts + rPts) * lw - bodyD) > 0.05;
+  const ab = (v) => `${Math.abs(v * 1000).toFixed(0).padStart(3, "0")} ${v >= 0 ? "above" : "below"} .500`;
+  const sT = c.titles - (c.pastTitles || 0), sL = c.toilets - (c.pastToilets || 0), pT = c.pastTitles || 0, pR = c.pastRunners || 0, pL = c.pastToilets || 0;
+  const nonFinal = c.pw + c.byes - sT;
+  const rows = [
+    ["Base", 50, "Where everyone starts: an average manager", "base"],
+    ["Body of work", bodyD, `Regular-season quality${clamped ? " (kept between 15 and 82)" : ""}`, "grp"],
+    ["All-play", aPts, `${pct3(c.allPct)}: .${ab(c.allPct - 0.5)} × 0.9 per .010`, "sub"],
+    ["Record", rPts, `${pct3(c.recPct)} (${rec(c.w, c.l, c.t || 0)}): .${ab(c.recPct - 0.5)} × 0.6 per .010`, "sub"],
+    ["Longevity", null, lw < 1 ? `× ${Math.round(lw * 100)}% · ${c.seasons.length} of ${R.target} seasons for full credit` : `× 100% · full credit`, "sub"],
+    ["Playoff wins", c.winPts - HW.win * sT * R.hwF, `${hw(nonFinal, 2.5)}${c.byes ? ` · ${pl(c.byes, "bye")} included (byes count as wins)` : ""} · title games below`],
+    ["Championships", (HW.win + HW.title) * sT * R.hwF, `${hw(sT, 5)} per title game won`],
+    ["Last place", -HW.last * sL * R.hwF, hw(sL, "−5")],
+  ];
+  if (c.toiletGames) rows.push(["Toilet bowl game", c.tgamePts, hw(c.toiletGames, "−2.5")]);
+  if (pT || pR || pL) {
+    rows.push(["Before Sleeper", c.runnerPts + HW.pastTitle * pT * R.hwF - HW.last * pL * R.hwF, "Seasons entered by hand", "grp"]);
+    if (pT) rows.push(["Champion", HW.pastTitle * pT * R.hwF, hw(pT, 10), "sub"]);
+    if (pR) rows.push(["Runner-up", c.runnerPts, hw(pR, 5), "sub"]);
+    if (pL) rows.push(["Last place", -HW.last * pL * R.hwF, hw(pL, "−5"), "sub"]);
+  }
+  const raw = 50 + bodyD + c.winPts + c.titlePts + c.runnerPts + c.toiletPts + c.tgamePts;
+  const note = R.hwF < 1 ? `<p class="hint">Playoff wins, titles and last places count ${Math.round(R.hwF * 100)}% because the league has ${R.leagueAge} finished seasons: the older the league, the more titles have existed, so each is worth a little less.</p>` : "";
   return `<div class="det">
     <h4>How the score was calculated</h4>
-    <table class="brk"><tbody>${parts.map(([k, v, d]) => `<tr><th scope="row">${k}</th><td class="v">${k === "Body of work" ? v.toFixed(1) : sgn(v)}</td><td class="d">${esc(d)}</td></tr>`).join("")}
-      <tr class="tot"><th scope="row">Score</th><td class="v">${c.score}</td><td class="d">${esc(c.tier)} · capped at 0–100</td></tr></tbody></table>
+    <table class="brk"><tbody>${rows.map(([k, v, d, cls]) => `<tr${cls ? ` class="${cls}"` : ""}><th scope="row">${k}</th><td class="v">${v == null ? "" : cls === "base" ? v.toFixed(1) : f1(v)}</td><td class="d">${esc(d)}</td></tr>`).join("")}
+      <tr class="tot"><th scope="row">Score</th><td class="v">${c.score}</td><td class="d">${esc(c.tier)} · ${raw.toFixed(1)}, rounded${raw > 100 || raw < 0 ? " and kept between 0 and 100" : ""}</td></tr></tbody></table>${note}
     <h4>Tenure</h4>
     <p class="ten">${esc(tenure(c))}</p></div>`;
 }
