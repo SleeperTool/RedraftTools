@@ -103,6 +103,8 @@ tr.mgr{cursor:pointer}tr.mgr:hover td{background:var(--surface-2)}tr.mgr.open td
 tr.detrow td{white-space:normal;max-width:0;text-align:left;background:var(--surface-2);padding:14px}
 .det table.brk{width:auto;margin-bottom:6px}.det table.brk th{text-align:left;text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink);padding:4px 14px 4px 0}
 .det table.brk td{border:0;padding:4px 14px 4px 0;font-size:14px}.det table.brk td.v{font-weight:700;text-align:right;min-width:52px}.det table.brk td.d{text-align:left;white-space:normal;color:var(--muted)}
+.det table.brk td.d{overflow-wrap:anywhere}.det table.brk tr.sub td.d{font-variant-numeric:tabular-nums;overflow-wrap:normal}
+@media(max-width:700px){.det table.brk tr.sub td.d{font-size:12px}.det table.brk tr.sub th{padding-left:8px}.det table.brk th,.det table.brk td{padding-right:8px}}
 .det table.brk tr.sub th{font-weight:500;color:var(--muted);padding-left:14px;font-size:13px}.det table.brk tr.sub td{font-size:13px;color:var(--muted)}.det table.brk tr.sub td.v{font-weight:600}
 .det table.brk tr.grp th{padding-top:8px}.det table.brk tr.grp td{padding-top:8px}
 .det table.brk tr.tot th,.det table.brk tr.tot td{border-top:1px solid var(--line);font-size:16px}.det table.brk tr.tot td.v{color:var(--accent);font-family:var(--display);font-size:22px}
@@ -138,7 +140,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-17j";
+  var MINE = "2026-12-17k";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -150,7 +152,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-17j"></script>
+<script src="leagues.js?v=2026-12-17k"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html">Power Rankings</a><a href="odds.html">Playoff Tools</a><a href="analysis.html">League Analysis</a><a href="hof.html" aria-current="page">Hall of Fame</a></div></nav>
@@ -244,7 +246,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
     <div><b>Playoffs and last place</b> come from each season's Sleeper brackets, using the actual scores. In a toilet bowl year, last place is the team that loses the toilet bowl. In a consolation year (winners keep playing for 7th) or with no losers bracket, it's the worst regular-season record, since that bracket decides nothing at the bottom. The site tells the two formats apart by whether winners or losers keep playing.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-17j"></script>
+<script src="sleeper-core.js?v=2026-12-17k"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -725,14 +727,13 @@ function detail(c) {
   // body of work: the two halves before and after longevity
   const aPts = 90 * (c.allPct - 0.5), rPts = 60 * (c.recPct - 0.5), lw = 0.4 + 0.6 * c.long, bodyD = c.body - 50;
   const clamped = Math.abs((aPts + rPts) * lw - bodyD) > 0.05;
-  const ab = (v) => `${Math.abs(v * 1000).toFixed(0).padStart(3, "0")} ${v >= 0 ? "above" : "below"} .500`;
   const sT = c.titles - (c.pastTitles || 0), sL = c.toilets - (c.pastToilets || 0), pT = c.pastTitles || 0, pR = c.pastRunners || 0, pL = c.pastToilets || 0;
   const nonFinal = c.pw + c.byes - sT;
   const rows = [
     ["Base", 50, "Where everyone starts: an average manager", "base"],
     ["Body of work", bodyD, `Regular-season quality${clamped ? " (kept between 15 and 82)" : ""}`, "grp"],
-    ["All-play", aPts, `${pct3(c.allPct)}: .${ab(c.allPct - 0.5)} × 0.9 per .010`, "sub"],
-    ["Record", rPts, `${pct3(c.recPct)} (${rec(c.w, c.l, c.t || 0)}): .${ab(c.recPct - 0.5)} × 0.6 per .010`, "sub"],
+    ["All-play", aPts, `(${pct3(c.allPct)}\u202f−\u202f.500)\u202f÷\u202f.010 ×\u202f0.9`, "sub"],
+    ["Record", rPts, `(${pct3(c.recPct)}\u202f−\u202f.500)\u202f÷\u202f.010 ×\u202f0.6`, "sub"],
     ["Playoff wins", c.winPts - HW.win * sT * R.hwF, `${hw(nonFinal, 2.5)}${c.byes ? ` · ${pl(c.byes, "bye")} included (byes count as wins)` : ""} · title games below`],
     ["Championships", (HW.win + HW.title) * sT * R.hwF, `${hw(sT, 5)} per title game won`],
     ["Last place", -HW.last * sL * R.hwF, hw(sL, "−5")],
