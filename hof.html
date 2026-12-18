@@ -138,7 +138,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-17i";
+  var MINE = "2026-12-17j";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -150,7 +150,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-17i"></script>
+<script src="leagues.js?v=2026-12-17j"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html">Power Rankings</a><a href="odds.html">Playoff Tools</a><a href="analysis.html">League Analysis</a><a href="hof.html" aria-current="page">Hall of Fame</a></div></nav>
@@ -235,7 +235,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
     </section>
   </div>
   <section class="panel explain">
-    <div data-ht-sec="career"><b>Career score.</b> Two parts. <b>Body of work</b> (15 to 82): how good you've been per season, from all-play win rate and regular-season record, half each, starting at 50 for an average manager. It's a rate, so it's fair to newer managers; a manager's first Sleeper season counts 70%, and full credit comes at 2. <b>Hardware</b> adds half the season score's postseason points, over your whole career: +2.5 per playoff win (a first-round bye counts as one), with the title game worth 5, so a title run is 10, a runner-up 5 and a semifinal loss after a bye 2.5. Last place is −5, and the other team in the toilet bowl game −2.5. Seasons entered by hand have no games, so their champion gets 10 and runner-up 5. Half, so a title lifts an average career without erasing the gap between average and elite. <b>As the league ages, all hardware counts for less,</b> since more titles have existed: full value through half as many finished seasons as there are teams (6 in a 12-team league), then 68% at 10 seasons, 50% at 15 and 41% at 20. It's the same for everyone at any moment, so a ring is worth the same whoever won it and whenever.</div>
+    <div data-ht-sec="career"><b>Career score.</b> Two parts. <b>Body of work</b> (15 to 82): how good you've been per season, from all-play win rate and regular-season record, half each, starting at 50 for an average manager. Full credit takes as many Sleeper seasons as the league has (at least 2, at most 6); shorter careers count less, so a manager who leaves early fades as the league ages. <b>Hardware</b> adds half the season score's postseason points, over your whole career: +2.5 per playoff win (a first-round bye counts as one), with the title game worth 5, so a title run is 10, a runner-up 5 and a semifinal loss after a bye 2.5. Last place is −5, and the other team in the toilet bowl game −2.5. Seasons entered by hand have no games, so their champion gets 10 and runner-up 5. Half, so a title lifts an average career without erasing the gap between average and elite. <b>As the league ages, all hardware counts for less,</b> since more titles have existed: full value through half as many finished seasons as there are teams (6 in a 12-team league), then 68% at 10 seasons, 50% at 15 and 41% at 20. It's the same for everyone at any moment, so a ring is worth the same whoever won it and whenever.</div>
     <div data-ht-sec="career"><b>Tiers.</b> Mount Rushmore 90+, First-Ballot Hall of Famer 80–89, Hall of Famer 70–79, Hall of Very Good 60–69, Journeyman 45–59, Practice Squad 30–44, Pooper Hall of Fame under 30.</div>
     <div data-ht-sec="career"><b>League history before Sleeper.</b> Open that section under the Hall and pick each earlier year's champion, runner-up and toilet bowl loser. They count toward titles, runner-ups and toilet bowls, saved on this device for this league.</div>
     <div data-ht-sec="season"><b>Season score.</b> 50 is an average season, measured against that season's league. <b>Regular season ±30:</b> all-play ±15 (.500 = 0, .800 or better +15, .200 or worse −15) and record ±15 (.500 = 0, perfect +15, winless −15). <b>Playoffs up to +20:</b> 5 per playoff win, a first-round bye counting as one, and the title game worth 10: champion +20, runner-up +10, semifinal loss +5. <b>Last place:</b> −10 for losing the toilet bowl, and −5 for the other team in that game. In a consolation-bracket year, the worst regular-season record gets −10 and nobody gets −5. Scores run 10 to 100.</div>
@@ -244,7 +244,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
     <div><b>Playoffs and last place</b> come from each season's Sleeper brackets, using the actual scores. In a toilet bowl year, last place is the team that loses the toilet bowl. In a consolation year (winners keep playing for 7th) or with no losers bracket, it's the worst regular-season record, since that bracket decides nothing at the bottom. The site tells the two formats apart by whether winners or losers keep playing.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-17i"></script>
+<script src="sleeper-core.js?v=2026-12-17j"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -534,7 +534,9 @@ function buildCareers(H, P, past = []) {
   const latest = seasons[seasons.length - 1];
   const nTeams = latest.teams.length || 12, pTeams = latest.playoffTeams || Math.round(nTeams / 2);
   const baseApp = Math.min(0.9, Math.max(0.1, pTeams / nTeams));
-  const target = 2;     // full longevity credit at 2 Sleeper seasons (a manager's first season counts 70%)
+  // full longevity credit: as many Sleeper seasons as the league has, from 2 up to 6. Short careers fade as the
+  // league ages, whether the manager left or joined late; anyone who keeps playing stays at full credit.
+  const target = Math.max(2, Math.min(6, nSeasons));
   const leagueAge = perSeason.filter((p) => p.playoffSeason).length + pastUsed.length, hwF = ageFactor(leagueAge, nTeams);
   for (const c of Object.values(C)) {
     const n = c.seasons.length;
