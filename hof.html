@@ -163,7 +163,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-18c";
+  var MINE = "2026-12-19a";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -175,7 +175,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-18c"></script>
+<script src="leagues.js?v=2026-12-19a"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html">Power Rankings</a><a href="odds.html">Playoff Tools</a><a href="analysis.html">League Analysis</a><a href="hof.html" aria-current="page">Hall of Fame</a></div></nav>
@@ -281,7 +281,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
     <div><b>Playoffs and last place</b> come from each season's Sleeper brackets, using the actual scores. In a toilet bowl year, last place is the team that loses the toilet bowl. In a consolation year (winners keep playing for 7th) or with no losers bracket, it's the worst regular-season record, since that bracket decides nothing at the bottom. The site tells the two formats apart by whether winners or losers keep playing.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-18c"></script>
+<script src="sleeper-core.js?v=2026-12-19a"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -662,7 +662,7 @@ function seasonDetail(x) {
   ];
   if (x.tRunner) rows.push(["Toilet bowl game", x.parts.tb, "1 × −5 · won the toilet bowl game, escaped last place"]);
   const poNote = Math.abs(5 * nonFinal + 10 * sW - x.parts.po) > 1e-9 ? `<p class="hint">Playoff points are capped at +20.</p>` : "";
-  return `<div class="det"><h4>Write-up</h4><p class="wrp">${esc(seasonWriteup(x))}</p><h4>How the score was calculated</h4>
+  return `<div class="det"><h4>The season</h4><p class="wrp">${esc(seasonWriteup(x))}</p><h4>How the score was calculated</h4>
     <table class="brk"><tbody>${rows.map(([k, v, d, cls]) => `<tr${cls ? ` class="${cls}"` : ""}><th scope="row">${k}</th><td class="v">${cls === "base" ? v.toFixed(1) : sg(v)}</td><td class="d">${esc(d)}</td></tr>`).join("")}
       <tr class="tot"><th scope="row">Score</th><td class="v">${x.score.toFixed(1)}</td><td class="d">${seasonTier(x.score)}</td></tr></tbody></table>${poNote}</div>`;
 }
@@ -712,25 +712,82 @@ function annotateSeasons(L) {
   const bestRP = Math.max(...L.map((x) => x.rp)), worstRP = Math.min(...L.map((x) => x.rp));
   L.forEach((x, i) => { x.allRank = i + 1; x.histBestAP = x.allPct === bestAP; x.histWorstAP = x.allPct === worstAP; x.histBestRP = x.rp === bestRP; x.histWorstRP = x.rp === worstRP; });
 }
+/* Season story: like careers, each season first gets a read on what kind of year it was (perfect, a dominant title,
+   a hot finish, one game short, bounced after a bye, a lucky record, an unlucky one, last place, and so on) from its
+   record, its all-play rate and rank, and how it ended. That opens the write-up; the numbers that back it up follow,
+   then the score and where it ranks all time. Wording varies per season and is rebuilt from the numbers each time. */
 function seasonWriteup(x, short) {
-  const g = x.w + x.l + x.t, exp = x.allPct * g, luck = x.w + x.t / 2 - exp, n = x.n || 12, s = [];
-  s.push(`${x.name} went ${rec(x.w, x.l, x.t)}, ${ord(x.rank)} in the standings` +
-    (x.histBestRP && SEASONS.length > n ? ", the best record in league history." : x.histWorstRP && SEASONS.length > n ? ", the worst record in league history." : x.rank === 1 ? ", the league's best record that year." : "."));
-  s.push(`Their ${pct3(x.allPct)} all-play rate ranked ${ord(x.apRank)} that season${x.histBestAP && SEASONS.length > n ? " and is the best on record" : x.histWorstAP && SEASONS.length > n ? " and is the lowest on record" : ""}: in a typical week they outscored ${beat(x.allPct, n)} of ${n - 1} teams.`);
-  if (!short) {
-    s.push(`They averaged ${x.pfg.toFixed(1)} points a game, ${Math.abs(Math.round(x.rel * 100))}% ${x.rel >= 0 ? "above" : "below"} the league average (${ord(x.pfRank)} in points).`);
-    if (luck >= 1.5) s.push(`Their record ran about ${Math.round(luck)} win${Math.round(luck) === 1 ? "" : "s"} ahead of their scoring, so the schedule helped.`);
-    else if (luck <= -1.5) s.push(`Their record ran about ${Math.round(-luck)} win${Math.round(-luck) === 1 ? "" : "s"} behind their scoring; the schedule did them no favors.`);
-  }
-  const po = x.champ ? `Then won it all${x.bye ? " after a first-round bye" : ""}, going ${x.poW}-0 in the playoffs.`
-    : x.runner ? "Then reached the title game and lost it."
-    : x.made ? `${x.result.replace(/^Lost/, "Then lost")}.`
-    : x.toilet ? (x.result === "Lost the toilet bowl" ? "Missed the playoffs and lost the toilet bowl: last place." : "Missed the playoffs and finished last.")
-    : x.tRunner ? "Missed the playoffs, then won the toilet bowl game to escape last place."
-    : "Missed the playoffs.";
-  s.push(po);
-  if (!short) s.push(`Season score ${x.score.toFixed(1)}, ${seasonTier(x.score)}: ${x.allRank === 1 ? "the best season on record" : `#${x.allRank} of ${SEASONS.length} all time`}.`);
-  return s.join(" ");
+  const P = (tag, arr) => hashPick(x.id + "|" + tag, arr);
+  const n = x.n || 12, g = x.w + x.l + x.t, luck = x.w + x.t / 2 - x.allPct * g, L = Math.round(Math.abs(luck));
+  const nm = x.name, r = rec(x.w, x.l, x.t), ap = pct3(x.allPct), apR = ord(x.apRank), sR = ord(x.rank);
+  const aR = (/^(8|11|18)\b/.test(r) ? "an " : "a ") + r, AR = aR[0].toUpperCase() + aR.slice(1);
+  const wk = `${beat(x.allPct, n)} of ${n - 1}`, used = new Set();
+  const tieAP = SEASONS.filter((y) => y.allPct === x.allPct).length > 1, tieRP = SEASONS.filter((y) => y.rp === x.rp).length > 1;
+  const bestAPtxt = tieAP ? "tied for the best on record" : "the best on record";
+  const strong = x.apRank <= 2 || x.allPct >= 0.65, weak = x.apRank >= n - 2 || x.allPct <= 0.38;
+  let kind;
+  if (x.l === 0 && x.t === 0) kind = "perfect";
+  else if (x.champ && strong) kind = "champDom";
+  else if (x.champ) kind = "champHot";
+  else if (x.runner) kind = "runner";
+  else if (x.bye && x.poW === 0) kind = "bounced";
+  else if (x.toilet) kind = "last";
+  else if (x.tRunner) kind = "escape";
+  else if (luck >= 2 || x.apRank - x.rank >= 3 || (weak && x.rp >= 0.5)) kind = "lucky";
+  else if (luck <= -2 || x.rank - x.apRank >= 3) kind = "unlucky";
+  else if (x.made && strong) kind = "strongExit";
+  else if (x.made) kind = "playoffTeam";
+  else if (x.rank === Math.floor(n / 2) + 1) kind = "bubble";
+  else if (weak) kind = "lost";
+  else kind = "middle";
+  const open = {
+    perfect: () => { used.add("rec"); used.add("ap"); return P("o", [
+      `${nm} didn't lose a regular-season game: ${r}, with a ${ap} all-play rate that beat ${wk} teams in a typical week.`,
+      `Perfect. ${nm} went ${r} and outscored ${wk} teams in a typical week (${ap} all-play).`]) + " " + (x.champ ? "Then they finished the job and won the title." : `But the playoffs don't care about the regular season: ${x.result.toLowerCase()}.`); },
+    champDom: () => { used.add("ap"); used.add("end"); return P("o", [
+      `${nm} was the best team and proved it: ${r} with a ${ap} all-play rate (${apR}), then a title.`,
+      `No fluke here. ${nm} went ${r}, outscored ${wk} teams in a typical week, and won it all.`]); },
+    champHot: () => { used.add("ap"); used.add("end"); return P("o", [
+      `${nm} wasn't the best team in the regular season (${r}, ${sR}, ${apR} in all-play), but they got hot in December and won the title.`,
+      `${AR} team with a ${ap} all-play rate isn't supposed to win it all. ${nm} did anyway.`]); },
+    runner: () => { used.add("end"); return P("o", [
+      `${nm} came one game from a title: ${r} in the regular season, then a loss in the championship game.`,
+      `So close. ${nm} went ${r}, won their way to the title game, and lost it.`]); },
+    bounced: () => { used.add("end"); return P("o", [
+      `${nm} earned a first-round bye at ${r}, then lost their first playoff game.`,
+      `${AR} season and a bye, then one-and-done: ${nm} lost their first playoff game.`]); },
+    last: () => { used.add("end"); used.add("ap"); return P("o", [
+      `A season to forget for ${nm}: ${r}, ${apR} in all-play, and ${x.result === "Lost the toilet bowl" ? "a loss in the toilet bowl for last place" : "last place"}.`,
+      `${nm} finished at the very bottom: ${r} with a ${ap} all-play rate that beat only ${wk} teams in a typical week.`]); },
+    escape: () => { used.add("end"); return P("o", [
+      `${nm} missed the playoffs at ${r} but won the toilet bowl game to stay out of last place.`,
+      `It was close to the bottom for ${nm} (${r}), but they won the game that mattered most to them: the toilet bowl, not last place.`]); },
+    lucky: () => { used.add("luck"); used.add("ap"); return P("o", [
+      `${nm}'s ${r} record was kinder than their scoring. A ${ap} all-play rate ranked ${apR}, which usually means about ${Math.round(x.allPct * g)} wins, not ${x.w}.`,
+      `The schedule did ${nm} favors: ${r} and ${sR} in the standings on scoring that ranked ${apR}.`]); },
+    unlucky: () => { used.add("luck"); used.add("ap"); return P("o", [
+      `${nm} deserved better than ${r}. Their ${ap} all-play rate ranked ${apR}, good for about ${Math.round(x.allPct * g)} wins with a fair schedule.`,
+      `${nm} scored like ${/^(8|11|18)/.test(ord(x.apRank)) ? "an" : "a"} ${ord(x.apRank)}-place team (${ap} all-play) but finished ${sR}: ${r}, about ${L} win${L === 1 ? "" : "s"} short of what they earned.`]); },
+    strongExit: () => { used.add("ap"); used.add("end"); return P("o", [
+      `${nm} was one of the year's best teams (${r}, ${ap} all-play, ${apR}), but the playoff run ended early: ${x.result.toLowerCase()}.`,
+      `A great regular season for ${nm}, ${r} and ${apR} in all-play, didn't carry into the playoffs: ${x.result.toLowerCase()}.`]); },
+    playoffTeam: () => { used.add("end"); return P("o", [
+      `${nm} did enough to get in at ${r} (${sR}), then ${x.result.toLowerCase().replace(/^lost/, "lost")}.`,
+      `${AR} season got ${nm} into the playoffs, where they ${x.result.toLowerCase()}.`]); },
+    bubble: () => P("o", [`${nm} was the first team out at ${r}, ${sR} in the standings.`, `One spot short: ${nm} finished ${sR} at ${r} and missed the playoffs.`]),
+    lost: () => { used.add("ap"); return P("o", [`A long year for ${nm}: ${r}, with a ${ap} all-play rate that beat only ${wk} teams in a typical week.`, `${nm} was outclassed most weeks: ${r} and ${apR} in all-play.`]); },
+    middle: () => P("o", [`${nm} was a middle-of-the-pack team: ${r}, ${sR} in the standings, ${apR} in all-play.`, `Not good enough to contend, not bad enough to worry: ${nm} went ${r} and missed the playoffs.`]),
+  }[kind]();
+  if (short) return open;
+  const out = [open];
+  if (!used.has("ap")) out.push(`Their ${ap} all-play rate ranked ${apR}${x.histBestAP && SEASONS.length > n ? ", " + bestAPtxt : x.histWorstAP && SEASONS.length > n ? ", the lowest on record" : ""}: they outscored ${wk} teams in a typical week.`);
+  else if (x.histBestAP && SEASONS.length > n) out.push(`That ${ap} all-play rate is ${bestAPtxt}.`);
+  out.push(`They averaged ${x.pfg.toFixed(1)} points a game, ${Math.abs(x.rel) < 0.005 ? "right at the league average" : `${Math.abs(Math.round(x.rel * 100))}% ${x.rel >= 0 ? "above" : "below"} the league average`} (${ord(x.pfRank)} in points).`);
+  if (!used.has("luck") && L >= 2) out.push(luck > 0 ? `The schedule helped: the record ran about ${L} wins ahead of the scoring.` : `The schedule hurt: the record ran about ${L} wins behind the scoring.`);
+  if (x.histBestRP && SEASONS.length > n && kind !== "perfect") out.push(`${r} is ${tieRP ? "tied for " : ""}the best record in league history.`);
+  if (x.histWorstRP && SEASONS.length > n) out.push(`${r} is ${tieRP ? "tied for " : ""}the worst record in league history.`);
+  out.push(`Season score ${x.score.toFixed(1)}, ${seasonTier(x.score)}: ${x.allRank === 1 ? "the best season on record" : x.allRank === SEASONS.length ? "the lowest on record" : `#${x.allRank} of ${SEASONS.length} all time`}.`);
+  return out.join(" ");
 }
 /* Career story: one write-up per manager, told from their numbers. First the site works out what kind of career it
    is (a dynasty, a hot-handed champion, a dominant team with nothing to show for it, a lucky record, a hard-luck one,
