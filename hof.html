@@ -163,7 +163,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-19b";
+  var MINE = "2026-12-19c";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -175,14 +175,14 @@ details#pastBox summary{cursor:pointer;list-style:revert}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-19b"></script>
+<script src="leagues.js?v=2026-12-19c"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html">Power Rankings</a><a href="odds.html">Playoff Tools</a><a href="analysis.html">League Analysis</a><a href="hof.html" aria-current="page">Hall of Fame</a></div></nav>
 <div class="wrap">
   <header>
     <h1>Hall of Fame</h1>
-    <p class="sub">Every manager's career scored 0 to 100, with tiers and a look at each manager's time in the league, plus every single season graded, with the best and worst of all time.</p>
+    <p class="sub">Every manager's career and every season scored 0 to 100, each with its own story. Compare any two side by side.</p>
   </header>
   <section class="panel" aria-label="League">
     <div class="row">
@@ -272,16 +272,17 @@ details#pastBox summary{cursor:pointer;list-style:revert}
     </section>
   </div>
   <section class="panel explain">
-    <div data-ht-sec="career"><b>Career score.</b> Two parts. <b>Body of work</b> (15 to 82): how good you've been per season, from all-play win rate and regular-season record, half each, starting at 50 for an average manager. Full credit takes as many Sleeper seasons as the league has (at least 2, at most 6); shorter careers count less, so a manager who leaves early fades as the league ages. <b>Hardware</b> adds half the season score's postseason points, over your whole career: +2.5 per playoff win (a first-round bye counts as one), with the title game worth 5, so a title run is 10, a runner-up 5 and a semifinal loss after a bye 2.5. Last place is −5, and the other team in the toilet bowl game −2.5. Seasons entered by hand have no games, so their champion gets 10 and runner-up 5. Half, so a title lifts an average career without erasing the gap between average and elite. <b>As the league ages, all hardware counts for less,</b> since more titles have existed: full value through half as many finished seasons as there are teams (6 in a 12-team league), then 68% at 10 seasons, 50% at 15 and 41% at 20. It's the same for everyone at any moment, so a ring is worth the same whoever won it and whenever.</div>
+    <div data-ht-sec="career"><b>Career score.</b> Starts at 50, an average manager. <b>Body of work</b> (kept between 15 and 82) adds or subtracts for regular-season quality: all-play (0.9 per .010 above or below .500) and record (0.6 per .010), half each. Full credit takes as many Sleeper seasons as the league has, from 2 up to 6, so short careers count less and a manager who leaves fades as the league ages. <b>Hardware</b> is half the season score's playoff points: +2.5 per playoff win (a first-round bye counts as one) and a title game worth 5, so a title run is +10, a runner-up +5 and a semifinal loss after a bye +2.5. Last place is −5, the other team in the toilet bowl game −2.5, and seasons entered by hand give their champion +10 and runner-up +5. <b>As the league ages, hardware counts for less</b>, the same for everyone: full value through half as many finished seasons as there are teams (6 in a 12-team league), then 68% at 10 seasons, 50% at 15 and 41% at 20. Scores show one decimal. Tap a manager for their story and every line of the math.</div>
     <div data-ht-sec="career"><b>Tiers.</b> Mount Rushmore 90+, First-Ballot Hall of Famer 80–89, Hall of Famer 70–79, Hall of Very Good 60–69, Journeyman 45–59, Practice Squad 30–44, Pooper Hall of Fame under 30.</div>
-    <div data-ht-sec="career"><b>League history before Sleeper.</b> Open that section under the Hall and pick each earlier year's champion, runner-up and toilet bowl loser. They count toward titles, runner-ups and toilet bowls, saved on this device for this league.</div>
+    <div data-ht-sec="career"><b>League history before Sleeper.</b> Open that section under the Hall and pick each earlier year's champion, runner-up and last-place team. They count as hardware and toward the league's age, but not toward body of work, since there are no game records. Saved on this device for this league.</div>
     <div data-ht-sec="season"><b>Season score.</b> 50 is an average season, measured against that season's league. <b>Regular season ±30:</b> all-play ±15 (.500 = 0, .800 or better +15, .200 or worse −15) and record ±15 (.500 = 0, perfect +15, winless −15). <b>Playoffs up to +20:</b> 5 per playoff win, a first-round bye counting as one, and the title game worth 10: champion +20, runner-up +10, semifinal loss +5. <b>Last place:</b> −10 for losing the toilet bowl, and −5 for the other team in that game. In a consolation-bracket year, the worst regular-season record gets −10 and nobody gets −5. Scores run 10 to 100.</div>
     <div data-ht-sec="season"><b>Labels.</b> Legendary 80+, Elite 70–79, Great 60–69, Average 45–59, Rough Year 35–44, Dumpster Fire 25–34, Rock Bottom under 25.</div>
-    <div data-ht-sec="season"><b>Which seasons.</b> A season joins once its championship game is final; seasons before Sleeper aren't graded. A manager can appear more than once. Every season grade, under the two lists, shows them all and can be filtered by year. Tap any season for its breakdown.</div>
-    <div><b>Playoffs and last place</b> come from each season's Sleeper brackets, using the actual scores. In a toilet bowl year, last place is the team that loses the toilet bowl. In a consolation year (winners keep playing for 7th) or with no losers bracket, it's the worst regular-season record, since that bracket decides nothing at the bottom. The site tells the two formats apart by whether winners or losers keep playing.</div>
+    <div data-ht-sec="season"><b>Which seasons.</b> A season joins once its championship game is final; seasons before Sleeper aren't graded. A manager can appear more than once. Every season grade, under the two lists, shows them all and can be filtered by year. Tap any season for its story and every line of the math.</div>
+    <div><b>Playoffs and last place</b> come from each season's Sleeper brackets, using the actual scores. In a toilet bowl year, last place is the team that loses the toilet bowl. In a consolation year (winners keep playing for 7th) or with no losers bracket, it's the worst regular-season record. The site tells the formats apart by whether winners or losers keep playing.</div>
+    <div><b>Stories and compare.</b> Every manager and season gets a write-up built from its own numbers: what kind of career or season it was, then the details that stand out. They update as games are played. Turn on Compare at the top of either tab to put two managers or two seasons side by side, with the better number in each row marked.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-19b"></script>
+<script src="sleeper-core.js?v=2026-12-19c"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
