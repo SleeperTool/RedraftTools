@@ -163,7 +163,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-19a";
+  var MINE = "2026-12-19b";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -175,7 +175,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-19a"></script>
+<script src="leagues.js?v=2026-12-19b"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html">Power Rankings</a><a href="odds.html">Playoff Tools</a><a href="analysis.html">League Analysis</a><a href="hof.html" aria-current="page">Hall of Fame</a></div></nav>
@@ -281,7 +281,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
     <div><b>Playoffs and last place</b> come from each season's Sleeper brackets, using the actual scores. In a toilet bowl year, last place is the team that loses the toilet bowl. In a consolation year (winners keep playing for 7th) or with no losers bracket, it's the worst regular-season record, since that bracket decides nothing at the bottom. The site tells the two formats apart by whether winners or losers keep playing.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-19a"></script>
+<script src="sleeper-core.js?v=2026-12-19b"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -590,7 +590,7 @@ function buildCareers(H, P, past = []) {
     c.runnerPts = HW.pastRunner * pR * hwF;
     c.toiletPts = -HW.last * c.toilets * hwF;
     c.tgamePts = -HW.tgame * (c.toiletGames || 0) * hwF;
-    c.score = Math.max(0, Math.min(100, Math.round(c.body + c.winPts + c.titlePts + c.runnerPts + c.toiletPts + c.tgamePts)));
+    c.score = Math.max(0, Math.min(100, Math.round(10 * (c.body + c.winPts + c.titlePts + c.runnerPts + c.toiletPts + c.tgamePts)) / 10));   // one decimal
     c.eligible = n >= 2;
     c.tier = tierOf(c.score);
   }
@@ -925,7 +925,7 @@ function careerWriteup(c, short) {
   if (left) out.push(`They haven't played since ${c.seasons[c.seasons.length - 1]}, so their chapter is closed, and it will count for less as the league ages.`);
   else if (n < R.target) out.push(`${pl(n, "season")} in, the story is just getting started.`);
   const alias = c.names.filter((x) => x !== c.name);
-  out.push(`${n === 1 ? "One season" : `${n} seasons`} (${c.seasons[0]}${n > 1 ? "–" + c.seasons[n - 1] : ""}${alias.length ? `, also as ${yearsList(alias.map((x) => `“${x}”`))}` : ""}): career score ${c.score}, ${c.tier}, ${ord(hallRank)} in the Hall.`);
+  out.push(`${n === 1 ? "One season" : `${n} seasons`} (${c.seasons[0]}${n > 1 ? "–" + c.seasons[n - 1] : ""}${alias.length ? `, also as ${yearsList(alias.map((x) => `“${x}”`))}` : ""}): career score ${c.score.toFixed(1)}, ${c.tier}, ${ord(hallRank)} in the Hall.`);
   return out.join(" ");
 }
 /* ---------------- compare: two facing pages ---------------- */
@@ -947,9 +947,9 @@ function drawCmpC() {
   if (L.length < 2) { $("cmpCBook").innerHTML = `<div class="top">Two eligible managers are needed to compare.</div><div class="top"></div>`; return; }
   const get = (k, i) => L.find((c) => c.key === k) || L[i];
   const A = get(st.a, 0), B = get(st.b, A === L[1] ? 0 : 1); st.a = A.key; st.b = B.key;
-  const opts = (sel) => L.map((c, i) => `<option value="${esc(c.key)}"${c.key === sel ? " selected" : ""}>#${i + 1} ${esc(c.name)} (${c.score})</option>`).join("");
+  const opts = (sel) => L.map((c, i) => `<option value="${esc(c.key)}"${c.key === sel ? " selected" : ""}>#${i + 1} ${esc(c.name)} (${c.score.toFixed(1)})</option>`).join("");
   const top = (c, side) => `<div class="top"><select data-side="${side}" aria-label="Manager ${side === "a" ? "on the left" : "on the right"}">${opts(c.key)}</select>` +
-    `<div class="nm">${esc(c.name)}</div><div class="ow">${esc(c.owner)} · ${c.seasons.length} season${c.seasons.length === 1 ? "" : "s"}</div><div class="sc">${c.score}</div><div class="tr">${esc(c.tier)}</div></div>`;
+    `<div class="nm">${esc(c.name)}</div><div class="ow">${esc(c.owner)} · ${c.seasons.length} season${c.seasons.length === 1 ? "" : "s"}</div><div class="sc">${c.score.toFixed(1)}</div><div class="tr">${esc(c.tier)}</div></div>`;
   const f1 = (v) => (Math.abs(v) < 0.05 ? "0.0" : (v > 0 ? "+" : "−") + Math.abs(v).toFixed(1));
   const hw = (c) => c.winPts + c.titlePts + c.runnerPts + c.toiletPts + c.tgamePts;
   const best = (c) => SEASONS.filter((x) => x.key === c.key).sort((a, b) => b.score - a.score)[0];
@@ -1091,7 +1091,7 @@ function detail(c) {
     <p class="wrp">${esc(careerWriteup(c))}</p>
     <h4>How the score was calculated</h4>
     <table class="brk"><tbody>${rows.map(([k, v, d, cls]) => `<tr${cls ? ` class="${cls}"` : ""}><th scope="row">${k}</th><td class="v">${v == null ? "" : cls === "base" ? v.toFixed(1) : f1(v)}</td><td class="d">${esc(d)}</td></tr>`).join("")}
-      <tr class="tot"><th scope="row">Score</th><td class="v">${c.score}</td><td class="d">${esc(c.tier)} · ${raw.toFixed(1)}, rounded${raw > 100 || raw < 0 ? " and kept between 0 and 100" : ""}</td></tr></tbody></table>${note}
+      <tr class="tot"><th scope="row">Score</th><td class="v">${c.score.toFixed(1)}</td><td class="d">${esc(c.tier)}${raw > 100 || raw < 0 ? " · kept between 0 and 100" : ""}</td></tr></tbody></table>${note}
     </div>`;
 }
 /* Mount Rushmore: an original granite ridge with the top four managers' pictures as the carved faces */
@@ -1111,9 +1111,9 @@ function drawRushmore(top) {
       : `<span class="ini">${c ? esc(initials(c.name)) : "?"}</span>`;
     return `<div class="face" style="left:${x}%;top:${y}%">${inner}<span class="rk">${i + 1}</span></div>`;
   }).join("");
-  $("mtn").setAttribute("aria-label", top.length ? "Mount Rushmore: " + top.map((c, i) => `${i + 1}. ${c.name}, ${c.score}`).join("; ") : "Not enough seasons yet");
+  $("mtn").setAttribute("aria-label", top.length ? "Mount Rushmore: " + top.map((c, i) => `${i + 1}. ${c.name}, ${c.score.toFixed(1)}`).join("; ") : "Not enough seasons yet");
   $("plaques").innerHTML = SLOTS.map((_, i) => { const c = top[i];
-    return c ? `<div class="plaque"><b>${esc(c.name)}</b><span>${c.score}</span><small>${esc(c.tier)}</small></div>` : `<div class="plaque"><b>Open spot</b><span>–</span><small>Needs two seasons</small></div>`; }).join("");
+    return c ? `<div class="plaque"><b>${esc(c.name)}</b><span>${c.score.toFixed(1)}</span><small>${esc(c.tier)}</small></div>` : `<div class="plaque"><b>Open spot</b><span>–</span><small>Needs two seasons</small></div>`; }).join("");
 }
 function draw() {
   const el = R.careers.filter((c) => c.eligible).sort((a, b) => b.score - a.score || b.titles - a.titles || b.allPct - a.allPct);
@@ -1126,7 +1126,7 @@ function draw() {
     const open = OPEN === c.key;
     const sub = [c.owner && c.owner !== c.name ? c.owner : "", `${c.seasons.length} seasons`].filter(Boolean).join(" · ");
     return `<tr class="mgr${open ? " open" : ""}" data-key="${esc(c.key)}" tabindex="0" aria-expanded="${open}"><td>${rank}</td><td class="tm">${esc(c.name)}<small>${esc(sub)}</small><small class="tier-sm">${esc(c.tier)}</small></td>` +
-      `<td class="big">${c.score}</td><td class="hide-sm tier">${esc(c.tier)}</td><td>${c.titles}</td><td class="hide-sm">${c.runners}</td><td class="hide-sm">${rec(c.pw, c.pl, 0)}</td>` +
+      `<td class="big">${c.score.toFixed(1)}</td><td class="hide-sm tier">${esc(c.tier)}</td><td>${c.titles}</td><td class="hide-sm">${c.runners}</td><td class="hide-sm">${rec(c.pw, c.pl, 0)}</td>` +
       `<td class="hide-sm">${pct3(c.allPct)}</td><td class="hide-sm">${rec(c.w, c.l, c.t)}</td><td class="hide-sm">${c.toilets}</td></tr>` +
       (open ? `<tr class="detrow"><td colspan="10">${detail(c)}</td></tr>` : "");
   }).join("") || `<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:20px">No manager has two seasons yet.</td></tr>`;
