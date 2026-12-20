@@ -205,15 +205,21 @@ dialog#ptDlg::backdrop{background:rgba(0,0,0,.5)}
 .trBar label.f{min-height:0}
 .chartbox text.qlbl{font-family:var(--display);font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;fill:var(--ink);opacity:.75}
 .chartbox text.qsub{font-size:11.5px;fill:var(--muted)}
+@media(max-width:640px){.chartbox text.qsub{font-size:10px}.chartbox text.qlbl{font-size:12.5px}}
 .chartbox text.olbl{fill:var(--ink);font-size:12px;font-weight:600;paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}
 .tierKey .ring{width:12px;height:12px;border-radius:50%;border:2px dashed var(--ink);background:transparent}
 .tierKey .ln{width:18px;height:0;border-top:2px dashed var(--ink);border-radius:0}
+.quadKey{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin-top:10px;font-size:13px}
+.quadKey div{display:grid;grid-template-columns:12px 1fr auto;column-gap:7px;align-items:center}
+.quadKey i{width:12px;height:12px;border-radius:3px;opacity:.75}.quadKey .n{font-weight:700;font-variant-numeric:tabular-nums}
+.quadKey small{grid-column:2/4;color:var(--muted);font-size:12px}
+.expBtn{margin-left:auto;min-height:36px;padding:4px 12px;font-size:13px;font-weight:600}
 </style>
 <script>
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-20f";
+  var MINE = "2026-12-20g";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -225,7 +231,7 @@ dialog#ptDlg::backdrop{background:rgba(0,0,0,.5)}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-20f"></script>
+<script src="leagues.js?v=2026-12-20g"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html">Power Rankings</a><a href="odds.html">Playoff Tools</a><a href="analysis.html">League Analysis</a><a href="hof.html" aria-current="page">Hall of Fame</a></div></nav>
@@ -288,8 +294,9 @@ dialog#ptDlg::backdrop{background:rgba(0,0,0,.5)}
     <section class="panel viz" aria-labelledby="smapH" data-ht-sec="season" id="smapBox" hidden>
       <h2 id="smapH">Season map</h2>
       <p class="lede" id="smapLede"></p>
-      <div class="trBar"><label class="f" for="smapWho" style="font-weight:600">Highlight</label><select id="smapWho"></select></div>
+      <div class="trBar"><label class="f" for="smapWho" style="font-weight:600">Highlight</label><select id="smapWho"></select><button type="button" class="expBtn" id="smapExport">Export image</button></div>
       <div class="chartbox" id="smapChart"></div>
+      <div class="quadKey" id="smapQuads"></div>
       <div class="tierKey" id="smapKey"></div>
     </section>
     <section class="panel cmpP" data-ht-sec="career" >
@@ -325,7 +332,7 @@ dialog#ptDlg::backdrop{background:rgba(0,0,0,.5)}
     <section class="panel viz" aria-labelledby="trendH" data-ht-sec="career" id="trendBox">
       <h2 id="trendH">Career score by season</h2>
       <p class="lede" id="trendLede"></p>
-      <div class="trBar"><label><input type="checkbox" id="trendCur"> Current members only</label></div>
+      <div class="trBar"><label><input type="checkbox" id="trendCur"> Current members only</label><button type="button" class="expBtn" id="trendExport">Export image</button></div>
       <div class="trWrap">
         <div class="trScroll" id="trendScroll"><div class="chartbox" id="trendChart"></div></div>
         <div class="trList" id="trendList"></div>
@@ -338,10 +345,10 @@ dialog#ptDlg::backdrop{background:rgba(0,0,0,.5)}
   <section class="panel explain">
     <div data-ht-sec="career"><b>Career score.</b> Everyone is scored from their first season. Starts at 50, an average manager. <b>Body of work</b> (kept between 15 and 82) adds or subtracts for regular-season quality: all-play (0.9 per .010 above or below .500) and record (0.6 per .010), half each. Full credit takes as many Sleeper seasons as the league has, from 2 up to 6, so short careers count less and a manager who leaves fades as the league ages. <b>Hardware</b> is half the season score's playoff points: +2.5 per playoff win (a first-round bye counts as one) and a title game worth 5, so a title run is +10, a runner-up +5 and a semifinal loss after a bye +2.5. Last place is −5, the other team in the toilet bowl game −2.5, and seasons entered by hand give their champion +10 and runner-up +5. <b>As the league ages, hardware counts for less</b>, the same for everyone: full value through half as many finished seasons as there are teams (6 in a 12-team league), then 68% at 10 seasons, 50% at 15 and 41% at 20. <b>During the playoffs</b>, each game counts once its week is final (after Monday night), and a first-round bye counts with that week's winners. The title counts when the championship is final; last place when the toilet bowl is decided, or after the first playoff week in a consolation year. Scores show two decimals. Tap a manager for their story and every line of the math.</div>
     <div data-ht-sec="career"><b>Tiers.</b> Mount Rushmore 90+, First-Ballot Hall of Famer 80–89, Hall of Famer 70–79, Hall of Very Good 60–69, Journeyman 45–59, Practice Squad 30–44, Pooper Hall of Fame under 30.</div>
-    <div data-ht-sec="career"><b>Career score by season.</b> Each point is the Hall as it stood at the end of that season, using that season's longevity rule and hardware value. The first point is the end of the first Sleeper season, with seasons entered by hand already counted. The season in progress moves week to week and locks when its championship is final. Every point shows its score; tap one to see that season's score math. The list beside the chart has each manager's current score and how much it moved in the last finished week; tap a name to spotlight that line. Dashed lines are managers who have left; tick Current members only to hide them. On a phone, swipe the chart sideways.</div>
+    <div data-ht-sec="career"><b>Career score by season.</b> Each point is the Hall as it stood at the end of that season, using that season's longevity rule and hardware value. The first point is the end of the first Sleeper season, with seasons entered by hand already counted. The season in progress moves week to week and locks when its championship is final. Every point shows its score; tap one to see that season's score math. The list beside the chart has each manager's current score and how much it moved in the last finished week; tap a name to spotlight that line. Dashed lines are managers who have left; tick Current members only to hide them. On a phone, swipe the chart sideways. Export image saves the chart and the list as one picture, or shares it from a phone.</div>
     <div data-ht-sec="career"><b>League history before Sleeper.</b> Open that section under the Hall and pick each earlier year's champion, runner-up and last-place team. They count as hardware and toward the league's age, but not toward body of work, since there are no game records. Saved on this device for this league.</div>
     <div data-ht-sec="season"><b>Season score.</b> 50 is an average season, measured against that season's league. <b>Regular season ±30:</b> all-play ±15 (.500 = 0, .800 or better +15, .200 or worse −15) and record ±15 (.500 = 0, perfect +15, winless −15). <b>Playoffs up to +20:</b> 5 per playoff win, a first-round bye counting as one, and the title game worth 10: champion +20, runner-up +10, semifinal loss +5. <b>Last place:</b> −10 for losing the toilet bowl, and −5 for the other team in that game. In a consolation-bracket year, the worst regular-season record gets −10 and nobody gets −5. Scores run 10 to 100, shown to two decimals.</div>
-    <div data-ht-sec="season"><b>Season map.</b> Each dot is a finished team season: all-play rate across, season score up, colored by how it ended. The dashed line is what the regular season alone would score with a record matching the all-play rate. Above it, the playoffs added points; below it, last place or the toilet bowl took them away. A ring marks a record at least .100 off the all-play rate, which moves a dot off the line too. The quadrants split at .500 and by whether the playoffs added points: Delivered (good team, playoff points), Came up empty (good team, none), Hot run (below .500, playoff points), Earned it (below .500, none). The seasons farthest from the line are named. Pick a manager to highlight their seasons, or tap a dot for its score math.</div>
+    <div data-ht-sec="season"><b>Season map.</b> Each dot is a finished team season: all-play rate across, season score up, colored by how it ended. The dashed line is what the regular season alone would score with a record matching the all-play rate. Above it, the playoffs added points; below it, last place or the toilet bowl took them away. A ring marks a record at least .100 off the all-play rate, which moves a dot off the line too. The quadrants split at .500 and by whether the playoffs added points: Delivered (.500 or better, playoff points), Came up empty (.500 or better, none), Hot run (under .500, playoff points), Long season (under .500, none); the key under the chart counts each. Every dot is named; pick a manager to highlight just their seasons, or tap a dot for its score math. Export image saves the chart as a picture, or shares it from a phone.</div>
     <div data-ht-sec="season"><b>Labels.</b> Legendary 80+, Elite 70–79, Great 60–69, Average 45–59, Rough Year 35–44, Dumpster Fire 25–34, Rock Bottom under 25.</div>
     <div data-ht-sec="season"><b>Which seasons.</b> A season joins once its championship game is final; seasons before Sleeper aren't graded. A manager can appear more than once. Every season grade, under the two lists, shows them all and can be filtered by year. Tap any season for its story and every line of the math.</div>
     <div><b>Playoffs and last place</b> come from each season's Sleeper brackets, using the actual scores. In a toilet bowl year, last place is the team that loses the toilet bowl. In a consolation year (winners keep playing for 7th) or with no losers bracket, it's the worst regular-season record. The site tells the formats apart by whether winners or losers keep playing.</div>
@@ -352,7 +359,7 @@ dialog#ptDlg::backdrop{background:rgba(0,0,0,.5)}
       <div class="ptHead"><div><h3 id="ptDlgTitle"></h3><p id="ptDlgSub"></p></div><button type="button" id="ptDlgClose" aria-label="Close">×</button></div>
       <div class="ptBody" id="ptDlgBody"></div>
     </dialog>
-<script src="sleeper-core.js?v=2026-12-20f"></script>
+<script src="sleeper-core.js?v=2026-12-20g"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -1445,11 +1452,13 @@ window.addEventListener("resize", () => { const w = $("trendScroll").clientWidth
    playoffs or the toilet bowl did. The .500 line and that line make four quadrants. */
 const FINISH = [["Champion", "#e0a000", "#e8b020"], ["Runner-up", "#6a4ce2", "#9887ef"], ["Playoffs", "#257de0", "#4a9af0"], ["Missed playoffs", "#7d8a96", "#93a2b0"], ["Last place", "#ec4647", "#f06a6b"]];
 const finishOf = (x) => x.champ ? 0 : x.runner ? 1 : x.made ? 2 : x.toilet ? 4 : 3;
-const QUADS = { del: ["Delivered", "Good team, cashed in", "#00b894"], empty: ["Came up empty", "Good team, nothing to show", "#e0a000"],
-  hot: ["Hot run", "Mediocre team got hot", "#257de0"], earned: ["Earned it", "Bad team, bad ending", "#ec4647"] };
+const QUADS = { del: ["Delivered", "Good team, cashed in", "#00b894", ".500 or better, scored playoff points"],
+  empty: ["Came up empty", "Good team, nothing to show", "#e0a000", ".500 or better, no playoff points"],
+  hot: ["Hot run", "Below average, got hot", "#257de0", "Under .500, still scored playoff points"],
+  long: ["Long season", "Below average, no run", "#ec4647", "Under .500, no playoff points"] };
 const regOnly = (ap) => 50 + SEASON_W.all * clamp11((ap - 0.5) / SEASON_W.allSpan) + SEASON_W.rec * clamp11((ap - 0.5) / 0.5);
 // quadrant by what the postseason did (playoff points or not), so a lucky record alone never makes a "hot run"
-const quadOf = (x) => (x.allPct >= 0.5 ? (x.parts.po > 0 ? "del" : "empty") : (x.parts.po > 0 ? "hot" : "earned"));
+const quadOf = (x) => (x.allPct >= 0.5 ? (x.parts.po > 0 ? "del" : "empty") : (x.parts.po > 0 ? "hot" : "long"));
 let SMAP_WHO = "";
 function drawSeasonMap() {
   const box = $("smapChart");
@@ -1463,10 +1472,11 @@ function drawSeasonMap() {
   if (SMAP_WHO && !mg[SMAP_WHO]) SMAP_WHO = "";
   $("smapWho").innerHTML = `<option value="">Everyone</option>` + opts.map(([k, n]) => `<option value="${esc(k)}">${esc(n)}</option>`).join("");
   $("smapWho").value = SMAP_WHO;
-  const cnt = { del: 0, empty: 0, hot: 0, earned: 0 }; for (const x of L) cnt[quadOf(x)]++;
+  const cnt = { del: 0, empty: 0, hot: 0, long: 0 }; for (const x of L) cnt[quadOf(x)]++;
   $("smapLede").textContent = `All ${L.length} finished team seasons. Across: how good the team really was (all-play). Up: the season score. ` +
     `The dashed line is what the regular season alone scores, so height above it is the playoffs and below it the toilet bowl; a ring marks a record that ran well ahead of or behind the all-play rate, which also moves a season off the line. ` +
-    `Delivered ${cnt.del} · Came up empty ${cnt.empty} · Hot run ${cnt.hot} · Earned it ${cnt.earned}. Tap a season to see its score math.`;
+    `Tap a season to see its score math.`;
+  $("smapQuads").innerHTML = ["hot", "del", "long", "empty"].map((k) => `<div><i style="background:${QUADS[k][2]}"></i><b>${QUADS[k][0]}</b><span class="n">${cnt[k]}</span><small>${QUADS[k][3]}</small></div>`).join("");
   $("smapKey").innerHTML = FINISH.map(([n, l, d]) => `<span><i style="background:${dk ? d : l};border-radius:50%"></i>${n}</span>`).join("") +
     `<span><i class="ring"></i>Record and all-play differ by .100+ (schedule luck)</span><span><i class="ln"></i>Regular season only</span>`;
   box.innerHTML = "";
@@ -1488,7 +1498,7 @@ function drawSeasonMap() {
     poly([...line(0, a, b), [X(b), edge], [X(a), edge]], c, dk ? 0.1 : 0.07);
     poly([...line(up ? 10 : -10, a, b), [X(b), edge], [X(a), edge]], c, dk ? 0.12 : 0.09);
   };
-  qd("del", 0.5, x1, true); qd("empty", 0.5, x1, false); qd("hot", x0, 0.5, true); qd("earned", x0, 0.5, false);
+  qd("del", 0.5, x1, true); qd("empty", 0.5, x1, false); qd("hot", x0, 0.5, true); qd("long", x0, 0.5, false);
   // grid
   for (let v = Math.ceil(y0 / 10) * 10; v <= y1; v += 10) {
     svgEl("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: "var(--line)", "stroke-width": 1, opacity: 0.6 }, svg);
@@ -1503,9 +1513,9 @@ function drawSeasonMap() {
   svgEl("polyline", { points: line(0, x0, x1).map((p) => p.join(",")).join(" "), fill: "none", stroke: "var(--ink)", "stroke-width": 1.5, "stroke-dasharray": "6 5", opacity: 0.7 }, svg);
   // quadrant names in the corners
   const ql = (key, x, y, anchor) => { const t = svgEl("text", { x, y, "text-anchor": anchor, class: "qlbl" }, svg); t.textContent = QUADS[key][0];
-    if (!narrow) svgEl("text", { x, y: y + 15, "text-anchor": anchor, class: "qsub" }, svg).textContent = QUADS[key][1]; };
+    svgEl("text", { x, y: y + (narrow ? 13 : 15), "text-anchor": anchor, class: "qsub" }, svg).textContent = QUADS[key][1]; };
   ql("hot", m.l + 8, m.t + 18, "start"); ql("del", W - m.r - 8, m.t + 18, "end");
-  ql("earned", m.l + 8, Ht - m.b - (narrow ? 10 : 25), "start"); ql("empty", W - m.r - 8, Ht - m.b - (narrow ? 10 : 25), "end");
+  ql("long", m.l + 8, Ht - m.b - (narrow ? 22 : 25), "start"); ql("empty", W - m.r - 8, Ht - m.b - (narrow ? 22 : 25), "end");
   // points
   const who = SMAP_WHO, order = L.slice().sort((a, b) => (a.key === who) - (b.key === who));
   const targets = [];
@@ -1516,18 +1526,30 @@ function drawSeasonMap() {
     svgEl("circle", { cx, cy, r: x.key === who ? 7 : 6, fill: c, stroke: "var(--surface)", "stroke-width": 2 }, g);
     targets.push({ x, cx, cy, dim });
   }
-  // name the outliers: farthest from the line, plus the highlighted manager's seasons
-  const yy2 = (s) => "’" + String(s).slice(-2);
-  const lab = who ? L.filter((x) => x.key === who) : L.slice().sort((a, b) => Math.abs(b.score - regOnly(b.allPct)) - Math.abs(a.score - regOnly(a.allPct))).slice(0, narrow ? 3 : 7);
-  const placed = [];
+  // name every season (or only the highlighted manager's), each in the first open spot around its dot
+  const yy2 = (sn) => "’" + String(sn).slice(-2);
+  const lab = (who ? L.filter((x) => x.key === who) : L).slice().sort((a, b) => Math.abs(b.score - regOnly(b.allPct)) - Math.abs(a.score - regOnly(a.allPct)));
+  const fs = who ? 12 : narrow ? 10 : 11, cw = fs * 0.61, lh = fs + 2, maxC = who ? 22 : narrow ? 11 : 16;
+  const boxes = targets.filter((t) => !t.dim).map((t) => ({ x0: t.cx - 7, x1: t.cx + 7, y0: t.cy - 7, y1: t.cy + 7 }));
+  const qzones = [[m.l, m.t, m.l + 150, m.t + 34], [W - m.r - 150, m.t, W - m.r, m.t + 34], [m.l, Ht - m.b - 38, m.l + 150, Ht - m.b], [W - m.r - 150, Ht - m.b - 38, W - m.r, Ht - m.b]]
+    .map(([a0, b0, a1, b1]) => ({ x0: a0, y0: b0, x1: a1, y1: b1 }));
+  const over = (r, q) => Math.max(0, Math.min(r.x1, q.x1) - Math.max(r.x0, q.x0)) * Math.max(0, Math.min(r.y1, q.y1) - Math.max(r.y0, q.y0));
   for (const x of lab) {
-    const nm0 = (R.C[x.key] && R.C[x.key].name) || x.name, nm = nm0.length > 20 ? nm0.slice(0, 19) + "…" : nm0;
-    const cx = X(x.allPct), cy = Y(x.score), txt = `${nm} ${yy2(x.season)}`, right = cx + 10 + txt.length * 7 < W - 4;
-    let ly = cy - 12;
-    if (ly < m.t + 40) ly = cy + 22;                                 // keep clear of the quadrant names
-    while (placed.some((p) => Math.abs(p.y - ly) < 14 && Math.abs(p.x - cx) < 160)) ly += ly > cy ? 14 : -14;
-    placed.push({ x: cx, y: ly });
-    svgEl("text", { x: right ? cx + 10 : cx - 10, y: ly, "text-anchor": right ? "start" : "end", class: "olbl" }, svg).textContent = txt;
+    const nm0 = (R.C[x.key] && R.C[x.key].name) || x.name, nm = nm0.length > maxC ? nm0.slice(0, maxC - 1) + "…" : nm0;
+    const txt = `${nm} ${yy2(x.season)}`, tw = txt.length * cw, cx = X(x.allPct), cy = Y(x.score);
+    const cands = [[cx + 9, cy - lh / 2], [cx - 9 - tw, cy - lh / 2], [cx - tw / 2, cy - 9 - lh], [cx - tw / 2, cy + 9], [cx + 7, cy - 6 - lh], [cx + 7, cy + 6], [cx - 7 - tw, cy - 6 - lh], [cx - 7 - tw, cy + 6],
+      [cx - tw / 2, cy - 9 - 2 * lh], [cx - tw / 2, cy + 9 + lh], [cx + 9, cy - 1.5 * lh], [cx + 9, cy + 0.5 * lh], [cx - 9 - tw, cy - 1.5 * lh], [cx - 9 - tw, cy + 0.5 * lh],
+      [cx - tw / 2, cy - 9 - 3 * lh], [cx - tw / 2, cy + 9 + 2 * lh]];
+    let best = null, bs = Infinity;
+    for (const [lx, ly] of cands) {
+      const r = { x0: lx - 1, y0: ly, x1: lx + tw + 1, y1: ly + lh };
+      if (r.x0 < m.l + 2 || r.x1 > W - m.r - 2 || r.y0 < m.t + 2 || r.y1 > Ht - m.b - 2) continue;
+      const sc = boxes.reduce((a, q) => a + over(r, q), 0) + qzones.reduce((a, q) => a + over(r, q) * 0.3, 0);
+      if (sc < bs) { bs = sc; best = r; if (!sc) break; }
+    }
+    if (!best) best = { x0: Math.min(Math.max(m.l + 2, cx + 9), W - m.r - tw - 2), y0: cy - lh / 2, x1: 0, y1: 0 };
+    best.x1 = best.x0 + tw; best.y1 = best.y0 + lh; boxes.push(best);
+    const t = svgEl("text", { x: best.x0 + 1, y: best.y0 + fs - 1, class: "olbl" }, svg); t.style.fontSize = fs + "px"; t.textContent = txt;
   }
   // hover tooltip; tap opens the score math
   const tip = document.createElement("div"); tip.className = "tip"; tip.hidden = true; box.appendChild(tip);
@@ -1551,6 +1573,71 @@ function openSeasonMath(x) {
 $("smapWho").addEventListener("change", () => { SMAP_WHO = $("smapWho").value; drawSeasonMap(); });
 let smapW = 0;
 window.addEventListener("resize", () => { const w = $("smapChart").clientWidth; if (R && w && w !== smapW) { smapW = w; drawSeasonMap(); } });
+/* ---------------- export a chart as a picture ----------------
+   Copies the chart with every color and font written in (so it looks the same outside the page), adds a title and the
+   key or list, and saves a PNG: the share sheet on a phone, a download elsewhere. */
+async function exportChart({ svg, title, sub, side, keys, file }) {
+  const css = getComputedStyle(document.body), panel = getComputedStyle($("app").querySelector(".panel") || document.body);
+  const bg = panel.backgroundColor && panel.backgroundColor !== "rgba(0, 0, 0, 0)" ? panel.backgroundColor : css.backgroundColor || "#fff";
+  const ink = getComputedStyle($("smapH") || document.body).color, muted = getComputedStyle($("trendLede")).color;
+  const font = css.fontFamily, dfont = getComputedStyle($("trendH")).fontFamily;
+  const W0 = +svg.getAttribute("width"), H0 = +svg.getAttribute("height");
+  const clone = svg.cloneNode(true), src = [svg, ...svg.querySelectorAll("*")], dst = [clone, ...clone.querySelectorAll("*")];
+  const props = ["fill", "stroke", "stroke-width", "stroke-dasharray", "opacity", "fill-opacity", "stroke-opacity", "font-size", "font-weight", "font-family", "text-anchor", "paint-order", "stroke-linejoin", "letter-spacing", "text-transform"];
+  src.forEach((el, i) => { const cs = getComputedStyle(el), d = dst[i]; d.removeAttribute("class");
+    for (const pr of props) { const v = cs.getPropertyValue(pr); if (v) d.style.setProperty(pr, v); }
+    if (el.tagName === "text" && cs.textTransform === "uppercase") d.textContent = el.textContent.toUpperCase(); });
+  clone.querySelectorAll("rect[fill=transparent]").forEach((r) => r.remove());
+  const pad = 28, head = sub ? 78 : 56, sideW = side ? 250 : 0, keyLines = keys ? Math.ceil(keys.length / 3) : 0;
+  const bodyH = Math.max(H0, side ? side.rows.length * 36 + 26 : 0), W = pad * 2 + W0 + (side ? sideW + 20 : 0), H = head + bodyH + (keys ? keyLines * 24 + 16 : 0) + 34;
+  const e = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  let out = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="${bg}"/>` +
+    `<text x="${pad}" y="${pad + 22}" font-family="${e(dfont)}" font-size="28" font-weight="700" fill="${ink}">${e(title)}</text>` +
+    (sub ? `<text x="${pad}" y="${pad + 46}" font-family="${e(font)}" font-size="14" fill="${muted}">${e(sub)}</text>` : "");
+  clone.setAttribute("x", pad); clone.setAttribute("y", head); clone.removeAttribute("style");
+  out += new XMLSerializer().serializeToString(clone);
+  if (side) {
+    const sx = pad + W0 + 20;
+    out += `<text x="${sx}" y="${head + 14}" font-family="${e(font)}" font-size="12" font-weight="700" fill="${muted}" letter-spacing=".5">${e(side.head)}</text>`;
+    side.rows.forEach((r, i) => { const y = head + 26 + i * 36;
+      out += `<circle cx="${sx + 6}" cy="${y + 10}" r="5" fill="${r.color}"${r.hollow ? ` fill-opacity="0" stroke="${r.color}" stroke-width="2" stroke-dasharray="2 2"` : ""}/>` +
+        `<text x="${sx + 18}" y="${y + 14}" font-family="${e(font)}" font-size="13" font-weight="600" fill="${ink}">${e(r.name)}</text>` +
+        `<text x="${sx + 18}" y="${y + 30}" font-family="${e(font)}" font-size="12.5" font-weight="700" fill="${ink}">${e(r.score)}</text>` +
+        (r.delta ? `<text x="${sx + sideW - 8}" y="${y + 30}" text-anchor="end" font-family="${e(font)}" font-size="12" font-weight="600" fill="${r.dcolor || muted}">${e(r.delta)}</text>` : ""); });
+  }
+  if (keys) keys.forEach((k, i) => { const col = i % 3, row = Math.floor(i / 3), kx = pad + col * ((W - 2 * pad) / 3), ky = head + bodyH + 22 + row * 24;
+    out += `<rect x="${kx}" y="${ky - 10}" width="12" height="12" rx="${k.round ? 6 : 3}" fill="${k.color}"${k.ring ? ` fill-opacity="0" stroke="${ink}" stroke-dasharray="3 2"` : ""}/><text x="${kx + 18}" y="${ky}" font-family="${e(font)}" font-size="13" fill="${muted}">${e(k.text)}</text>`; });
+  out += `<text x="${W - pad}" y="${H - 14}" text-anchor="end" font-family="${e(font)}" font-size="12" fill="${muted}">Sleeper Tools · Hall of Fame</text></svg>`;
+  const img = new Image(), url = URL.createObjectURL(new Blob([out], { type: "image/svg+xml" }));
+  await new Promise((ok, bad) => { img.onload = ok; img.onerror = bad; img.src = url; });
+  const scale = 2, cv = document.createElement("canvas"); cv.width = W * scale; cv.height = H * scale;
+  const ctx = cv.getContext("2d"); ctx.scale(scale, scale); ctx.drawImage(img, 0, 0); URL.revokeObjectURL(url);
+  const blob = await new Promise((ok) => cv.toBlob(ok, "image/png"));
+  const f = new File([blob], file, { type: "image/png" });
+  if (navigator.canShare && matchMedia("(pointer: coarse)").matches && navigator.canShare({ files: [f] })) {
+    try { await navigator.share({ files: [f], title }); return; } catch (err) { if (err && err.name === "AbortError") return; }
+  }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+const fileSafe = (t) => String(t).replace(/[^\w\- ]+/g, "").trim();
+$("trendExport").addEventListener("click", () => {
+  const D = careerTrend(), wk = weekChange(), last = D.last, list = D.list.filter((r) => !TREND.cur || r.current).sort((a, b) => b.pts[last].v - a.pts[last].v);
+  const lg = (R.seasons[last] && R.seasons[last].name) || "League";
+  exportChart({ svg: $("trendChart").querySelector("svg"), title: "Career score by season", sub: `${lg} · ${D.yrs[0]}–${D.yrs[last]}${D.live ? " (live)" : ""}${wk ? ` · change in week ${wk.week}` : ""}`,
+    side: { head: wk ? `SCORE · WEEK ${wk.week} CHANGE` : "SCORE", rows: list.map((r) => { const d = wk && wk.delta[r.key];
+      return { name: r.name + (r.current ? "" : " (left)"), score: r.pts[last].v.toFixed(2), color: r.color ? trendColor(r) : getComputedStyle($("trendBox")).getPropertyValue("--context").trim() || "#888", hollow: !r.current,
+        delta: wk ? (d == null ? "new" : Math.abs(d) < 0.005 ? "– 0.00" : (d > 0 ? "▲ +" : "▼ −") + Math.abs(d).toFixed(2)) : "", dcolor: d > 0.005 ? "#16a34a" : d < -0.005 ? "#dc2626" : null }; }) },
+    keys: null, file: `Career score by season ${fileSafe(D.yrs[last])}.png` }).catch(() => alert("Couldn't make the picture on this browser."));
+});
+$("smapExport").addEventListener("click", () => {
+  const dk = darkUi(), cnt = { del: 0, empty: 0, hot: 0, long: 0 }; for (const x of SEASONS) cnt[quadOf(x)]++;
+  const yrs = [...new Set(SEASONS.map((x) => x.season))].sort(), who = SMAP_WHO && R.C[SMAP_WHO];
+  exportChart({ svg: $("smapChart").querySelector("svg"), title: "Season map" + (who ? ` · ${who.name}` : ""), sub: `${(R.seasons[R.seasons.length - 1] || {}).name || "League"} · ${SEASONS.length} team seasons, ${yrs[0]}–${yrs[yrs.length - 1]} · all-play across, season score up`,
+    side: null, keys: [...FINISH.map(([n, l, d]) => ({ text: n, color: dk ? d : l, round: true })), { text: "Record vs all-play .100+ apart", color: "#000", round: true, ring: true },
+      ...["del", "empty", "hot", "long"].map((k) => ({ text: `${QUADS[k][0]} ${cnt[k]}`, color: QUADS[k][2] }))],
+    file: `Season map ${fileSafe(yrs[yrs.length - 1] || "")}${who ? " " + fileSafe(who.name) : ""}.png` }).catch(() => alert("Couldn't make the picture on this browser."));
+});
 async function go(sample) {
   const id = $("leagueId").value.trim();
   if (!sample && !/^\d{6,}$/.test(id)) { status("error", "Enter your Sleeper league ID (a long number), then press Load league."); return; }
