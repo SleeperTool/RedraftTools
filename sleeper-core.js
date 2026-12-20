@@ -1742,16 +1742,18 @@
       const season = String(lg.season);
       const st = lg.settings || {};
       const regEnd = (num(st.playoff_week_start, 15) || 15) - 1;
-      let lastDone = regEnd, pending = 0;
+      // lastDone: last finished regular-season week; playDone: last finished week of any kind, playoffs included (99 = all)
+      let lastDone = regEnd, pending = 0, playDone = 99;
       if (season === String(state.season) && lg.status !== "complete") {
         if (state.season_type === "regular") {
           const W = Math.trunc(num(state.week, 1));
-          lastDone = Math.min(regEnd, W - 1);
+          playDone = W - 1;
           // after MNF: every game of Sleeper's current week is final, so count it now (not during the week)
-          if (W <= regEnd && W >= 1 && await nflWeekFinal(net, season, W)) lastDone = W;
+          if (W >= 1 && await nflWeekFinal(net, season, W)) playDone = W;
+          lastDone = Math.max(0, Math.min(regEnd, playDone));
           pending = lastDone < regEnd ? lastDone + 1 : 0;
         }
-        else if (state.season_type === "pre" || lg.status === "pre_draft" || lg.status === "drafting") lastDone = 0;
+        else if (state.season_type === "pre" || lg.status === "pre_draft" || lg.status === "drafting") lastDone = playDone = 0;
       }
       // a season that can't be read stops the load with a message, instead of quietly going missing
       const failed = () => { throw new Error(`Sleeper didn't send all of the ${season} season. Press Run to try again.`); };
@@ -1785,7 +1787,7 @@
       }))).filter(Boolean);
       done++;
       say(`Read ${done} of ${chain.length} season${chain.length === 1 ? "" : "s"}…`, Math.min(total, done + 1), total);
-      return { season, leagueId: lid, name: lg.name || "", teams, weeks, regEnd, lastDone, pending,
+      return { season, leagueId: lid, name: lg.name || "", teams, weeks, regEnd, lastDone, playDone, pending,
         sleeperMedian: !!st.league_average_match, current: lg === chain[0], status: lg.status || "",
         playoffWeekStart: num(st.playoff_week_start, regEnd + 1) || regEnd + 1, playoffTeams: num(st.playoff_teams, 0),
         waiverBudget: num(st.waiver_budget, 0), rosterSettings: Object.fromEntries((rosters || []).map((r) => [r.roster_id, r.settings || {}])) };
