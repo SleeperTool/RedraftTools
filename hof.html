@@ -168,7 +168,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
 .trBar input{width:18px;height:18px;accent-color:var(--accent)}
 .trWrap{display:flex;gap:12px;align-items:flex-start}
 .trScroll{flex:1 1 auto;min-width:0;overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none}.trScroll::-webkit-scrollbar{display:none}
-.trList{flex:0 0 232px;display:flex;flex-direction:column;gap:3px}
+.trList{flex:0 0 232px;display:flex;flex-direction:column;gap:3px;justify-content:space-between}
 .trList .hd{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:2px 0 4px;display:flex;justify-content:space-between;gap:6px}
 .trList button{display:grid;grid-template-columns:12px 1fr auto;grid-template-areas:"dot nm nm" "dot sc dl";column-gap:7px;row-gap:0;align-items:center;text-align:left;min-height:40px;padding:4px 8px;border-radius:8px;font-size:13px;width:100%}
 .trList button i{grid-area:dot;width:10px;height:10px;border-radius:50%;background:var(--context);align-self:start;margin-top:4px}
@@ -187,7 +187,7 @@ details#pastBox summary{cursor:pointer;list-style:revert}
 .chartbox svg{display:block;width:100%;height:auto;overflow:visible}
 .chartbox text{font-family:var(--body);fill:var(--muted);font-size:12px}
 .chartbox text.tierlbl{font-family:var(--display);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;fill:var(--ink)}
-.chartbox text.pv{fill:var(--ink);font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}
+.chartbox text.pv{fill:var(--ink);font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}
 .chartbox text.xl{fill:var(--ink);font-weight:600}
 .tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;box-shadow:0 6px 18px rgba(0,0,0,.18);min-width:210px;z-index:3;font-variant-numeric:tabular-nums}
 .tip b{font-size:13px}.tip div{display:flex;gap:8px;align-items:center;justify-content:space-between}.tip div span:first-child{display:flex;gap:6px;align-items:center}
@@ -206,7 +206,7 @@ dialog#ptDlg::backdrop{background:rgba(0,0,0,.5)}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-20d";
+  var MINE = "2026-12-20e";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -218,7 +218,7 @@ dialog#ptDlg::backdrop{background:rgba(0,0,0,.5)}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-20d"></script>
+<script src="leagues.js?v=2026-12-20e"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html">Power Rankings</a><a href="odds.html">Playoff Tools</a><a href="analysis.html">League Analysis</a><a href="hof.html" aria-current="page">Hall of Fame</a></div></nav>
@@ -337,7 +337,7 @@ dialog#ptDlg::backdrop{background:rgba(0,0,0,.5)}
     <div><b>Stories and compare.</b> Every manager and season gets a write-up built from its own numbers: what kind of career or season it was, then the details that stand out. They update as games are played. Turn on Compare at the top of either tab to put two managers or two seasons side by side, with the better number in each row marked.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-20d"></script>
+<script src="sleeper-core.js?v=2026-12-20e"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -1298,13 +1298,16 @@ function drawTrend() {
   const box = $("trendChart"), scroller = $("trendScroll"), keepX = scroller.scrollLeft; box.innerHTML = "";
   const avail = Math.max(240, scroller.clientWidth), narrow = avail < 560 || window.innerWidth < 700;
   $("trendKey").hidden = !narrow;                   // wide screens name the tiers beside the chart
-  const m = { l: narrow ? 30 : 150, r: 50, t: 14, b: 30 }, per = narrow ? 150 : 210, pad = 18;
+  const m = { l: narrow ? 30 : 150, r: 56, t: 14, b: 30 }, per = narrow ? 240 : 280, pad = 22;
   const W = Math.max(avail, m.l + m.r + 2 * pad + Math.max(1, yrs.length - 1) * per);
-  const Ht = Math.max(narrow ? 360 : 420, $("trendList").getBoundingClientRect().height);   // as tall as the list beside it
+  // tall enough to read, and exactly as tall as the list beside it (the list spreads out to match)
+  const tl = $("trendList"); tl.style.minHeight = "";
+  const Ht = Math.max(narrow ? 820 : 760, tl.getBoundingClientRect().height);
+  tl.style.minHeight = Ht + "px";
   $("trendHint").hidden = W <= avail + 2;
   const all = list.flatMap((r) => r.pts.filter(Boolean).map((p) => p.v));
   if (!all.length) return;
-  const lo = Math.max(0, Math.min(30, Math.floor((Math.min(...all) - 4) / 10) * 10)), hi = Math.min(100, Math.max(90, Math.ceil((Math.max(...all) + 4) / 10) * 10));
+  const lo = Math.max(0, Math.floor((Math.min(...all) - 3) / 5) * 5), hi = Math.min(100, Math.ceil((Math.max(...all) + 3) / 5) * 5);   // zoomed to the scores
   const x = (i) => yrs.length === 1 ? m.l + pad : m.l + pad + (i / (yrs.length - 1)) * (W - m.l - m.r - 2 * pad);
   const y = (v) => m.t + (1 - (v - lo) / (hi - lo)) * (Ht - m.t - m.b);
   const svg = svgEl("svg", { viewBox: `0 0 ${W} ${Ht}`, width: W, height: Ht, role: "img", "aria-label": "Career score at the end of each season for every manager, with tier bands" }, box);
@@ -1353,7 +1356,7 @@ function drawTrend() {
     });
   }
   // every point's score beside it, nudged apart within each season; a short line ties a moved label to its point
-  const gap = 12.5;
+  const gap = 15;
   cols.forEach((L, i) => {
     L.sort((a, b) => a.y0 - b.y0);
     L.forEach((p, k) => { p.y = k ? Math.max(p.y0, L[k - 1].y + gap) : Math.max(p.y0, m.t + 4); });
