@@ -1433,14 +1433,30 @@
       return out;
     };
     const pctl = (arr, q) => { const a = Float64Array.from(arr).sort(); return a[Math.min(a.length - 1, Math.max(0, Math.round(q * (a.length - 1))))]; };
+    // the full spread of a set of simulated weeks: mean, standard deviation, extremes, percentiles and the most likely
+    // score (the peak of a 1-point histogram, smoothed over ±2 points so sampling noise doesn't pick it)
+    const describe = (arr) => {
+      const a = Float64Array.from(arr).sort(), n = a.length, q = (p) => a[Math.min(n - 1, Math.max(0, Math.round(p * (n - 1))))];
+      let m = 0; for (const x of a) m += x; m /= n;
+      let v = 0; for (const x of a) v += (x - m) ** 2;
+      const lo = Math.floor(a[0]), bins = new Float64Array(Math.floor(a[n - 1]) - lo + 1);
+      for (const x of a) bins[Math.floor(x) - lo]++;
+      let best = 0, bi = 0;
+      for (let i = 0; i < bins.length; i++) { let t = 0; for (let k = -2; k <= 2; k++) t += bins[i + k] || 0; if (t > best) { best = t; bi = i; } }
+      return { mean: m, sd: Math.sqrt(v / (n - 1)), min: a[0], max: a[n - 1], p01: q(0.01), p10: q(0.1), p25: q(0.25), median: q(0.5), p75: q(0.75), p90: q(0.9), p99: q(0.99), mode: lo + bi + 0.5 };
+    };
     const sims = o.sims || OP_SIMS;
     const me = teamOf(o.me), mine = simTeam(me, new Float64Array(sims));
-    const meSummary = { mean: mine.reduce((a, x) => a + x, 0) / sims, p10: pctl(mine, 0.1), p90: pctl(mine, 0.9) };
+    const meStats = describe(mine), meSummary = { mean: meStats.mean, p10: meStats.p10, p90: meStats.p90, stats: meStats };
     const rows = (o.opps || []).filter((rid) => rid !== o.me).map((rid) => {
       const T = teamOf(rid), theirs = simTeam(T, new Float64Array(sims));
-      let w = 0, marg = 0;
-      for (let s = 0; s < sims; s++) { const d = mine[s] - theirs[s]; marg += d; w += d > 0 ? 1 : d === 0 ? 0.5 : 0; }
-      return { ...T, win: w / sims, margin: marg / sims, mean: theirs.reduce((a, x) => a + x, 0) / sims, p10: pctl(theirs, 0.1), p90: pctl(theirs, 0.9) };
+      let w = 0, close = 0, up10 = 0, down10 = 0;
+      const diff = new Float64Array(sims);
+      for (let s = 0; s < sims; s++) { const d = mine[s] - theirs[s]; diff[s] = d; w += d > 0 ? 1 : d === 0 ? 0.5 : 0;
+        if (Math.abs(d) <= 5) close++; if (d >= 10) up10++; if (d <= -10) down10++; }
+      const st = describe(theirs), ms = describe(diff), win = w / sims;
+      return { ...T, win, winMoe: 1.96 * Math.sqrt(win * (1 - win) / sims), margin: ms.mean, mean: st.mean, p10: st.p10, p90: st.p90, stats: st, marginStats: ms,
+        close: close / sims, up10: up10 / sims, down10: down10 / sims };
     });
     rows.sort((x, y) => y.win - x.win);
     return { me: { ...me, ...meSummary }, rows, week: o.week, nextWeek, projWeight: pw, sims };

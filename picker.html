@@ -151,12 +151,23 @@ tr.outp td{color:var(--muted)}tr.outp .pl > span{text-decoration:line-through;te
 .outbox{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .chip{min-height:32px;padding:3px 10px;font-size:13px;border-radius:999px}
 .linkish{min-height:32px;padding:3px 8px;font-size:13px;background:none;border:none;color:var(--accent);font-weight:600;text-decoration:underline}
+.sdv{display:block;font-size:12px;color:var(--muted);font-weight:500}
+.stx{margin:4px 0 14px}.stx h4{margin:0 0 6px}
+table.stt{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+table.stt th,table.stt td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+table.stt th[scope=row]{text-align:left;font-weight:600}table.stt thead th{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+table.stt td.nt{text-align:left;color:var(--muted);white-space:normal;font-size:12px}
+.stx .hint{margin:8px 0 0}
+/* the opened row stays on screen while the results table scrolls sideways on a phone */
+@media(max-width:700px){tr.drow > td > .stx, tr.drow > td > .lus{position:sticky;left:0;width:calc(100vw - 70px);max-width:calc(100vw - 70px)}
+  table.stt th, table.stt td{padding:5px 4px}table.stt td.nt, table.stt th.hs{display:none}}
+table.stt th[scope=row]{text-transform:none;letter-spacing:0;font-size:13px;color:var(--ink)}
 </style>
 <script>
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-21a";
+  var MINE = "2026-12-21b";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -168,7 +179,7 @@ tr.outp td{color:var(--muted)}tr.outp .pl > span{text-decoration:line-through;te
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-21a"></script>
+<script src="leagues.js?v=2026-12-21b"></script>
 <style>
 .stabs{display:flex;gap:6px;margin:12px 0 4px}.stabs a{padding:8px 16px;border-radius:999px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;background:var(--surface)}
 #wxRow[hidden]{display:none}
@@ -252,16 +263,17 @@ tr.drow td{background:var(--surface-2);white-space:normal;text-align:left;paddin
     </section>
   </div>
   <section class="panel explain">
-    <div><b>What it answers.</b> If your league lets top seeds pick their playoff opponent, who do you have the best chance to beat? Pick your team and the week, check the teams you could pick, and each gets your chance to win. Tap one to see both lineups and mark anyone out.</div>
+    <div><b>What it answers.</b> If your league lets top seeds pick their playoff opponent, who do you have the best chance to beat? Pick your team and the week, check the teams you could pick, and each gets your chance to win. Tap one for the full numbers and both lineups, and to mark anyone out.</div>
     <div><b>Lineups.</b> Every team plays its best lineup from today's roster, by expected points. A team with nobody for a spot (no kicker, or its only QB out or on bye) picks up the best healthy free agent there, flagged; free agents never replace a starter. <b>Marking players out:</b> open your lineup or tap an opponent, then untick any starter you think won't play. The next best player on that roster takes the spot (a free agent only if nobody on the roster fits), and every win % updates. Your picks stay for this league until you tap × on a name or Clear all. Rosters can still change before the week.</div>
     <div><b>Expected points</b> are the same as weekly Player Rankings: Sleeper's projection blended with his points per game played this season, in your scoring, so injured weeks don't drag a player down.</div>
     <div><b>The simulation.</b> 10,000 weeks per matchup. Each starter scores a random amount around his expected points, with a spread from how much his scoring has swung this season (a typical swing for his position if he has few games). Win % is the share of weeks you outscore them, a tie counting half. Your same simulated weeks are used against every opponent, so the comparison is fair.</div>
     <div><b>Next week only:</b> Questionable players play 78% of the time and Doubtful 10%, and with Weather on, the forecast for outdoor games lowers expected points (and raises defenses' a little). Later weeks use projections only.</div>
-    <div><b>Columns.</b> Projected is the simulated average, Range a bad week to a good week (1 in 10 either side), and Margin your average winning margin. Lineup's season avg is for context only.</div>
+    <div><b>Columns.</b> Projected is the simulated average with its standard deviation (± how far a typical week lands from it), Range a bad week to a good week (1 in 10 either side), and Margin your average winning margin. Lineup's season avg is for context only.</div>
+    <div><b>The numbers behind it.</b> Tap a team for the full spread of the 10,000 simulated weeks for you, them and your margin: mean, median, most likely score, standard deviation, best and worst week, and the 1st to 99th percentiles. Below it: your win % with the sim's margin of error, how often the game is within 5 points, and how often either side wins by 10 or more.</div>
     <div><b>Playoff teams</b> come from Sleeper's bracket once there is one, before that from the standings. You can check or uncheck anyone.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-21a"></script>
+<script src="sleeper-core.js?v=2026-12-21b"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -359,6 +371,17 @@ function lineupTable(T, title) {
     ${outRows.map((p) => `<tr class="outp"><td><label class="pl">${box(p, false)}<span><span class="ps">${p.pos}</span>${esc(p.name)} <small class="hint">${esc(p.nfl)} · marked out</small></span></label></td><td class="n">0.0</td></tr>`).join("")}
     <tr><td><b>Expected</b></td><td class="n"><b>${f1(T.expected)}</b></td></tr></tbody></table></div>`;
 }
+// the spread of the 10,000 simulated weeks for one matchup: you, them, and your margin
+function statsTable(me, r) {
+  const A = me.stats, B2 = r.stats, M = r.marginStats, sg = (x) => (x > 0.05 ? "+" : x < -0.05 ? "−" : "") + f1(Math.abs(x)), pc = (x) => `${(x * 100).toFixed(1)}%`;
+  const rows = [["Mean", "mean", "Average week"], ["Median", "median", "Half of weeks above, half below"], ["Most likely", "mode", "The most common score"],
+    ["Std deviation", "sd", "About 2 in 3 weeks land within this of the mean"], ["Max", "max", "Best of 10,000 weeks"], ["99th pct", "p99", "1 week in 100 is better"],
+    ["90th pct", "p90", "1 week in 10 is better"], ["75th pct", "p75", ""], ["25th pct", "p25", ""], ["10th pct", "p10", "1 week in 10 is worse"],
+    ["1st pct", "p01", "1 week in 100 is worse"], ["Min", "min", "Worst of 10,000 weeks"]];
+  return `<div class="stx"><h4>The numbers behind it</h4><div class="scroll"><table class="stt"><thead><tr><th></th><th>You</th><th title="${esc(r.name)}">Them</th><th>Margin</th><th class="hs"></th></tr></thead><tbody>` +
+    rows.map(([lab, k, note]) => `<tr><th scope="row">${lab}</th><td>${f1(A[k])}</td><td>${f1(B2[k])}</td><td>${k === "sd" ? f1(M[k]) : sg(M[k])}</td><td class="hs nt">${note}</td></tr>`).join("") +
+    `</tbody></table></div><p class="hint">Win ${pc(r.win)} ± ${(r.winMoe * 100).toFixed(1)} (the sim's own margin of error, 95% sure) · Within 5 points: ${pc(r.close)} · You win by 10+: ${pc(r.up10)} · They win by 10+: ${pc(r.down10)}</p></div>`;
+}
 function drawOut() {
   const names = {};
   if (RES) for (const T of [RES.me, ...RES.rows]) for (const p of T.markedOut || []) names[p.pid] = `${p.name} (${T.name})`;
@@ -370,7 +393,7 @@ function drawOut() {
 function draw() {
   if (!RES) return;
   const me = RES.me;
-  $("meBar").innerHTML = `${avatar(me)}<span><b>${esc(me.name)}</b><br><span class="hint">Week ${RES.week}: projected ${f1(me.mean)} (range ${Math.round(me.p10)}–${Math.round(me.p90)}) · lineup's season avg ${f1(me.seasonAvg)}</span></span>`;
+  $("meBar").innerHTML = `${avatar(me)}<span><b>${esc(me.name)}</b><br><span class="hint">Week ${RES.week}: projected ${f1(me.mean)} ± ${f1(me.stats.sd)} (range ${Math.round(me.p10)}–${Math.round(me.p90)}) · lineup's season avg ${f1(me.seasonAvg)}</span></span>`;
   $("meLu").hidden = !S.meOpen; $("meToggle").setAttribute("aria-expanded", S.meOpen); $("meToggle").textContent = S.meOpen ? "Hide your lineup" : "Your lineup";
   if (S.meOpen) $("meLu").innerHTML = `<div class="lus one">${lineupTable(me, me.name)}</div>`;
   drawOut();
@@ -380,13 +403,13 @@ function draw() {
     const fl = flags(r), open = S.open.has(r.rid);
     return `<tr class="orow${r === best ? " best" : ""}" data-rid="${r.rid}" tabindex="0" aria-expanded="${open}"><td class="win">${Math.round(r.win * 100)}%<span class="bar"><i style="width:${(r.win * 100).toFixed(1)}%"></i></span></td>
       <td class="tm"><span class="tw">${avatar(r)}<span>${esc(r.name)}${r === best ? ` <small style="color:var(--accent);font-weight:700">Best pick</small>` : ""}${fl.length ? `<small>${fl.map((x) => `<span class="flag">${esc(x)}</span>`).join("")}</small>` : ""}</span></span></td>
-      <td>${f1(r.mean)}</td><td class="hs">${Math.round(r.p10)}–${Math.round(r.p90)}</td><td>${r.margin >= 0 ? "+" : "−"}${f1(Math.abs(r.margin))}</td><td class="hs">${f1(r.seasonAvg)}</td></tr>` +
-      (open ? `<tr class="drow"><td colspan="6"><div class="lus">${lineupTable(me, me.name)}${lineupTable(r, r.name)}</div></td></tr>` : "");
+      <td>${f1(r.mean)}<small class="sdv">± ${f1(r.stats.sd)}</small></td><td class="hs">${Math.round(r.p10)}–${Math.round(r.p90)}</td><td>${r.margin >= 0 ? "+" : "−"}${f1(Math.abs(r.margin))}</td><td class="hs">${f1(r.seasonAvg)}</td></tr>` +
+      (open ? `<tr class="drow"><td colspan="6">${statsTable(me, r)}<div class="lus">${lineupTable(me, me.name)}${lineupTable(r, r.name)}</div></td></tr>` : "");
   }).join("");
   const myFl = flags(me);
   $("resNote").textContent = `${RES.sims.toLocaleString()} simulated weeks per matchup. Expected points: ${Math.round(RES.projWeight * 100)}% Sleeper projection, ${100 - Math.round(RES.projWeight * 100)}% season average (the Player Rankings default for week ${RES.week}).` +
     (RES.nextWeek ? ` Week ${RES.week} is next, so the injury report${S.wx ? " and weather" : ""} count.` : ` Week ${RES.week} isn't next, so it uses projections only (no injury report or weather yet).`) +
-    (myFl.length ? ` Your lineup: ${myFl.join(", ")}.` : "") + ` Tap a team to see both lineups; untick a starter to mark him out.`;
+    (myFl.length ? ` Your lineup: ${myFl.join(", ")}.` : "") + ` Tap a team for the full numbers and both lineups; untick a starter to mark him out.`;
 }
 let SAMPLE = false;
 function start(sample) {
