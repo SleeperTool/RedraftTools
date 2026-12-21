@@ -1376,11 +1376,12 @@
       const wx = typeof o.wx === "function" && mu > 0 ? o.wx(pid, pos, inf.team) : null;
       if (wx && wx.pct) mu *= 1 - wx.pct;                          // negative pct: a boost (defenses in bad weather)
       const inj = inf.injury_status || "";
-      const play = mu <= 0 ? 0 : nextWeek && inj in OP_PLAY ? OP_PLAY[inj] : 1;
+      const userOut = !!(o.out && o.out.has(String(pid)));             // marked out by the user: never plays, next best starts
+      const play = userOut || mu <= 0 ? 0 : nextWeek && inj in OP_PLAY ? OP_PLAY[inj] : 1;
       const typical = Math.max(3, (pos === "QB" ? 0.35 : 0.5) * mu);
       let sd = typical;
       if (hist.length >= 2) { const m = mean(hist), v = hist.reduce((a, x) => a + (x - m) ** 2, 0) / (hist.length - 1), n = hist.length - 1; sd = Math.sqrt((n * v + SS_PRIOR_GAMES * typical * typical) / (n + SS_PRIOR_GAMES)); }
-      return { pid, pos, name: inf.full_name || [inf.first_name, inf.last_name].filter(Boolean).join(" ") || pid, nfl: inf.team || "", injury: inj, proj, mu, sd, play, ppg, wx: wx && wx.pct ? wx : null };
+      return { pid: String(pid), pos, name: inf.full_name || [inf.first_name, inf.last_name].filter(Boolean).join(" ") || pid, nfl: inf.team || "", injury: inj, proj, mu, sd, play, ppg, wx: wx && wx.pct ? wx : null, userOut };
     };
     // free agents: healthy players on no roster with a game that week, best first (they fill spots a roster can't)
     const owned = new Set(b.teams.flatMap((t) => t.players.map(String)));
@@ -1409,7 +1410,7 @@
       const pl = t.players.map(player).filter(Boolean);
       const lineupFor = (avail) => fillLineup(pl.filter((p) => p.fa || avail(p)));
       const exp = lineupFor((p) => p.play > 0);                       // the lineup he'd set if everyone who might play does
-      return { rid, name: t.name, owner: t.owner, avatar: t.avatar || "", players: pl, lineup: exp, lineupFor,
+      return { rid, name: t.name, owner: t.owner, avatar: t.avatar || "", players: pl, lineup: exp, lineupFor, markedOut: pl.filter((p) => p.userOut),
         expected: exp.reduce((a, p) => a + p.mu * p.play, 0),
         seasonAvg: exp.reduce((a, p) => a + (p.ppg === null ? p.mu : p.ppg), 0),
         uncertain: pl.filter((p) => p.play > 0 && p.play < 1) };
