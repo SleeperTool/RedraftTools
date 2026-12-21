@@ -1448,16 +1448,18 @@
     };
     const sims = o.sims || OP_SIMS;
     const me = teamOf(o.me), mine = simTeam(me, new Float64Array(sims));
-    const meStats = describe(mine), meSummary = { mean: meStats.mean, p10: meStats.p10, p90: meStats.p90, stats: meStats };
+    const meStats = describe(mine), meLine = +o.line || 140; let meOver = 0; for (const x of mine) if (x > meLine) meOver++;
+    const meSummary = { mean: meStats.mean, p10: meStats.p10, p90: meStats.p90, stats: meStats, over: meOver / sims };
     const rows = (o.opps || []).filter((rid) => rid !== o.me).map((rid) => {
       const T = teamOf(rid), theirs = simTeam(T, new Float64Array(sims));
       let w = 0, close = 0, up10 = 0, down10 = 0;
       const diff = new Float64Array(sims);
       for (let s = 0; s < sims; s++) { const d = mine[s] - theirs[s]; diff[s] = d; w += d > 0 ? 1 : d === 0 ? 0.5 : 0;
         if (Math.abs(d) <= 5) close++; if (d >= 10) up10++; if (d <= -10) down10++; }
+      const line = +o.line || 140; let over = 0; for (let s = 0; s < sims; s++) if (theirs[s] > line) over++;
       const st = describe(theirs), ms = describe(diff), win = w / sims;
       return { ...T, win, winMoe: 1.96 * Math.sqrt(win * (1 - win) / sims), margin: ms.mean, mean: st.mean, p10: st.p10, p90: st.p90, stats: st, marginStats: ms,
-        close: close / sims, up10: up10 / sims, down10: down10 / sims };
+        close: close / sims, up10: up10 / sims, down10: down10 / sims, over: over / sims, line };
     });
     rows.sort((x, y) => y.win - x.win);
     return { me: { ...me, ...meSummary }, rows, week: o.week, nextWeek, projWeight: pw, form, sims };
