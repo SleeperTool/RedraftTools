@@ -1355,7 +1355,8 @@
   function opponentPicker(b, o) {
     const info = (pid) => b.db[pid] || b.rowInfo[pid] || {};
     const pw = Number.isFinite(o.projWeight) ? o.projWeight : WEEKLY_PROJ;
-    const wr = weeklyRankings(b, { week: o.week, projRows: o.projRows, points: o.points, done: o.done, form: "season", projWeight: pw });
+    const form = o.form === "recent" ? "recent" : "season";
+    const wr = weeklyRankings(b, { week: o.week, projRows: o.projRows, points: o.points, done: o.done, form, projWeight: pw });
     const byPid = {};
     for (const r of wr.rows) byPid[r.pid] = r;
     const projKD = {};
@@ -1372,7 +1373,7 @@
       const hist = histOf(pid), ppg = hist.length ? mean(hist) : null;
       let mu, proj;
       if (byPid[pid]) { const r = byPid[pid]; proj = r.proj || 0; mu = r.playing ? r.score : 0; }
-      else { proj = projKD[pid] || 0; mu = proj > 0 ? (ppg === null ? proj : pw * proj + (1 - pw) * ppg) : 0; }
+      else { const avg = form === "recent" && hist.length ? mean(hist.slice(-K_RECENT)) : ppg; proj = projKD[pid] || 0; mu = proj > 0 ? (avg === null ? proj : pw * proj + (1 - pw) * avg) : 0; }
       const wx = typeof o.wx === "function" && mu > 0 ? o.wx(pid, pos, inf.team) : null;
       if (wx && wx.pct) mu *= 1 - wx.pct;                          // negative pct: a boost (defenses in bad weather)
       const inj = inf.injury_status || "";
@@ -1459,7 +1460,7 @@
         close: close / sims, up10: up10 / sims, down10: down10 / sims };
     });
     rows.sort((x, y) => y.win - x.win);
-    return { me: { ...me, ...meSummary }, rows, week: o.week, nextWeek, projWeight: pw, sims };
+    return { me: { ...me, ...meSummary }, rows, week: o.week, nextWeek, projWeight: pw, form, sims };
   }
 
   /* ---------------- weather (Start or Sit) ----------------
