@@ -1442,6 +1442,12 @@
       const pl = t.players.map(player).filter(Boolean);
       const lineupFor = (avail) => fillLineup(pl.filter((p) => p.fa || avail(p)));
       const exp = lineupFor((p) => p.play > 0);                       // the lineup he'd set if everyone who might play does
+      // who starts in a starter's place in the simulated weeks he sits
+      for (const p of exp) if (p.play > 0 && p.play < 1) {
+        const inExp = new Set(exp.map((q) => q.pid)), alt = lineupFor((q) => q.play > 0 && q.pid !== p.pid);
+        const sub = alt.find((q) => !inExp.has(q.pid));
+        p.sub = sub ? sub.name : null;
+      }
       return { rid, name: t.name, owner: t.owner, avatar: t.avatar || "", players: pl, lineup: exp, lineupFor, markedOut: pl.filter((p) => p.userOut),
         expected: exp.reduce((a, p) => a + p.mu * p.play, 0),
         seasonAvg: exp.reduce((a, p) => a + (p.ppg === null ? p.mu : p.ppg), 0),
@@ -1479,6 +1485,7 @@
     };
     const sims = o.sims || OP_SIMS;
     const me = teamOf(o.me), mine = simTeam(me, new Float64Array(sims));
+    let meSum = 0; for (const x of mine) meSum += x; me.expected = meSum / sims;
     const meStats = describe(mine), meLine = +o.line || 140, meLow = +o.low || 120; let meOver = 0, meUnder = 0; for (const x of mine) { if (x > meLine) meOver++; if (x < meLow) meUnder++; }
     const meSummary = { mean: meStats.mean, p10: meStats.p10, p90: meStats.p90, stats: meStats, over: meOver / sims, under: meUnder / sims };
     const rows = (o.opps || []).filter((rid) => rid !== o.me).map((rid) => {
@@ -1490,6 +1497,7 @@
       const line = +o.line || 140, low = +o.low || 120; let over = 0, under = 0;
       for (let s = 0; s < sims; s++) { if (theirs[s] > line) over++; if (theirs[s] < low) under++; }
       const st = describe(theirs), ms = describe(diff), win = w / sims;
+      T.expected = st.mean;                                            // the simulated average: fill-ins count when someone sits
       return { ...T, win, winMoe: 1.96 * Math.sqrt(win * (1 - win) / sims), margin: ms.mean, mean: st.mean, p10: st.p10, p90: st.p90, stats: st, marginStats: ms,
         close: close / sims, up10: up10 / sims, down10: down10 / sims, over: over / sims, line, under: under / sims, low };
     });

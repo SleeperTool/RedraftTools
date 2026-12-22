@@ -184,7 +184,7 @@ table.bench{margin-top:6px;opacity:.9}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-22b";
+  var MINE = "2026-12-22c";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -196,7 +196,7 @@ table.bench{margin-top:6px;opacity:.9}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-22b"></script>
+<script src="leagues.js?v=2026-12-22c"></script>
 <style>
 .stabs{display:flex;gap:6px;margin:12px 0 4px}.stabs a{padding:8px 16px;border-radius:999px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;background:var(--surface)}
 #wxRow[hidden]{display:none}
@@ -297,7 +297,7 @@ tr.drow td{background:var(--surface-2);white-space:normal;text-align:left;paddin
     <div><b>Playoff teams</b> are the teams still alive in Sleeper's bracket: a team drops off once it loses a playoff game, as soon as that week is final (after Monday night). Before there's a bracket, they come from the standings. You can check or uncheck anyone.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-22b"></script>
+<script src="sleeper-core.js?v=2026-12-22c"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -411,7 +411,7 @@ function flags(T) {
 // each starter has a box: untick it if you think he won't play, and the next best player (or a free agent) takes the spot
 // how often an included player plays in the sim, from Sleeper's injury tag (only when injuries are on)
 const playNote = (p) => (p.fa ? " · from waivers" : "") + (p.injury ? ` · ${esc(p.injury)}` : "") +
-  (RES && RES.injuries && p.injury && !p.userOut && p.play > 0 && p.play < 1 ? ` · ${p.outCarry ? "last week's tag, " : ""}plays ${Math.round(p.play * 100)}%` : "") +
+  (RES && RES.injuries && p.injury && !p.userOut && p.play > 0 && p.play < 1 ? ` · ${p.outCarry ? "last week's tag, " : ""}plays ${Math.round(p.play * 100)}%${p.sub ? `; ${esc(p.sub)} starts when he sits` : ""}` : "") +
   (p.wx ? ` · ${p.wx.pct > 0 ? "−" : "+"}${Math.round(Math.abs(p.wx.pct) * 100)}% weather` : "");
 // every box means "in the sim": tick or untick anyone, starters and bench alike
 const inBox = (p, on) => p.fa ? `<span class="nobox" title="Free agent"></span>` : `<input type="checkbox" class="plays" data-pid="${esc(p.pid)}"${on ? " checked" : ""} aria-label="Include ${esc(p.name)} in the sim">`;
@@ -419,7 +419,7 @@ const posOrder = (p) => ["QB", "RB", "WR", "TE", "K", "DEF"].indexOf(p.pos);
 function lineupTable(T, title) {
   const rows = T.lineup.slice().sort((a, b) => posOrder(a) - posOrder(b) || b.mu - a.mu);
   return `<div><h4>${esc(title)}</h4><table><tbody>${rows.map((p) => `<tr><td><label class="pl">${inBox(p, true)}<span><span class="ps">${p.pos}</span>${esc(p.name)} <small class="hint">${esc(p.nfl)}${playNote(p)}</small></span></label></td><td class="n">${f1(p.mu)}</td></tr>`).join("")}
-    <tr><td><b>Expected</b></td><td class="n"><b>${f1(T.expected)}</b></td></tr></tbody></table>${benchRows(T)}</div>`;
+    <tr><td><b>Expected</b><small class="hint" style="display:block;font-weight:400">Average of the simulated weeks, fill-ins included</small></td><td class="n"><b>${f1(T.expected)}</b></td></tr></tbody></table>${benchRows(T)}</div>`;
 }
 // the numbers that matter most for a pick, from the 10,000 simulated weeks
 function statsTable(me, r) {
