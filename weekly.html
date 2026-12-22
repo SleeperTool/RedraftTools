@@ -122,7 +122,7 @@ th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacit
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-21d";
+  var MINE = "2026-12-21e";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -134,7 +134,7 @@ th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacit
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-21d"></script>
+<script src="leagues.js?v=2026-12-21e"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html" aria-current="page">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html">Power Rankings</a><a href="odds.html">Playoff Tools</a><a href="analysis.html">League Analysis</a><a href="hof.html">Hall of Fame</a></div></nav>
@@ -184,7 +184,7 @@ th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacit
     </section>
   </div>
   <section class="panel explain">
-    <div data-ex="week"><b>Score.</b> A blend of Sleeper's projection for that week (75%) and the player's average (25%): points per game this season, or over his last 3 games. Tap Customize to change the mix; the page always reopens with the default. Games he missed don't count against his average, a player with no games yet uses his projection alone, and everything uses your league's scoring. Starting in 2027, the average phases in over the season's first 6 weeks and a player's first 6 games, so one early dud doesn't sink him.</div>
+    <div data-ex="week"><b>Score.</b> A blend of Sleeper's projection for that week (75%) and the player's average (25%): points per game this season, or over his last 3 games. Tap Customize to change the mix; the page always reopens with the default. Games he missed don't count against his average, a player with no games yet uses his projection alone, and everything uses your league's scoring. Starting in 2027, the average phases in over the season's first 6 weeks and a player's first 6 games, so one early dud doesn't sink him. A week counts as soon as its last NFL game is final (after Monday night), and "now" moves to the next week then, without waiting for Sleeper's Tuesday update.</div>
     <div data-ex="week"><b>Opp.</b> How the defense he faces ranks against his position, by fantasy points it has allowed per game to that position in your scoring: 1 (easiest, green) to 32 (hardest, red), pulled toward average early in the season. It's for context and doesn't change the score.</div>
     <div data-ex="week"><b>Weather</b> (current week only). For outdoor games, the forecast at kickoff lowers scores, the same as on Start or Sit. Wind matters most (28+ mph: QBs −22%, WR/TE −19%, RBs −3%), plus rain and snow, capped at 25%, 22% and 5%. Domes, retractable roofs and international games never count. Turn it off to compare.</div>
     <div data-ex="week"><b>Past and future weeks.</b> For a past week only games before it count, so you see what the rankings said at the time, and the Result column shows what each player actually scored. Future weeks use every game so far.</div>
@@ -194,7 +194,7 @@ th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacit
     <div><b>Export CSV</b> downloads the view you're on, limited to the Show filter. <b>Sorting:</b> tap a column header to sort, tap again to flip, tap # to go back.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-21d"></script>
+<script src="sleeper-core.js?v=2026-12-21e"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -541,6 +541,7 @@ async function go(sample) {
     NET = sample ? SleeperCore.makeSampleNet() : SleeperCore.liveNet;
     B = await SleeperCore.loadLeague(NET, sample ? "sample" : id, (t, i, n) => { steps = n + 1; SleeperLeagues.progress(t, i, steps); });
     PROJ = {}; POINTS = {};
+    await SleeperCore.settleCurrentWeek(NET, B);          // after Monday night the finished week counts and "next" moves on
     DONE = Math.min(B.cw - 1, B.lastWeek);
     SleeperLeagues.progress("Reading every week's player stats…", steps, steps);
     const weeks = Array.from({ length: Math.min(B.cw, B.lastWeek) }, (_, i) => i + 1);

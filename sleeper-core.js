@@ -440,6 +440,15 @@
     if (b.teams.some((t) => !rows.some((r) => r.roster_id === t.rid && num(r.points) > 0))) return 0;
     return (await nflWeekFinal(net, b.season, W)) ? W : 0;
   }
+  /* Sleeper moves to the next week only after it processes the last one (Tuesday or Wednesday). Once every NFL game of
+     the current week is final (after Monday night), treat that week as done: "next" becomes the following week and its
+     stats count in averages. -> true when it moved. */
+  async function settleCurrentWeek(net, b) {
+    if (!b || b.cw > b.lastWeek || b.cw < 1) return false;
+    if (!(await nflWeekFinal(net, b.season, b.cw))) return false;
+    b.cw += 1; b.weekSettledEarly = b.cw - 1;
+    return true;
+  }
   /* Power Rankings and League Analysis change only once a week is final (after Monday Night Football),
      never during the week. Counts a just-finished week early (ahead of Sleeper's Tuesday update), ignores
      points from games in progress, and starts the rest of the season after the last finished week.
@@ -2283,7 +2292,7 @@
   }
 
   const api = { API, POSITIONS, weeklyDefaultProj, opponentPicker, SOS_POS, dynastyRankings, ensureDynastyInputs, defenseRatings, scheduleStrength, sosRanges, loadDefenseData, sosColor, restOfSeasonRankings, SLOT_ACCEPTS, TIERS, liveNet, makeSampleNet, loadLeague, computeValues, bestLineup,
-    lineupStrength, rosterValue, powerRankings, analyzeTrade, earlyFinalWeek, nflWeekFinal, settleToFinishedWeek, recordWithWeek, loadWeekRows, weekPoints, weeklyRankings, kickerRankings, kickerPlayoffRankings, longKickBonus, kickerProfile, describeKicking, kickerPoints, loadLeagueHistory, analyzeSeasons, startSitOdds, STADIUMS, WX, INTERNATIONAL, weatherPenalty, loadSchedule, gameWeather, gameHours, awayFromHome, weekWeather, teamWeather, addKickoffs, gameLocked, computeDynasty, loadSeasonTotals, ageFactor, powerHistory, powerFinal, regularSeasonDone, powerScores, allPlayThrough, standingsThrough, evaluateTrade, tradeBalance, tradeSuggestions, projPoints, tierFor, zscores,
+    lineupStrength, rosterValue, powerRankings, analyzeTrade, earlyFinalWeek, nflWeekFinal, settleCurrentWeek, settleToFinishedWeek, recordWithWeek, loadWeekRows, weekPoints, weeklyRankings, kickerRankings, kickerPlayoffRankings, longKickBonus, kickerProfile, describeKicking, kickerPoints, loadLeagueHistory, analyzeSeasons, startSitOdds, STADIUMS, WX, INTERNATIONAL, weatherPenalty, loadSchedule, gameWeather, gameHours, awayFromHome, weekWeather, teamWeather, addKickoffs, gameLocked, computeDynasty, loadSeasonTotals, ageFactor, powerHistory, powerFinal, regularSeasonDone, powerScores, allPlayThrough, standingsThrough, evaluateTrade, tradeBalance, tradeSuggestions, projPoints, tierFor, zscores,
     settings: { BLEND_2027, ROS_OUT_CREDITS, BENCH_CREDIT, BENCH_COUNT, DONE_WEIGHT, FULL_GAMES, BYE_CREDIT, WAIVER_RANK, STAR_POWER, STREAM_DISCOUNT, ROSTER_WEEKS, QUESTIONABLE, DOUBTFUL, WEEKLY_PROJ, RECENT_GAMES } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SleeperCore = api;
