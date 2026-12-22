@@ -30,6 +30,18 @@
   const STREAM_DISCOUNT = { K: 0.5, DEF: 0.5 };   // easy to stream and hard to project: count half
   const ROSTER_WEEKS = 4;       // power rankings: roster score looks this many weeks ahead
   const QUESTIONABLE = 0.78, DOUBTFUL = 0.10;
+  /* Sleeper keeps a player's "Out" tag from last week until his team posts the new week's injury report (final report
+     about two days before kickoff). Until 48 hours before his next game, "Out" only means he missed last week, so he
+     plays OUT_CARRY of the time; after that it is this week's report and means 0. */
+  const OUT_CARRY = 0.40;
+  function outCarries(nfl, week, sched, now = Date.now()) {
+    const g = sched && sched[week] && sched[week][String(nfl || "").toUpperCase()];
+    let cut = null;
+    if (g && g.kickoff) cut = g.kickoff - 48 * 3600e3;
+    else if (g && g.date) cut = Date.parse(g.date + "T17:00:00Z") - 48 * 3600e3;
+    if (cut === null) { const d = new Date(now - 6 * 3600e3).getUTCDay(); return d >= 1 && d <= 4; }   // no schedule: Mon-Thu (US time)
+    return now < cut;
+  }
   const TIERS = [[80, "Thanos"], [67, "Juggernaut"], [53, "Playoff Contender"], [42, "Playoff Hopeful"],
     [30, "Purgatory"], [-Infinity, "Pit of Doom and Despair"]];
 
@@ -356,7 +368,8 @@
         let pts = p.weekly[i];
         if (i === 0 && b.remaining[0] === b.cw && p.live === undefined) {   // the coming game: injury odds
           const st = String(p.injury).toLowerCase();
-          if (st === "questionable") pts *= QUESTIONABLE; else if (st === "doubtful") pts *= DOUBTFUL; else if (st === "out") pts = 0;
+          if (st === "questionable") pts *= QUESTIONABLE; else if (st === "doubtful") pts *= DOUBTFUL;
+          else if (st === "out") pts = outCarries(p.nfl, b.cw, b.sched) ? (pts || p.rate || p.ppg || 0) * OUT_CARRY : 0;   // last week's tag: 40%
         }
         return { pts, pos: p.pos };
       }), b.slots, vals.repl).total;
@@ -1384,7 +1397,10 @@
       let mu, proj;
       if (byPid[pid]) { const r = byPid[pid]; proj = r.proj || 0; mu = r.playing ? r.score : 0;
         // injuries off: a player with a game but no projection (Sleeper zeroes injured players) plays at his average
-        if (!injuries && !r.playing && r.status === "out") { const avg = form === "recent" && hist.length ? mean(hist.slice(-K_RECENT)) : ppg; mu = avg || 0; } }
+        // a player with a game but no projection (Sleeper zeroes injured players) plays at his average when injuries are
+        // off, or when his "Out" tag is probably last week's
+        const carry0 = injuries && nextWeek && inf.injury_status === "Out" && outCarries(inf.team, o.week, o.sched);
+        if ((!injuries || carry0) && !r.playing && r.status === "out") { const avg = form === "recent" && hist.length ? mean(hist.slice(-K_RECENT)) : ppg; mu = avg || 0; } }
       else { const avg = form === "recent" && hist.length ? mean(hist.slice(-K_RECENT)) : ppg; proj = projKD[pid] || 0; mu = proj > 0 ? (avg === null ? proj : pw * proj + (1 - pw) * avg) : 0; }
       const wx = typeof o.wx === "function" && mu > 0 ? o.wx(pid, pos, inf.team) : null;
       if (wx && wx.pct) mu *= 1 - wx.pct;                          // negative pct: a boost (defenses in bad weather)
@@ -1392,11 +1408,12 @@
       const userOut = !!(o.out && o.out.has(String(pid)));             // not included by the user: never plays, next best starts
       // included players play as often as Sleeper's injury tag says (Questionable 78%, Doubtful 10%, Out 0%), every
       // simulated week on its own; with injuries off, every included player plays
-      const play = userOut || mu <= 0 ? 0 : injuries && nextWeek && inj in OP_PLAY ? OP_PLAY[inj] : 1;
+      const outCarry = injuries && nextWeek && inj === "Out" && outCarries(inf.team, o.week, o.sched);
+      const play = userOut || mu <= 0 ? 0 : outCarry ? OUT_CARRY : injuries && nextWeek && inj in OP_PLAY ? OP_PLAY[inj] : 1;
       const typical = Math.max(3, (pos === "QB" ? 0.35 : 0.5) * mu);
       let sd = typical;
       if (hist.length >= 2) { const m = mean(hist), v = hist.reduce((a, x) => a + (x - m) ** 2, 0) / (hist.length - 1), n = hist.length - 1; sd = Math.sqrt((n * v + SS_PRIOR_GAMES * typical * typical) / (n + SS_PRIOR_GAMES)); }
-      return { pid: String(pid), pos, name: inf.full_name || [inf.first_name, inf.last_name].filter(Boolean).join(" ") || pid, nfl: inf.team || "", injury: inj, proj, mu, sd, play, ppg, wx: wx && wx.pct ? wx : null, userOut };
+      return { pid: String(pid), pos, name: inf.full_name || [inf.first_name, inf.last_name].filter(Boolean).join(" ") || pid, nfl: inf.team || "", injury: inj, proj, mu, sd, play, ppg, wx: wx && wx.pct ? wx : null, userOut, outCarry };
     };
     // free agents: healthy players on no roster with a game that week, best first (they fill spots a roster can't)
     const owned = new Set(b.teams.flatMap((t) => t.players.map(String)));
@@ -2298,8 +2315,8 @@
   }
 
   const api = { API, POSITIONS, weeklyDefaultProj, opponentPicker, SOS_POS, dynastyRankings, ensureDynastyInputs, defenseRatings, scheduleStrength, sosRanges, loadDefenseData, sosColor, restOfSeasonRankings, SLOT_ACCEPTS, TIERS, liveNet, makeSampleNet, loadLeague, computeValues, bestLineup,
-    lineupStrength, rosterValue, powerRankings, analyzeTrade, earlyFinalWeek, nflWeekFinal, settleCurrentWeek, settleToFinishedWeek, recordWithWeek, loadWeekRows, weekPoints, weeklyRankings, kickerRankings, kickerPlayoffRankings, longKickBonus, kickerProfile, describeKicking, kickerPoints, loadLeagueHistory, analyzeSeasons, startSitOdds, STADIUMS, WX, INTERNATIONAL, weatherPenalty, loadSchedule, gameWeather, gameHours, awayFromHome, weekWeather, teamWeather, addKickoffs, gameLocked, computeDynasty, loadSeasonTotals, ageFactor, powerHistory, powerFinal, regularSeasonDone, powerScores, allPlayThrough, standingsThrough, evaluateTrade, tradeBalance, tradeSuggestions, projPoints, tierFor, zscores,
-    settings: { BLEND_2027, ROS_OUT_CREDITS, BENCH_CREDIT, BENCH_COUNT, DONE_WEIGHT, FULL_GAMES, BYE_CREDIT, WAIVER_RANK, STAR_POWER, STREAM_DISCOUNT, ROSTER_WEEKS, QUESTIONABLE, DOUBTFUL, WEEKLY_PROJ, RECENT_GAMES } };
+    lineupStrength, rosterValue, powerRankings, analyzeTrade, earlyFinalWeek, nflWeekFinal, settleCurrentWeek, outCarries, settleToFinishedWeek, recordWithWeek, loadWeekRows, weekPoints, weeklyRankings, kickerRankings, kickerPlayoffRankings, longKickBonus, kickerProfile, describeKicking, kickerPoints, loadLeagueHistory, analyzeSeasons, startSitOdds, STADIUMS, WX, INTERNATIONAL, weatherPenalty, loadSchedule, gameWeather, gameHours, awayFromHome, weekWeather, teamWeather, addKickoffs, gameLocked, computeDynasty, loadSeasonTotals, ageFactor, powerHistory, powerFinal, regularSeasonDone, powerScores, allPlayThrough, standingsThrough, evaluateTrade, tradeBalance, tradeSuggestions, projPoints, tierFor, zscores,
+    settings: { OUT_CARRY, BLEND_2027, ROS_OUT_CREDITS, BENCH_CREDIT, BENCH_COUNT, DONE_WEIGHT, FULL_GAMES, BYE_CREDIT, WAIVER_RANK, STAR_POWER, STREAM_DISCOUNT, ROSTER_WEEKS, QUESTIONABLE, DOUBTFUL, WEEKLY_PROJ, RECENT_GAMES } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SleeperCore = api;
 })(typeof self !== "undefined" ? self : this);
