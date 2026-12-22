@@ -176,12 +176,14 @@ table.stt th[scope=row]{text-transform:none;letter-spacing:0;font-size:13px;colo
 .stx{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:700px){.stx{grid-template-columns:1fr 1fr}}
 .lineEdit{min-height:0;padding:0 4px;font-size:11px;font-weight:600;text-transform:none;letter-spacing:0;background:none;border:none;color:var(--accent);text-decoration:underline;cursor:pointer}
+.benchBtn{margin-top:8px;min-height:34px;padding:4px 12px;font-size:13px;font-weight:600}
+table.bench{margin-top:6px;opacity:.9}
 </style>
 <script>
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-21e";
+  var MINE = "2026-12-21f";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -193,7 +195,7 @@ table.stt th[scope=row]{text-transform:none;letter-spacing:0;font-size:13px;colo
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-21e"></script>
+<script src="leagues.js?v=2026-12-21f"></script>
 <style>
 .stabs{display:flex;gap:6px;margin:12px 0 4px}.stabs a{padding:8px 16px;border-radius:999px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;background:var(--surface)}
 #wxRow[hidden]{display:none}
@@ -284,16 +286,16 @@ tr.drow td{background:var(--surface-2);white-space:normal;text-align:left;paddin
   </div>
   <section class="panel explain">
     <div><b>What it answers.</b> If your league lets top seeds pick their playoff opponent, who do you have the best chance to beat? Pick your team and the week, check the teams you could pick, and each gets your chance to win. Tap one for the key numbers and their lineup, and to mark anyone out; your lineup sits once at the top.</div>
-    <div><b>Lineups.</b> Every team plays its best lineup from today's roster, by expected points. A team with nobody for a spot (no kicker, or its only QB out or on bye) picks up the best healthy free agent there, flagged; free agents never replace a starter. <b>Marking players out:</b> open your lineup or tap an opponent, then untick any starter you think won't play. The next best player on that roster takes the spot (a free agent only if nobody on the roster fits), and every win % updates. Your picks stay for this league until you tap × on a name or Clear all. Rosters can still change before the week.</div>
+    <div><b>Lineups.</b> Every team plays its best lineup from today's roster, by expected points. A team with nobody for a spot (no kicker, or its only QB out or on bye) picks up the best healthy free agent there, flagged; free agents never replace a starter. <b>Marking players out:</b> open your lineup or tap an opponent, then untick any starter you think won't play, or tap Show bench to untick a bench player so he can't fill in. The next best player on that roster takes the spot (a free agent only if nobody on the roster fits), and every win % updates. Your picks stay for this league until you tap × on a name or Clear all. Rosters can still change before the week.</div>
     <div><b>Expected points</b> are the same as weekly Player Rankings: Sleeper's projection blended with his points per game played, this season or his last 3 games, in your scoring, so injured weeks don't drag a player down. The slider sets the blend (it starts at the Player Rankings default for the week) and every team's best lineup is re-picked from it. Reset goes back to the default. A week counts in the averages as soon as its last NFL game is final (after Monday night), and "next" moves to the following week then, without waiting for Sleeper's Tuesday update.</div>
     <div><b>The simulation.</b> 10,000 weeks per matchup. Each starter scores a random amount around his expected points, with a spread from how much his scoring has swung this season (a typical swing for his position if he has few games). Win % is the share of weeks you outscore them, a tie counting half. Your same simulated weeks are used against every opponent, so the comparison is fair.</div>
     <div><b>Next week only:</b> Questionable players play 78% of the time and Doubtful 10%, and with Weather on, the forecast for outdoor games lowers expected points (and raises defenses' a little). Later weeks use projections only.</div>
     <div><b>Columns.</b> Projected is the simulated average, Range a bad week to a good week (1 in 10 either side), and Margin your average winning margin. Lineup's season avg is for context only.</div>
-    <div><b>The six numbers.</b> Tap a team for: your win chance (with the sim's own margin of error, about ±1 point, so a 1-point gap between two teams is a tie), your average margin with the middle half of outcomes, how often the game is decided by 5 or fewer, their week-to-week swing (standard deviation) next to yours, how often they score over a line you set (140 to start; tap edit) next to how often you do, and the safe score: what you need to beat them 9 weeks in 10. A boom-or-bust opponent is riskier when you're the favorite.</div>
+    <div><b>The six numbers.</b> Tap a team for: your win chance (with the sim's own margin of error, about ±1 point, so a 1-point gap between two teams is a tie), your average margin with the middle half of outcomes, how often the game is decided by 5 or fewer, their week-to-week swing (standard deviation) next to yours, how often they score over a line you set (140 to start) and under another (120 to start), each next to how often you do; tap edit to change either line. A boom-or-bust opponent is riskier when you're the favorite.</div>
     <div><b>Playoff teams</b> come from Sleeper's bracket once there is one, before that from the standings. You can check or uncheck anyone.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-21e"></script>
+<script src="sleeper-core.js?v=2026-12-21f"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -302,7 +304,7 @@ const saved = store.get("oddsLeague"); if (saved) $("leagueId").value = saved;
 function status(kind, text) { $("status").innerHTML = text ? `<div class="banner ${kind}">${esc(text)}</div>` : ""; }
 const API = "https://api.sleeper.app/v1";
 let B = null, NET = null, POINTS = {}, DONE = 0, PROJ = {}, SCHED = {}, WXW = {}, WB = null, RES = null, notes = [];
-const S = { team: null, week: null, opps: new Set(), wx: store.get("ssWeather") !== "0", open: new Set(), out: new Set(), meOpen: store.get("pickMeOpen") !== "0", form: "season", pw: null, line: +store.get("pickLine") || 140 };   // pw null: the week's default mix
+const S = { team: null, week: null, opps: new Set(), wx: store.get("ssWeather") !== "0", open: new Set(), out: new Set(), meOpen: store.get("pickMeOpen") !== "0", form: "season", pw: null, line: +store.get("pickLine") || 140, low: +store.get("pickLow") || 120, bench: new Set() };   // pw null: the week's default mix
 // players you mark out, kept per league until you clear them
 const outKey = () => `pickOut:${B.leagueId}:${B.season}`;
 const saveOut = () => store.set(outKey(), JSON.stringify([...S.out]));
@@ -366,7 +368,7 @@ async function compute() {
   if (S.wx && w === B.cw) ensureWeather();
   status(notes.length ? (SAMPLE ? "sample" : "note") : "", notes.join(" "));
   RES = SleeperCore.opponentPicker(B, { week: w, projRows: PROJ[w], points: POINTS, done: DONE, me: S.team, opps: [...S.opps],
-    projWeight: mixPw(), form: S.form, line: S.line, wx: wxFor, out: S.out });
+    projWeight: mixPw(), form: S.form, line: S.line, low: S.low, wx: wxFor, out: S.out });
   draw();
 }
 const f1 = (x) => x.toFixed(1);
@@ -400,7 +402,7 @@ function lineupTable(T, title) {
   const box = (p, on) => p.fa ? `<span class="nobox" title="Free agent"></span>` : `<input type="checkbox" class="plays" data-pid="${esc(p.pid)}"${on ? " checked" : ""} aria-label="${esc(p.name)} plays">`;
   return `<div><h4>${esc(title)}</h4><table><tbody>${rows.map((p) => `<tr><td><label class="pl">${box(p, true)}<span><span class="ps">${p.pos}</span>${esc(p.name)} <small class="hint">${esc(p.nfl)}${p.fa ? " · from waivers" : ""}${p.injury ? " · " + esc(p.injury) : ""}${p.wx ? ` · ${p.wx.pct > 0 ? "−" : "+"}${Math.round(Math.abs(p.wx.pct) * 100)}% weather` : ""}</small></span></label></td><td class="n">${f1(p.mu)}</td></tr>`).join("")}
     ${outRows.map((p) => `<tr class="outp"><td><label class="pl">${box(p, false)}<span><span class="ps">${p.pos}</span>${esc(p.name)} <small class="hint">${esc(p.nfl)} · marked out</small></span></label></td><td class="n">0.0</td></tr>`).join("")}
-    <tr><td><b>Expected</b></td><td class="n"><b>${f1(T.expected)}</b></td></tr></tbody></table></div>`;
+    <tr><td><b>Expected</b></td><td class="n"><b>${f1(T.expected)}</b></td></tr></tbody></table>${benchRows(T)}</div>`;
 }
 // the numbers that matter most for a pick, from the 10,000 simulated weeks
 function statsTable(me, r) {
@@ -410,9 +412,20 @@ function statsTable(me, r) {
     ["Average margin", sg(r.margin), `Middle half of weeks: ${sg(r.marginStats.p25)} to ${sg(r.marginStats.p75)}`],
     ["Close game", pc(r.close), "Decided by 5 points or fewer"],
     ["Week-to-week swing", `±${f1(r.stats.sd)}`, `Theirs; yours is ±${f1(me.stats.sd)}. Bigger means more boom or bust`],
-    [`They score ${r.line}+`, pc(r.over), `You do ${pc(me.over)} of the time`, true],
-    ["Safe score", f1(r.stats.p90), "Score this and you win 9 weeks in 10"]];
-  return `<div class="stx">${tiles.map(([k, v, n, edit]) => `<div class="tile"><span class="k">${k}${edit ? ` <button type="button" class="lineEdit" aria-label="Change the score line">edit</button>` : ""}</span><b>${v}</b><small>${esc(n)}</small></div>`).join("")}</div>`;
+    [`They score ${r.line}+`, pc(r.over), `You do ${pc(me.over)} of the time`, "line"],
+    [`They score under ${r.low}`, pc(r.under), `You do ${pc(me.under)} of the time`, "low"]];
+  return `<div class="stx">${tiles.map(([k, v, n, edit]) => `<div class="tile"><span class="k">${k}${edit ? ` <button type="button" class="lineEdit" data-which="${edit}" aria-label="Change this score line">edit</button>` : ""}</span><b>${v}</b><small>${esc(n)}</small></div>`).join("")}</div>`;
+}
+// everyone else on the roster: untick a bench player so he can't fill in either
+function benchRows(T) {
+  const order = (p) => ["QB", "RB", "WR", "TE", "K", "DEF"].indexOf(p.pos);
+  const inLu = new Set(T.lineup.map((p) => p.pid));
+  const bench = T.players.filter((p) => !inLu.has(p.pid) && !p.userOut).sort((a, b) => order(a) - order(b) || b.mu - a.mu);
+  if (!bench.length) return "";
+  const k = String(T.rid), open = S.bench.has(k);
+  return `<button type="button" class="benchBtn" data-rid="${esc(k)}" aria-expanded="${open}">${open ? "Hide" : "Show"} bench (${bench.length})</button>` + (open ? `<table class="bench"><tbody>${bench.map((p) => {
+    const sleeperOut = p.play <= 0 || p.mu <= 0;
+    return `<tr><td><label class="pl">${sleeperOut ? `<span class="nobox"></span>` : `<input type="checkbox" class="plays" data-pid="${esc(p.pid)}" checked aria-label="${esc(p.name)} available">`}<span><span class="ps">${p.pos}</span>${esc(p.name)} <small class="hint">${esc(p.nfl)}${p.injury ? " · " + esc(p.injury) : ""}${sleeperOut ? " · not playing" : ""}</small></span></label></td><td class="n">${f1(p.mu)}</td></tr>`; }).join("")}</tbody></table>` : "");
 }
 function drawOut() {
   const names = {};
@@ -512,11 +525,16 @@ function playsChange(e) {
 }
 $("opBody").addEventListener("change", playsChange);
 $("opBody").addEventListener("click", (e) => {
-  if (!e.target.closest(".lineEdit")) return;
-  const v = prompt("Score line for the \"score X+\" stat:", S.line);
+  const bt = e.target.closest(".benchBtn");
+  if (bt) { const k = bt.dataset.rid; if (S.bench.has(k)) S.bench.delete(k); else S.bench.add(k); draw(); return; }
+  const ed = e.target.closest(".lineEdit"); if (!ed) return;
+  const lowLine = ed.dataset.which === "low";
+  const v = prompt(lowLine ? "Score line for the \"score under X\" stat:" : "Score line for the \"score X+\" stat:", lowLine ? S.low : S.line);
   if (v === null) return;
   const n = Math.round(+v);
-  if (n > 0 && n < 1000) { S.line = n; store.set("pickLine", String(n)); later(); }
+  if (!(n > 0 && n < 1000)) return;
+  if (lowLine) { S.low = n; store.set("pickLow", String(n)); } else { S.line = n; store.set("pickLine", String(n)); }
+  later();
 });
 $("meLu").addEventListener("change", playsChange);
 $("meToggle").addEventListener("click", () => { S.meOpen = !S.meOpen; store.set("pickMeOpen", S.meOpen ? "1" : "0"); draw(); });
