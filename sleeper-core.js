@@ -1376,18 +1376,23 @@
     }
     const histOf = (pid) => { const h = []; for (let w = 1; w <= o.done; w++) { const x = o.points[w] && o.points[w][pid]; if (x && x.played) h.push(num(x.pts)); } return h; };
     const nextWeek = o.week === b.cw;
+    const injuries = o.injuries !== false;
     const player = (pid) => {
       const inf = info(pid), pos = mainPos(inf);
       if (!pos || !Object.values(SLOT_ACCEPTS).some((a) => a.includes(pos))) return null;
       const hist = histOf(pid), ppg = hist.length ? mean(hist) : null;
       let mu, proj;
-      if (byPid[pid]) { const r = byPid[pid]; proj = r.proj || 0; mu = r.playing ? r.score : 0; }
+      if (byPid[pid]) { const r = byPid[pid]; proj = r.proj || 0; mu = r.playing ? r.score : 0;
+        // injuries off: a player with a game but no projection (Sleeper zeroes injured players) plays at his average
+        if (!injuries && !r.playing && r.status === "out") { const avg = form === "recent" && hist.length ? mean(hist.slice(-K_RECENT)) : ppg; mu = avg || 0; } }
       else { const avg = form === "recent" && hist.length ? mean(hist.slice(-K_RECENT)) : ppg; proj = projKD[pid] || 0; mu = proj > 0 ? (avg === null ? proj : pw * proj + (1 - pw) * avg) : 0; }
       const wx = typeof o.wx === "function" && mu > 0 ? o.wx(pid, pos, inf.team) : null;
       if (wx && wx.pct) mu *= 1 - wx.pct;                          // negative pct: a boost (defenses in bad weather)
       const inj = inf.injury_status || "";
-      const userOut = !!(o.out && o.out.has(String(pid)));             // marked out by the user: never plays, next best starts
-      const play = userOut || mu <= 0 ? 0 : nextWeek && inj in OP_PLAY ? OP_PLAY[inj] : 1;
+      const userOut = !!(o.out && o.out.has(String(pid)));             // not included by the user: never plays, next best starts
+      // included players play as often as Sleeper's injury tag says (Questionable 78%, Doubtful 10%, Out 0%), every
+      // simulated week on its own; with injuries off, every included player plays
+      const play = userOut || mu <= 0 ? 0 : injuries && nextWeek && inj in OP_PLAY ? OP_PLAY[inj] : 1;
       const typical = Math.max(3, (pos === "QB" ? 0.35 : 0.5) * mu);
       let sd = typical;
       if (hist.length >= 2) { const m = mean(hist), v = hist.reduce((a, x) => a + (x - m) ** 2, 0) / (hist.length - 1), n = hist.length - 1; sd = Math.sqrt((n * v + SS_PRIOR_GAMES * typical * typical) / (n + SS_PRIOR_GAMES)); }
@@ -1398,7 +1403,7 @@
     const faIds = new Set();
     for (const r of wr.rows) if (!owned.has(r.pid)) faIds.add(r.pid);
     for (const pid of Object.keys(projKD)) if (!owned.has(pid)) faIds.add(pid);
-    const FA = [...faIds].map(player).filter((p) => p && p.mu > 0 && p.play >= 1 && !p.injury).map((p) => ({ ...p, fa: true })).sort((x, y) => y.mu - x.mu);
+    const FA = [...faIds].map(player).filter((p) => p && p.mu > 0 && p.play >= 1 && (!injuries || !p.injury)).map((p) => ({ ...p, fa: true })).sort((x, y) => y.mu - x.mu);
     // best lineup from the roster (tightest slots first, like bestLineup); a spot nobody on the roster can fill
     // gets the best free agent who fits it
     const fillLineup = (pool) => {
@@ -1472,7 +1477,7 @@
         close: close / sims, up10: up10 / sims, down10: down10 / sims, over: over / sims, line, under: under / sims, low };
     });
     rows.sort((x, y) => y.win - x.win);
-    return { me: { ...me, ...meSummary }, rows, week: o.week, nextWeek, projWeight: pw, form, sims };
+    return { me: { ...me, ...meSummary }, rows, week: o.week, nextWeek, projWeight: pw, form, sims, injuries };
   }
 
   /* ---------------- weather (Start or Sit) ----------------
