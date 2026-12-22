@@ -181,7 +181,7 @@ table.stt th[scope=row]{text-transform:none;letter-spacing:0;font-size:13px;colo
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-21d";
+  var MINE = "2026-12-21e";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -193,7 +193,7 @@ table.stt th[scope=row]{text-transform:none;letter-spacing:0;font-size:13px;colo
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-21d"></script>
+<script src="leagues.js?v=2026-12-21e"></script>
 <style>
 .stabs{display:flex;gap:6px;margin:12px 0 4px}.stabs a{padding:8px 16px;border-radius:999px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;background:var(--surface)}
 #wxRow[hidden]{display:none}
@@ -285,7 +285,7 @@ tr.drow td{background:var(--surface-2);white-space:normal;text-align:left;paddin
   <section class="panel explain">
     <div><b>What it answers.</b> If your league lets top seeds pick their playoff opponent, who do you have the best chance to beat? Pick your team and the week, check the teams you could pick, and each gets your chance to win. Tap one for the key numbers and their lineup, and to mark anyone out; your lineup sits once at the top.</div>
     <div><b>Lineups.</b> Every team plays its best lineup from today's roster, by expected points. A team with nobody for a spot (no kicker, or its only QB out or on bye) picks up the best healthy free agent there, flagged; free agents never replace a starter. <b>Marking players out:</b> open your lineup or tap an opponent, then untick any starter you think won't play. The next best player on that roster takes the spot (a free agent only if nobody on the roster fits), and every win % updates. Your picks stay for this league until you tap × on a name or Clear all. Rosters can still change before the week.</div>
-    <div><b>Expected points</b> are the same as weekly Player Rankings: Sleeper's projection blended with his points per game played, this season or his last 3 games, in your scoring, so injured weeks don't drag a player down. The slider sets the blend (it starts at the Player Rankings default for the week) and every team's best lineup is re-picked from it. Reset goes back to the default.</div>
+    <div><b>Expected points</b> are the same as weekly Player Rankings: Sleeper's projection blended with his points per game played, this season or his last 3 games, in your scoring, so injured weeks don't drag a player down. The slider sets the blend (it starts at the Player Rankings default for the week) and every team's best lineup is re-picked from it. Reset goes back to the default. A week counts in the averages as soon as its last NFL game is final (after Monday night), and "next" moves to the following week then, without waiting for Sleeper's Tuesday update.</div>
     <div><b>The simulation.</b> 10,000 weeks per matchup. Each starter scores a random amount around his expected points, with a spread from how much his scoring has swung this season (a typical swing for his position if he has few games). Win % is the share of weeks you outscore them, a tie counting half. Your same simulated weeks are used against every opponent, so the comparison is fair.</div>
     <div><b>Next week only:</b> Questionable players play 78% of the time and Doubtful 10%, and with Weather on, the forecast for outdoor games lowers expected points (and raises defenses' a little). Later weeks use projections only.</div>
     <div><b>Columns.</b> Projected is the simulated average, Range a bad week to a good week (1 in 10 either side), and Margin your average winning margin. Lineup's season avg is for context only.</div>
@@ -293,7 +293,7 @@ tr.drow td{background:var(--surface-2);white-space:normal;text-align:left;paddin
     <div><b>Playoff teams</b> come from Sleeper's bracket once there is one, before that from the standings. You can check or uncheck anyone.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-21d"></script>
+<script src="sleeper-core.js?v=2026-12-21e"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -473,6 +473,7 @@ async function go(sample) {
     NET = sample ? SleeperCore.makeSampleNet() : SleeperCore.liveNet;
     B = await SleeperCore.loadLeague(NET, sample ? "sample" : id, (t, i, n) => { steps = n + 1; SleeperLeagues.progress(t, i, steps); });
     PROJ = {}; POINTS = {}; WXW = {};
+    await SleeperCore.settleCurrentWeek(NET, B);          // after Monday night the finished week counts and "next" moves on
     DONE = Math.min(B.cw - 1, B.lastWeek);
     SleeperLeagues.progress("Reading every week's player stats…", steps, steps);
     const wks = Array.from({ length: Math.max(0, DONE) }, (_, i) => i + 1);
