@@ -184,7 +184,7 @@ table.bench{margin-top:6px;opacity:.9}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-24a";
+  var MINE = "2026-12-24b";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -196,7 +196,7 @@ table.bench{margin-top:6px;opacity:.9}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-24a"></script>
+<script src="leagues.js?v=2026-12-24b"></script>
 <style>
 .stabs{display:flex;gap:6px;margin:12px 0 4px}.stabs a{padding:8px 16px;border-radius:999px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;background:var(--surface)}
 #wxRow[hidden]{display:none}
@@ -244,8 +244,8 @@ tr.drow td{background:var(--surface-2);white-space:normal;text-align:left;paddin
 <div class="wrap">
   <header>
     <h1>Playoff Tools</h1>
-    <p class="sub">Playoff odds for the rest of the season, and the best opponent to pick if your league lets top seeds choose.</p>
-    <nav class="stabs" aria-label="Playoff Tools"><a href="odds.html">Odds Simulator</a><a href="picker.html" aria-current="page">Opponent Picker</a></nav>
+    <p class="sub">Playoff odds for the rest of the season, the best opponent to pick if your league lets top seeds choose, and the playoffs played out.</p>
+    <nav class="stabs" aria-label="Playoff Tools"><a href="odds.html">Odds Simulator</a><a href="picker.html" aria-current="page">Opponent Picker</a><a href="playoffs.html">Playoff Simulator</a></nav>
     <p class="sub">Pick your team and a playoff week, check the teams you could choose, and see your chance to beat each one, from 10,000 simulated matchups of both teams' best lineups. Untick anyone to leave him out, turn injury odds on or off, and choose how much projections or recent games count.</p>
   </header>
   <section class="panel" aria-label="League">
@@ -297,7 +297,7 @@ tr.drow td{background:var(--surface-2);white-space:normal;text-align:left;paddin
     <div><b>Playoff teams</b> are the teams still alive in Sleeper's bracket: a team drops off once it loses a playoff game, as soon as that week is final (after Monday night). Before there's a bracket, they come from the standings. You can check or uncheck anyone.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-24a"></script>
+<script src="sleeper-core.js?v=2026-12-24b"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
