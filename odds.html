@@ -133,7 +133,7 @@ td.out{white-space:normal;min-width:220px}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-24a";
+  var MINE = "2026-12-24b";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -145,15 +145,15 @@ td.out{white-space:normal;min-width:220px}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-24a"></script>
+<script src="leagues.js?v=2026-12-24b"></script>
 </head>
 <body data-autoload="off">
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html">Power Rankings</a><a href="odds.html" aria-current="page">Playoff Tools</a><a href="analysis.html">League Analysis</a><a href="hof.html">Hall of Fame</a></div></nav>
 <div class="wrap">
   <header>
     <h1>Playoff Tools</h1>
-    <p class="sub">Playoff odds for the rest of the season, and the best opponent to pick if your league lets top seeds choose.</p>
-    <nav class="stabs" aria-label="Playoff Tools"><a href="odds.html" aria-current="page">Odds Simulator</a><a href="picker.html">Opponent Picker</a></nav>
+    <p class="sub">Playoff odds for the rest of the season, the best opponent to pick if your league lets top seeds choose, and the playoffs played out.</p>
+    <nav class="stabs" aria-label="Playoff Tools"><a href="odds.html" aria-current="page">Odds Simulator</a><a href="picker.html">Opponent Picker</a><a href="playoffs.html">Playoff Simulator</a></nav>
     <p class="sub">Full simulation of your league: lineups, injuries, bye weeks and live scoring. Enter your Sleeper league ID and press Run.</p>
   </header>
   <section class="panel" aria-label="Settings">

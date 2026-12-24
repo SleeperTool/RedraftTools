@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playoff Tools: Playoff Simulator | Sleeper Tools</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2f4;--surface:#fff;--surface-2:#f6f8f9;--ink:#0f2230;--muted:#5b6f7c;--line:#d6dee3;--accent:#0d6b4d;--accent-ink:#fff;--accent-soft:#dff1ea;--warn-bg:#fff4d6;--warn-ink:#6b4a00;--bad-bg:#fde4e1;--bad-ink:#7a1d12;--display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;--body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c171f;--surface:#14232d;--surface-2:#192c38;--ink:#e8f0f4;--muted:#93a8b5;--line:#28404f;--accent:#3ec99a;--accent-ink:#06231a;--accent-soft:#123a2e;--warn-bg:#3a2f10;--warn-ink:#f2d78a;--bad-bg:#3d1a16;--bad-ink:#f5b3aa;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0c171f;--surface:#14232d;--surface-2:#192c38;--ink:#e8f0f4;--muted:#93a8b5;--line:#28404f;--accent:#3ec99a;--accent-ink:#06231a;--accent-soft:#123a2e;--warn-bg:#3a2f10;--warn-ink:#f2d78a;--bad-bg:#3d1a16;--bad-ink:#f5b3aa;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 var(--body)}
+.sitenav{background:var(--surface);border-bottom:1px solid var(--line)}
+.sitenav .in{max-width:1180px;margin:0 auto;padding:0 16px;display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.sitenav a{color:var(--ink);text-decoration:none;padding:12px;font-weight:600;font-size:15px;min-height:44px;display:inline-flex;align-items:center;border-bottom:3px solid transparent}
+.sitenav a.brand{font-family:var(--display);font-size:24px;margin-right:8px;color:var(--accent)}
+.sitenav a[aria-current="page"]{border-bottom-color:var(--accent)}
+@media all{.sitenav .in{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-right:28px;
+  -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+  .sitenav .in::-webkit-scrollbar{display:none}.sitenav a{flex:0 0 auto;padding:12px 10px;font-size:14px}.sitenav a.brand{font-size:20px;margin-right:2px}}
+.sitenav a.soon{color:var(--muted);font-weight:500;pointer-events:none}
+.sitenav a.soon::after{content:"soon";font-size:11px;margin-left:6px;padding:1px 6px;border-radius:99px;border:1px solid var(--line)}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 40px;display:flex;flex-direction:column;gap:16px}
+h1{font-family:var(--display);font-size:40px;line-height:1;margin:0;text-wrap:balance}
+.sub{color:var(--muted);margin:6px 0 0;max-width:64ch}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.row .grow{flex:2 1 260px}.row .sm{flex:1 1 130px}
+label.f{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+input[type=text],select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--surface-2);color:var(--ink);font:inherit}
+button{font:inherit;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);padding:8px 16px;cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-family:var(--display);font-size:22px;letter-spacing:.03em;font-weight:600;padding:6px 32px}
+button:disabled{opacity:.6;cursor:progress}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.hint{color:var(--muted);font-size:13px;margin:6px 0 0}
+.banner{border-radius:8px;padding:10px 12px;font-size:14px;margin-bottom:8px}
+.banner.error{background:var(--bad-bg);color:var(--bad-ink)}
+.banner.note{background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.banner.sample{background:var(--warn-bg);color:var(--warn-ink)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{text-align:right;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:8px 10px;font-weight:600;white-space:nowrap}
+th:nth-child(1),th:nth-child(2),td:nth-child(1),td:nth-child(2){text-align:left}
+td{padding:9px 10px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+td.tm{font-weight:600}
+td.last{font-family:var(--display);font-size:24px;font-weight:700;color:var(--accent)}
+tr.in td{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
+.explain{font-size:14px;color:var(--muted);display:flex;flex-direction:column;gap:6px}.explain b{color:var(--ink)}
+.controls{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:700px){.controls{grid-template-columns:1fr 1fr}.controls .wide{grid-column:1/-1}}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 12px}
+.tabs button{min-height:40px;padding:4px 16px;font-weight:700;font-family:var(--display);font-size:20px;letter-spacing:.03em}
+.tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.pos{display:inline-block;min-width:30px;text-align:center;font-size:11px;font-weight:700;border-radius:4px;padding:2px 4px;margin-right:6px;color:#fff;vertical-align:1px}
+.pos.QB{background:#c2410c}.pos.RB{background:#0f766e}.pos.WR{background:#1d4ed8}.pos.TE{background:#7c3aed}
+.inj{font-size:11px;font-weight:700;color:var(--bad-ink);background:var(--bad-bg);border-radius:4px;padding:1px 5px;margin-left:4px}
+.inj.q{color:var(--warn-ink);background:var(--warn-bg)}
+.rk td.pn{white-space:normal;text-align:left;font-weight:600;min-width:150px}
+.rk td.pn small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.rk td.own{text-align:left;white-space:normal;min-width:110px;font-size:14px}
+.rk th.own{text-align:left}
+.rk td.own.fa{color:var(--muted);font-style:italic}
+.rk td.sc{font-family:var(--display);font-size:22px;font-weight:700;color:var(--accent)}
+.rk td.res small{display:block;color:var(--muted);font-size:12px}
+.rk tr.mine td{background:color-mix(in srgb,var(--accent-soft) 55%,transparent)}
+.rk tr.off td{color:var(--muted)}
+.rk tr.off td.sc{color:var(--muted);font-size:14px;font-family:var(--body)}
+.rk td.n0{color:var(--muted)}
+.own-sm{display:none}
+@media(max-width:700px){.rk th.own,.rk td.own{display:none}.own-sm{display:block;color:var(--ink);opacity:.8}.rk td,.rk th{padding:8px 4px}.rk th{font-size:11px;letter-spacing:.03em}
+  .rk td.pn{min-width:0;font-size:15px}.rk td.sc{font-size:19px}.rk .pos{display:none}.rk td:first-child{padding-left:0}
+  .tabs button{padding:4px 12px;font-size:18px;flex:1 1 0}.panel.rkp{padding:12px 10px}}
+.more{display:flex;justify-content:center;margin-top:12px}
+th button.sort{background:none;border:0;padding:4px 0;min-height:32px;font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:3px}
+th button.sort .arr{opacity:0;font-size:10px}th button.sort:hover .arr{opacity:.45}
+th[aria-sort] button.sort{color:var(--ink)}th[aria-sort] button.sort .arr{opacity:1}
+@media(max-width:700px){th button.sort{gap:1px}th:not([aria-sort]) button.sort .arr{display:none}}
+.mix{display:grid;grid-template-columns:1fr 1fr auto;gap:12px 20px;align-items:end;margin-top:14px}
+@media(max-width:700px){.mix{grid-template-columns:1fr}.mix button{justify-self:start}}
+.sl{display:grid;grid-template-columns:1fr 52px;align-items:center;column-gap:10px}.sl label{grid-column:1/-1}
+.sl input[type=range]{width:100%;min-height:36px;accent-color:var(--accent)}
+.sl output{font-family:var(--display);font-size:24px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+
+/* start or sit */
+.ss-viz{--s1:#257de0;--s2:#f47230;--s3:#00b894;--empty:var(--line)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .ss-viz{--s1:#338ced;--s2:#e76624;--s3:#00a888}}
+:root[data-theme="dark"] .ss-viz{--s1:#338ced;--s2:#e76624;--s3:#00a888}
+.ss-opts{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:700px){.ss-opts{grid-template-columns:1fr 1fr}.ss-opts .wide{grid-column:1/-1}}
+.switch{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;cursor:pointer;margin-top:12px;flex-wrap:wrap}
+.switch input{appearance:none;-webkit-appearance:none;width:46px;height:26px;border-radius:99px;background:var(--line);position:relative;cursor:pointer;margin:0;transition:background .2s;flex:0 0 auto}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .2s}
+.switch input:checked{background:var(--accent)}.switch input:checked::after{left:23px}
+.switch small{font-weight:500;color:var(--muted);font-size:13px}
+.two-col{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.two-col{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
+h2{font-family:var(--display);font-size:26px;margin:0 0 8px}
+h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:14px 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;min-height:40px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--c,var(--accent));background:var(--surface-2);color:var(--ink);border-radius:99px;padding:3px 4px 3px 10px;font-size:14px;font-weight:600;min-height:36px}
+.chip i{width:10px;height:10px;border-radius:50%;background:var(--c);display:inline-block}
+.chip button{min-height:28px;width:28px;padding:0;border-radius:50%;border:0;background:transparent;font-size:18px;line-height:1;color:var(--muted)}
+.chips .empty{color:var(--muted);font-size:14px}
+.plist{border:1px solid var(--line);border-radius:8px;max-height:340px;overflow:auto}
+.prow{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:6px 10px;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;text-align:left;cursor:pointer;color:var(--ink)}
+.prow:first-child{border-top:0}
+.prow:hover:not(:disabled){background:var(--surface-2)}
+.prow[aria-pressed="true"]{background:color-mix(in srgb,var(--accent-soft) 70%,transparent)}
+.prow:disabled{opacity:.45;cursor:not-allowed}
+.prow .nm{flex:1 1 auto;min-width:0;font-weight:600}
+.prow .nm small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.prow .val{font-family:var(--display);font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.prow .ck{width:22px;height:22px;border-radius:6px;border:2px solid var(--line);display:inline-flex;align-items:center;justify-content:center;font-size:14px;flex:0 0 auto}
+.prow[aria-pressed="true"] .ck{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.rule{font-size:13px;color:var(--muted);margin:8px 0 0}
+.result{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.donut{width:220px;height:220px;max-width:100%}
+.donut circle.seg{fill:none;stroke-width:30;transition:stroke-dasharray .5s ease,stroke-dashoffset .5s ease;cursor:pointer}
+.donut circle.track{fill:none;stroke:var(--empty);stroke-width:30}
+.donut text{pointer-events:none}.donut .big{font-family:var(--display);font-size:46px;font-weight:700;fill:var(--ink)}
+.donut .lab{font-size:13px;fill:var(--muted)}
+@media(prefers-reduced-motion:reduce){.donut circle.seg{transition:none}}
+.verdict{font-family:var(--display);font-size:28px;font-weight:700;line-height:1.15;max-width:30ch;text-wrap:balance}
+.verdict.muted{color:var(--muted);font-size:22px}
+.legend{display:flex;flex-direction:column;gap:6px;width:100%;max-width:420px}
+.legend .li{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);text-align:left}
+.legend .li.hot{background:var(--surface-2)}
+.legend .sw{width:14px;height:14px;border-radius:4px;background:var(--c);flex:0 0 auto}
+.legend .nm{flex:1 1 auto;font-weight:600}
+.legend .pc{font-family:var(--display);font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.tag{font-size:11px;font-weight:700;letter-spacing:.05em;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+.tag.start{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.cmp td.pn{text-align:left;white-space:normal;font-weight:600}
+.cmp td.pn small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.cmp td.sc{font-family:var(--display);font-size:20px;font-weight:700;color:var(--accent)}
+.cmp .sw{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:6px}
+@media(max-width:700px){.cmp td.sc s{display:none}.cmp .hide-sm{display:none}.cmp td,.cmp th{padding:8px 5px}}
+.wxb{display:inline-block;font-size:11px;font-weight:700;border-radius:4px;padding:1px 6px;margin-left:4px;background:var(--warn-bg);color:var(--warn-ink);vertical-align:1px}
+.wxb.calm{background:var(--surface-2);color:var(--muted);border:1px solid var(--line);font-weight:600}
+.cmp td.wx{text-align:left;white-space:normal;font-size:13px;min-width:110px}
+.cmp td.sc s{color:var(--muted);font-family:var(--body);font-size:12px;font-weight:500;margin-right:4px}
+.search{margin-top:6px;width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--surface-2);color:var(--ink);font:inherit}
+.mebarRow{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+#meToggle{min-height:36px;padding:4px 12px;font-size:13px;font-weight:600}
+.lus.one{grid-template-columns:1fr;max-width:520px;margin:8px 0 4px}
+label.pl{display:flex;align-items:flex-start;gap:8px;cursor:pointer}
+label.pl input.plays{width:18px;height:18px;margin:2px 0 0;flex:0 0 auto;accent-color:var(--accent)}
+.nobox{width:18px;flex:0 0 18px}
+tr.outp td{color:var(--muted)}tr.outp .pl > span{text-decoration:line-through;text-decoration-thickness:1px}
+.outbox{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{min-height:32px;padding:3px 10px;font-size:13px;border-radius:999px}
+.linkish{min-height:32px;padding:3px 8px;font-size:13px;background:none;border:none;color:var(--accent);font-weight:600;text-decoration:underline}
+.sdv{display:block;font-size:12px;color:var(--muted);font-weight:500}
+.stx{margin:4px 0 14px}.stx h4{margin:0 0 6px}
+table.stt{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+table.stt th,table.stt td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+table.stt th[scope=row]{text-align:left;font-weight:600}table.stt thead th{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+table.stt td.nt{text-align:left;color:var(--muted);white-space:normal;font-size:12px}
+.stx .hint{margin:8px 0 0}
+/* the opened row stays on screen while the results table scrolls sideways on a phone */
+@media(max-width:700px){tr.drow > td > .stx, tr.drow > td > .lus{position:sticky;left:0;width:calc(100vw - 70px);max-width:calc(100vw - 70px)}
+  table.stt th, table.stt td{padding:5px 4px}table.stt td.nt, table.stt th.hs{display:none}}
+table.stt th[scope=row]{text-transform:none;letter-spacing:0;font-size:13px;color:var(--ink)}
+.stx{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:4px 0 14px}
+@media(max-width:700px){.stx{grid-template-columns:1fr 1fr}}
+.stx .tile{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:1px}
+.stx .tile .k{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.stx .tile b{font-family:var(--display);font-size:24px;font-variant-numeric:tabular-nums}
+.stx .tile small{font-size:12px;color:var(--muted);line-height:1.3}
+.mixrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;gap:12px;align-items:end;margin-top:12px}
+@media(max-width:600px){.mixrow{grid-template-columns:1fr auto}.mixrow .sl{grid-column:1/-1;grid-row:2}}
+.mixrow .sl label{display:flex;justify-content:space-between;gap:8px}
+.mixrow .sl{display:block;min-width:0}.mixrow .sl input{display:block;width:100%;max-width:none;margin:0;padding:0;min-height:36px;accent-color:var(--accent)}
+#resetW{min-height:40px;padding:4px 12px}
+.stx{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:700px){.stx{grid-template-columns:1fr 1fr}}
+.lineEdit{min-height:0;padding:0 4px;font-size:11px;font-weight:600;text-transform:none;letter-spacing:0;background:none;border:none;color:var(--accent);text-decoration:underline;cursor:pointer}
+.benchBtn{margin-top:8px;min-height:34px;padding:4px 12px;font-size:13px;font-weight:600}
+table.bench{margin-top:6px;opacity:.9}
+.switches{display:flex;flex-wrap:wrap;gap:10px 24px;margin-top:10px}
+</style>
+<script>
+/* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
+   copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
+(function () {
+  var MINE = "2026-12-24b";
+  try {
+    fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
+      if (!v || !v.version || v.version === MINE) return;
+      var u = new URL(location.href);
+      if (u.searchParams.get("v") === v.version) return;          // already tried: don't loop
+      u.searchParams.set("v", v.version);
+      location.replace(u.toString());
+    }).catch(function () {});
+  } catch (e) {}
+})();
+</script>
+<script src="leagues.js?v=2026-12-24b"></script>
+<style>
+.stabs{display:flex;gap:6px;margin:12px 0 4px}.stabs a{padding:8px 16px;border-radius:999px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;background:var(--surface)}
+#wxRow[hidden]{display:none}
+.stabs a[aria-current="page"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.op-opts{display:grid;gap:12px;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+@media(max-width:600px){.op-opts{grid-template-columns:1fr}}
+.oplist{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;margin-top:8px}
+.oplist label{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);cursor:pointer;min-height:44px;font-weight:600}
+.oplist label small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.oplist input{width:18px;height:18px;flex:none;accent-color:var(--accent)}
+@media(max-width:600px){.oplist{grid-template-columns:1fr 1fr;gap:5px}.oplist label{padding:6px 8px;gap:6px;font-size:14px;line-height:1.2}.oplist label .av{display:none}.oplist label small{font-size:11px}}
+.opbtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.opbtns button{min-height:36px;padding:6px 12px;font-size:14px}
+.mebar{display:flex;align-items:center;gap:12px;margin:0 0 12px}.mebar > span:last-child{min-width:0}
+.mebar b{font-family:var(--display);font-size:26px}
+.av{position:relative;display:inline-flex;flex:none;width:32px;height:32px;border-radius:50%;overflow:hidden;background:var(--line);vertical-align:middle}
+.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+.av i{display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-style:normal;font-size:12px;font-weight:700;color:var(--muted)}
+table.op{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+table.op th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:right;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.op th:first-child,table.op th:nth-child(2){text-align:left}
+table.op td{padding:10px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+table.op td.tm{text-align:left;white-space:normal}
+table.op td.tm .tw{display:flex;align-items:center;gap:8px;font-weight:700}
+table.op td.tm small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+table.op td.win{font-family:var(--display);font-size:24px;font-weight:700}
+table.op tr.best td{background:var(--accent-soft)}
+table.op tr.best td.win{color:var(--accent)}
+table.op tr.orow{cursor:pointer}
+table.op tr.orow:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.bar{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:4px;overflow:hidden;min-width:60px}
+.bar i{display:block;height:100%;background:var(--accent)}
+.flag{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:4px;margin:2px 4px 0 0;background:var(--warn-bg);color:var(--warn-ink)}
+tr.drow td{background:var(--surface-2);white-space:normal;text-align:left;padding:10px}
+.lus{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:600px){.lus{grid-template-columns:1fr}}
+.lus h4{margin:0 0 6px;font-size:15px}
+.lus table{width:100%;border-collapse:collapse;font-size:14px}
+.lus td{padding:4px 4px;border-bottom:1px solid var(--line);text-align:left}.lus td.n{text-align:right;font-variant-numeric:tabular-nums}
+.lus td .ps{display:inline-block;min-width:34px;font-size:11px;font-weight:700;color:var(--muted)}
+@media(max-width:600px){table.op .hs{display:none}table.op td.win{font-size:21px}}
+</style>
+<style>
+/* playoff simulator */
+table.ps{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+table.ps th,table.ps td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+table.ps th:nth-child(1),table.ps td:nth-child(1){text-align:left;white-space:normal}
+table.ps thead th{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+table.ps td.tm{display:flex;align-items:center;gap:10px;min-width:170px}
+table.ps td.tm small{display:block;color:var(--muted);font-size:12px}
+table.ps tr.out td{opacity:.45}
+table.ps td.p{position:relative;font-weight:600}
+table.ps td.p .bar{position:absolute;left:6px;right:6px;bottom:3px;height:3px;border-radius:2px;background:var(--line)}
+table.ps td.p .bar i{display:block;height:100%;border-radius:2px;background:var(--accent)}
+table.ps td.big{font-family:var(--display);font-size:22px;color:var(--accent)}
+.brk2{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(230px,1fr);gap:14px;overflow-x:auto;padding-bottom:6px}
+.brk2 .rd h3{margin:0 0 8px;font-size:15px}.brk2 .rd h3 small{color:var(--muted);font-weight:500}
+.game{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;overflow:hidden}
+.game button.side{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;width:100%;min-height:46px;padding:6px 10px;border:0;border-radius:0;background:none;text-align:left;font-size:14px}
+.game button.side + button.side{border-top:1px solid var(--line)}
+.game button.side.win{background:color-mix(in srgb, var(--accent) 14%, transparent);font-weight:700}
+.game button.side .pc{font-variant-numeric:tabular-nums;font-weight:700}
+.game button.side .sd{font-size:11px;color:var(--muted);font-weight:700;min-width:16px}
+.game button.side .lk{font-size:11px;color:var(--accent);font-weight:700;margin-left:6px}
+.game .gnote{font-size:12px;color:var(--muted);padding:4px 10px 6px}
+.byes{font-size:13px;color:var(--muted);margin:0 0 10px}
+.lockbox{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 10px}.lockbox[hidden]{display:none}
+.chip{min-height:32px;padding:3px 10px;font-size:13px;border-radius:999px}
+.linkish{min-height:32px;padding:3px 8px;font-size:13px;background:none;border:none;color:var(--accent);font-weight:600;text-decoration:underline}
+.mixrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;gap:12px;align-items:end;margin-top:12px}
+@media(max-width:600px){.mixrow{grid-template-columns:1fr auto}.mixrow .sl{grid-column:1/-1;grid-row:2}}
+.mixrow .sl label{display:flex;justify-content:space-between;gap:8px}
+.mixrow .sl{display:block;min-width:0}.mixrow .sl input{display:block;width:100%;max-width:none;margin:0;padding:0;min-height:36px;accent-color:var(--accent)}
+#resetW{min-height:40px;padding:4px 12px}
+.switches{display:flex;flex-wrap:wrap;gap:10px 24px;margin-top:10px}
+.av{width:34px;height:34px;border-radius:50%;overflow:hidden;position:relative;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;background:var(--line);font-size:12px;font-weight:700}
+.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+@media(max-width:600px){table.ps .hs{display:none}}
+</style>
+</head>
+<body>
+<nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html">Power Rankings</a><a href="odds.html" aria-current="page">Playoff Tools</a><a href="analysis.html">League Analysis</a><a href="hof.html">Hall of Fame</a></div></nav>
+<div class="wrap">
+  <header>
+    <h1>Playoff Tools</h1>
+    <p class="sub">Playoff odds for the rest of the season, the best opponent to pick if your league lets top seeds choose, and the playoffs played out.</p>
+    <nav class="stabs" aria-label="Playoff Tools"><a href="odds.html">Odds Simulator</a><a href="picker.html">Opponent Picker</a><a href="playoffs.html" aria-current="page">Playoff Simulator</a></nav>
+    <p class="sub">Plays out the rest of the season 5,000 times, top seeds picking their opponents, and gives every team's odds of each finish, plus the most likely bracket. Tap a team in the bracket to lock in a win and see the odds change.</p>
+  </header>
+  <section class="panel" aria-label="League">
+    <div class="row">
+      <div class="grow"><label class="f" for="leagueId">Sleeper league ID</label><input id="leagueId" type="text" inputmode="numeric" autocomplete="off" placeholder="e.g. 1326964109681385472"></div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button id="run" class="primary" type="button">Load league</button>
+      <button id="demo" type="button">Use sample data</button>
+    </div>
+  </section>
+  <section id="status" aria-live="polite"></section>
+  <div id="app" hidden>
+    <section class="panel" aria-label="Options">
+      <div class="mixrow" role="group" aria-label="Expected points mix">
+        <div><label class="f" for="form">Average</label><select id="form"><option value="season">Season average</option><option value="recent">Last 3 games</option></select></div>
+        <div class="sl"><label class="f" for="wProj"><span>Projection <b id="oProj"></b></span><span><span id="avgLab">Season average</span> <b id="oAvg"></b></span></label><input id="wProj" type="range" min="0" max="100" step="5"></div>
+        <button type="button" id="resetW">Reset</button>
+      </div>
+      <p class="hint" id="mixNote" style="margin:4px 0 0"></p>
+      <div class="switches"><label class="switch" id="wxRow"><input id="wxOn" type="checkbox" role="switch"> Weather <small>Next week only</small></label>
+        <label class="switch" id="injRow"><input id="injOn" type="checkbox" role="switch"> Injuries <small>Next week only</small></label></div>
+      <div id="fixedRow" hidden style="margin-top:12px"><label class="f" for="fixedSel">This round's matchups</label>
+        <select id="fixedSel"><option value="pick">Top seeds pick</option><option value="sleeper">As set in Sleeper</option></select></div>
+      <p class="hint" id="seedNote" style="margin-top:10px"></p>
+      <div id="outBox" class="lockbox" hidden><span class="hint">Not included (from the Opponent Picker):</span> <span id="outList"></span> <a class="linkish" href="picker.html">Change</a></div>
+    </section>
+    <section class="panel" aria-labelledby="oddsH">
+      <h2 id="oddsH">Playoff odds</h2>
+      <p class="lede" id="oddsLede"></p>
+      <div class="scroll"><table class="ps"><thead id="psHead"></thead><tbody id="psBody"></tbody></table></div>
+    </section>
+    <section class="panel" aria-labelledby="brH">
+      <h2 id="brH">Most likely bracket</h2>
+      <p class="lede" id="brLede"></p>
+      <div class="lockbox" id="lockBox" hidden><span class="hint">Locked:</span> <span id="lockList"></span> <button type="button" id="lockClear" class="linkish">Clear all</button></div>
+      <div class="brk2" id="bracket"></div>
+    </section>
+  </div>
+  <section class="panel explain">
+    <div><b>What it does.</b> Plays out the rest of the season 5,000 times and counts how often each team makes the playoffs, gets a bye, reaches each round and wins the title. Before the bracket exists, it plays the rest of the regular season first; once the playoffs start, finished games are locked in and only the games left are played.</div>
+    <div><b>Each game.</b> Every team's score comes from the Opponent Picker's model: its best lineup by expected points (Sleeper's projection blended with each player's average, set by the slider), each starter scoring a random amount around his expected points. Injuries and weather apply to next week only. Players you leave out in the Opponent Picker are left out here too. Later regular-season weeks reuse next week's projections.</div>
+    <div><b>Seeding.</b> Uses the seeding you set in the Odds Simulator: each seed by record (then points for) or by points, and which seeds get byes. Without one, seeds go by record and the top seeds get the byes the bracket needs. Ties in a week count half a win each way; a league with a weekly median game gets that win or loss too.</div>
+    <div><b>Top seeds pick.</b> Before each playoff round, the highest seed left picks the opponent it's likeliest to beat (its win chance over all 5,000 simulated weeks), then the next highest seed picks from who's left, and so on. If Sleeper already shows this round's matchups, you can use those instead.</div>
+    <div><b>Most likely bracket.</b> The expected seeds, each top seed's pick, and each game's likelier winner, with its win chance. Tap a team to lock in its win: every simulated season then gives it that game, and every number on the page updates. Tap it again, or × on a lock, to undo.</div>
+  </section>
+</div>
+<script src="sleeper-core.js?v=2026-12-24b"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+const saved = store.get("oddsLeague"); if (saved) $("leagueId").value = saved;
+function status(kind, text) { $("status").innerHTML = text ? `<div class="banner ${kind}">${esc(text)}</div>` : ""; }
+const API = "https://api.sleeper.app/v1", SIMS = 5000;
+let B = null, NET = null, POINTS = {}, PO_PTS = {}, DONE = 0, PROJ = {}, SCHED = {}, WXW = {}, WB = null, RES = null, SAMPLE = false, CTX = null;
+const S = { wx: store.get("ssWeather") !== "0", inj: store.get("pickInj") !== "0", form: "season", pw: null, locks: {}, fixed: "pick", out: new Set() };
+let timer = null;
+const later = () => { clearTimeout(timer); timer = setTimeout(compute, 60); };
+const pc = (x) => (x >= 0.9995 ? "100%" : x > 0 && x < 0.005 ? "<1%" : `${Math.round(x * 100)}%`);
+const team = (rid) => B.teams.find((t) => t.rid === rid) || { name: `Team ${rid}` };
+function avatar(t) {
+  const ini = String(t.name || "?").replace(/[^\p{L}\p{N} ]/gu, "").trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase() || "?";
+  return `<span class="av">${t.avatar ? `<img src="${esc(t.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}<i>${esc(ini)}</i></span>`;
+}
+const rec = (t) => `${t.wins}-${t.losses}${t.ties ? "-" + t.ties : ""}`;
+// expected points mix: projection vs. an average (season or last 3 games), default as in Player Rankings
+const defPw = () => SleeperCore.weeklyDefaultProj(B, B.cw, DONE);
+const mixPw = () => (S.pw === null ? defPw() : S.pw);
+function drawMix() {
+  const p = Math.round(mixPw() * 100), avg = S.form === "recent" ? "Last 3 games" : "Season average";
+  $("form").value = S.form; $("wProj").value = p; $("oProj").textContent = p + "%"; $("oAvg").textContent = 100 - p + "%"; $("avgLab").textContent = avg;
+  $("resetW").disabled = !(S.pw !== null || S.form !== "season");
+  $("mixNote").textContent = `Each player's expected points: ${p}% Sleeper projection, ${100 - p}% ${avg.toLowerCase()}. Every team's best lineup is re-picked from it each week.`;
+  $("wxOn").checked = S.wx; $("injOn").checked = S.inj;
+}
+// the Odds Simulator's seeding (each seed by record or points, which get byes), if it fits this league
+function seedSetup(n, R) {
+  let cfg = null; try { cfg = JSON.parse(store.get("oddsSeeds") || "null"); } catch (e) {}
+  const byeN = Math.max(0, 2 ** R - n);
+  if (Array.isArray(cfg) && cfg.length === n) return { rule: cfg.map((x) => (x.m === "P" ? "P" : "R")).join(""), byes: cfg.map((x, i) => (x.bye ? i + 1 : 0)).filter(Boolean), from: "odds" };
+  return { rule: "R".repeat(n), byes: Array.from({ length: byeN }, (_, i) => i + 1), from: "default" };
+}
+// seeds 1..n from standings with the rule; in a live bracket, kept only if they match Sleeper's playoff teams
+function seedsFrom(st, n, rule) {
+  const left = B.teams.map((t) => t.rid), out = [];
+  const pctOf = (r) => { const x = st[r], g = x.w + x.l + x.t || 1; return (x.w + 0.5 * x.t) / g; };
+  for (let i = 0; i < n && left.length; i++) { left.sort((a, c) => rule[i] === "P" ? st[c].pf - st[a].pf : pctOf(c) - pctOf(a) || st[c].pf - st[a].pf); out.push(left.shift()); }
+  return out;
+}
+async function setup() {
+  const st = B.league.settings || {}, n = +st.playoff_teams || 6, R = Math.max(1, Math.ceil(Math.log2(n)));
+  const pws = +st.playoff_week_start || B.regEnd + 1, roundWeeks = Array.from({ length: R }, (_, i) => pws + i);
+  const seed = seedSetup(n, R);
+  const standings = {}; for (const t of B.teams) standings[t.rid] = { w: t.wins, l: t.losses, t: t.ties, pf: t.pf };
+  // weeks final but not yet in Sleeper's standings (after Monday night, before Tuesday): add them from the scores
+  const gp = B.gp || 0, median = !!st.league_average_match;
+  for (let w = gp + 1; w <= Math.min(DONE, B.regEnd); w++) {
+    const rows = await NET.fetchJson(`${API}/league/${B.leagueId}/matchups/${w}`).catch(() => []) || [], by = {};
+    for (const r of rows) (by[r.matchup_id] = by[r.matchup_id] || []).push(r);
+    const sc = {}; for (const r of rows) sc[r.roster_id] = +r.points || 0;
+    for (const k in by) { const [a, c] = by[k]; if (!a || !c) continue; const A = standings[a.roster_id], C = standings[c.roster_id]; A.pf += sc[a.roster_id]; C.pf += sc[c.roster_id];
+      if (sc[a.roster_id] > sc[c.roster_id]) { A.w++; C.l++; } else if (sc[c.roster_id] > sc[a.roster_id]) { C.w++; A.l++; } else { A.t++; C.t++; } }
+    if (median && rows.length > 1) { const v = Object.values(sc).sort((x, y) => x - y), m = v.length / 2, med = v.length % 2 ? v[Math.floor(m)] : (v[m - 1] + v[m]) / 2;
+      for (const r in sc) { const T = standings[r]; if (!T) continue; if (sc[r] > med) T.w++; else if (sc[r] < med) T.l++; else T.t++; } }
+  }
+  const regLeft = []; for (let w = Math.max(DONE, gp) + 1; w <= B.regEnd; w++) regLeft.push(w);
+  const regSched = {};
+  await Promise.all(regLeft.map(async (w) => { const rows = await NET.fetchJson(`${API}/league/${B.leagueId}/matchups/${w}`).catch(() => []) || [], by = {};
+    for (const r of rows) if (r.matchup_id != null) (by[r.matchup_id] = by[r.matchup_id] || []).push(r.roster_id);
+    regSched[w] = Object.values(by).filter((x) => x.length === 2); }));
+  // the live bracket, once the regular season is over
+  let bracket = null, fixed = null, fixedRound = -1;
+  const inBracket = new Set(); for (const m of WB || []) for (const k of ["t1", "t2"]) if (typeof m[k] === "number") inBracket.add(m[k]);
+  if (DONE >= B.regEnd && inBracket.size) {
+    const gone = new Set();
+    for (const m of WB) {
+      if (m.p && m.p !== 1) continue;
+      if (typeof m.t1 !== "number" || typeof m.t2 !== "number") continue;
+      const wk = pws + (+m.r || 1) - 1; if (wk > DONE) continue;
+      const P = PO_PTS[wk] || {}, a = P[m.t1], c = P[m.t2];
+      const loser = a != null && c != null && a !== c ? (a > c ? m.t2 : m.t1) : m.l;
+      if (typeof loser === "number") gone.add(loser);
+    }
+    let seeds = seedsFrom(standings, n, seed.rule);
+    if (seeds.length !== inBracket.size || seeds.some((r) => !inBracket.has(r))) {     // Sleeper seeded differently: bye teams first, then by record
+      const r1 = new Set((WB || []).filter((m) => +m.r === 1).flatMap((m) => [m.t1, m.t2]));
+      const pctOf = (r) => { const x = standings[r], g = x.w + x.l + x.t || 1; return (x.w + 0.5 * x.t) / g; };
+      seeds = [...inBracket].sort((a, c) => (r1.has(a) - r1.has(c)) || pctOf(c) - pctOf(a) || standings[c].pf - standings[a].pf);
+      seed.from = seed.from === "odds" ? "sleeper" : seed.from;
+    }
+    const fromRound = roundWeeks.filter((w) => w <= DONE).length;
+    if (fromRound < R) {
+      const w = roundWeeks[fromRound], rows = await NET.fetchJson(`${API}/league/${B.leagueId}/matchups/${w}`).catch(() => []) || [], by = {};
+      for (const r of rows) if (r.matchup_id != null) (by[r.matchup_id] = by[r.matchup_id] || []).push(r.roster_id);
+      fixed = Object.values(by).filter((x) => x.length === 2); fixedRound = fromRound;
+    }
+    bracket = { seeds, alive: seeds.filter((r) => !gone.has(r)), fromRound };
+  }
+  // projections for next week and each playoff week still to play
+  const need = [B.cw, ...roundWeeks.filter((w) => w > DONE)].filter((w, i, a) => w <= 18 && a.indexOf(w) === i);
+  await Promise.all(need.map(async (w) => { if (!(w in PROJ)) PROJ[w] = B.proj[w] || (await SleeperCore.loadWeekRows(NET, B.season, w).catch(() => null)); }));
+  CTX = { n, R, roundWeeks, seed, standings, median, regLeft, regSched, bracket, fixed, fixedRound };
+}
+function wxFor(pid, pos, tm) {
+  if (!S.wx || !WXW[B.cw]) return null;
+  const { info } = SleeperCore.teamWeather(SCHED[B.cw], WXW[B.cw], String(tm || "").toUpperCase());
+  if (!info || info.kind !== "forecast") return null;
+  const pen = SleeperCore.weatherPenalty(info.sum, pos);
+  return pen.pct ? { pct: pos === "DEF" ? -pen.pct : pen.pct, parts: pen.parts } : null;
+}
+let wxLoading = false;
+async function ensureWeather() {
+  if (WXW[B.cw] || wxLoading || !SCHED[B.cw]) return;
+  wxLoading = true;
+  try { await SleeperCore.addKickoffs(NET, SCHED, B.season, B.cw).catch(() => 0); WXW[B.cw] = await SleeperCore.weekWeather(NET, SCHED[B.cw]); } catch (e) { WXW[B.cw] = {}; }
+  wxLoading = false; later();
+}
+function compute() {
+  if (!B || !CTX) return;
+  drawMix();
+  if (S.wx) ensureWeather();
+  const C = CTX, live = !!C.bracket;
+  const useFixed = S.fixed === "sleeper" && C.fixed && C.fixed.length;
+  RES = SleeperCore.playoffSim(B, { sims: SIMS, points: POINTS, done: DONE, projWeight: mixPw(), form: S.form, injuries: S.inj, out: S.out, sched: SCHED, wx: wxFor,
+    proj: PROJ, projFallback: B.cw, roundWeeks: C.roundWeeks, nPlayoff: C.n, byeSeeds: C.seed.byes, seedRule: C.seed.rule,
+    bracket: C.bracket, regLeft: live ? [] : C.regLeft, regSched: C.regSched, standings: C.standings, median: C.median,
+    fixed: useFixed ? C.fixed : null, fixedRound: useFixed ? C.fixedRound : -1, locks: S.locks });
+  draw();
+}
+const roundName = (r, R) => (r === R ? "Champion" : r === R - 1 ? "Final" : r === R - 2 ? "Semifinal" : r === R - 3 ? "Quarterfinal" : `Round ${r + 1}`);
+function draw() {
+  const C = CTX, R = RES.R, live = RES.live, start = live ? C.bracket.fromRound : 0;
+  // which "reach" columns to show: rounds not yet decided
+  const cols = []; for (let r = Math.max(1, start + 1); r <= R; r++) cols.push(r);
+  const pre = !live;
+  $("psHead").innerHTML = `<tr><th>Team</th>${pre ? `<th>Playoffs</th>${C.seed.byes.length ? `<th class="hs">Bye</th>` : ""}<th class="hs">Avg seed</th>` : `<th>Seed</th>`}${cols.map((r) => `<th>${r === R ? "Title" : roundName(r, R)}</th>`).join("")}</tr>`;
+  const list = live ? RES.teams.filter((t) => C.bracket.seeds.includes(t.rid)) : RES.teams;
+  $("psBody").innerHTML = list.map((t) => {
+    const T = team(t.rid), out = live && !t.alive;
+    const cell = (x, big) => `<td class="p${big ? " big" : ""}">${pc(x)}<span class="bar"><i style="width:${Math.round(x * 100)}%"></i></span></td>`;
+    return `<tr${out ? ` class="out"` : ""}><td class="tm">${avatar(T)}<span>${esc(T.name)}<small>${rec(T)}${out ? " · out" : ""}</small></span></td>` +
+      (pre ? cell(t.make) + (C.seed.byes.length ? `<td class="hs">${pc(t.bye)}</td>` : "") + `<td class="hs">${t.avgSeed ? t.avgSeed.toFixed(1) : "–"}</td>` : `<td>${t.seed || "–"}</td>`) +
+      cols.map((r) => cell(t.reach[r], r === R)).join("") + "</tr>";
+  }).join("");
+  const wk = live ? C.roundWeeks[start] : null;
+  $("oddsLede").textContent = live
+    ? `${C.bracket.alive.length} teams left. ${start ? `${start} playoff round${start === 1 ? " is" : "s are"} final; ` : ""}week ${wk} is next. ${SIMS.toLocaleString()} simulated playoffs.`
+    : `${C.regLeft.length ? `${C.regLeft.length} regular-season week${C.regLeft.length === 1 ? "" : "s"} left (weeks ${C.regLeft[0]}–${C.regLeft[C.regLeft.length - 1]}), then the playoffs.` : "The regular season is over."} ${SIMS.toLocaleString()} simulated seasons; ${C.n} teams make it.`;
+  const seedTxt = C.seed.from === "odds" ? `Seeding from your Odds Simulator setup: ${C.seed.rule.split("").map((m, i) => `${i + 1} ${m === "P" ? "by points" : "by record"}`).join(", ")}; byes for seed${C.seed.byes.length === 1 ? "" : "s"} ${C.seed.byes.join(", ") || "none"}.`
+    : C.seed.from === "sleeper" ? "Seeds follow Sleeper's bracket (its byes first, then by record)." : `Seeding by record (then points for), byes for the top ${C.seed.byes.length}. Set by-points seeds in the Odds Simulator if your league uses them.`;
+  $("seedNote").textContent = seedTxt;
+  $("fixedRow").hidden = !(live && C.fixed && C.fixed.length);
+  // most likely bracket
+  $("brLede").textContent = `Each top seed's pick and each game's likelier winner, with its win chance from ${SIMS.toLocaleString()} simulated weeks. Tap a team to lock in its win.`;
+  $("bracket").innerHTML = RES.rounds.map((rd) => {
+    const games = rd.games.map((g) => {
+      const side = (rid, p) => { const T = team(rid), win = g.winner === rid, locked = g.locked && win;
+        return `<button type="button" class="side${win ? " win" : ""}" data-w="${rd.w}" data-a="${g.a}" data-c="${g.c}" data-win="${rid}" aria-pressed="${locked}"><span class="sd">${RES.seeds.indexOf(rid) + 1 || ""}</span><span>${esc(T.name)}${locked ? `<span class="lk">locked</span>` : ""}</span><span class="pc">${pc(p)}</span></button>`; };
+      const pickTxt = `${esc(team(g.a).name)} picked ${esc(team(g.c).name)}`;
+      return `<div class="game">${side(g.a, g.locked ? (g.winner === g.a ? 1 : 0) : g.pa)}${side(g.c, g.locked ? (g.winner === g.c ? 1 : 0) : 1 - g.pa)}${rd.games.length > 1 && !(S.fixed === "sleeper" && CTX.fixed && CTX.fixed.length && rd.r === CTX.fixedRound) ? `<div class="gnote">${pickTxt}</div>` : ""}</div>`;
+    }).join("");
+    const byes = rd.byes.length ? `<p class="byes">Bye: ${rd.byes.map((r) => esc(team(r).name)).join(", ")}</p>` : "";
+    const nm = rd.r === RES.R - 1 ? "Final" : rd.r === RES.R - 2 ? "Semifinal" : rd.r === RES.R - 3 ? "Quarterfinal" : `Round ${rd.r + 1}`;
+    return `<div class="rd"><h3>${nm} <small>week ${rd.w}</small></h3>${byes}${games}</div>`;
+  }).join("") + (() => { const f = RES.rounds[RES.rounds.length - 1]; const ch = f && f.games[0] ? f.games[0].winner : null;
+    return ch ? `<div class="rd"><h3>Champion</h3><div class="game"><button type="button" class="side win" disabled><span class="sd">${RES.seeds.indexOf(ch) + 1}</span><span>${esc(team(ch).name)}</span><span class="pc">${pc(RES.teams.find((t) => t.rid === ch).title)}</span></button><div class="gnote">Title chance over every simulated playoff</div></div></div>` : ""; })();
+  const lk = Object.entries(S.locks);
+  $("lockBox").hidden = !lk.length;
+  $("lockList").innerHTML = lk.map(([k, w]) => { const [wk2, pair] = k.split(":"), [a, c] = pair.split("-").map(Number), l = +w === a ? c : a;
+    return `<button type="button" class="chip" data-k="${esc(k)}">${esc(team(+w).name)} over ${esc(team(l).name)} (wk ${wk2}) <span aria-hidden="true">×</span></button>`; }).join("");
+  const outs = [...S.out].map((pid) => (B.db[pid] && B.db[pid].full_name) || pid);
+  $("outBox").hidden = !outs.length; $("outList").textContent = outs.join(", ");
+}
+$("bracket").addEventListener("click", (e) => {
+  const b = e.target.closest("button.side[data-w]"); if (!b) return;
+  const a = +b.dataset.a, c = +b.dataset.c, k = `${b.dataset.w}:${Math.min(a, c)}-${Math.max(a, c)}`, win = +b.dataset.win;
+  if (S.locks[k] === win) delete S.locks[k]; else S.locks[k] = win;
+  later();
+});
+$("lockList").addEventListener("click", (e) => { const b = e.target.closest("button[data-k]"); if (!b) return; delete S.locks[b.dataset.k]; later(); });
+$("lockClear").addEventListener("click", () => { S.locks = {}; later(); });
+$("wProj").addEventListener("input", () => { S.pw = +$("wProj").value / 100; drawMix(); later(); });
+$("form").addEventListener("change", () => { S.form = $("form").value; drawMix(); later(); });
+$("resetW").addEventListener("click", () => { S.pw = null; S.form = "season"; drawMix(); later(); });
+$("injOn").addEventListener("change", () => { S.inj = $("injOn").checked; store.set("pickInj", S.inj ? "1" : "0"); later(); });
+$("wxOn").addEventListener("change", () => { S.wx = $("wxOn").checked; store.set("ssWeather", S.wx ? "1" : "0"); later(); });
+$("fixedSel").addEventListener("change", () => { S.fixed = $("fixedSel").value; later(); });
+async function go(sample) {
+  const id = $("leagueId").value.trim();
+  if (!sample && !/^\d{6,}$/.test(id)) { status("error", "Enter your Sleeper league ID (a long number), then press Load league."); return; }
+  if (!sample) store.set("oddsLeague", id);
+  $("run").disabled = $("demo").disabled = true;
+  let steps = 5;
+  try {
+    SAMPLE = !!sample;
+    NET = sample ? SleeperCore.makeSampleNet() : SleeperCore.liveNet;
+    B = await SleeperCore.loadLeague(NET, sample ? "sample" : id, (t, i, n) => { steps = n + 2; SleeperLeagues.progress(t, i, steps); });
+    PROJ = {}; POINTS = {}; WXW = {}; S.locks = {};
+    await SleeperCore.settleCurrentWeek(NET, B);
+    DONE = Math.min(B.cw - 1, B.lastWeek);
+    SleeperLeagues.progress("Reading every week's player stats…", steps - 1, steps);
+    const wks = Array.from({ length: Math.max(0, DONE) }, (_, i) => i + 1);
+    const [rows, sched, wb] = await Promise.all([Promise.all(wks.map((w) => SleeperCore.loadWeekRows(NET, B.season, w, "stats"))),
+      SleeperCore.loadSchedule(NET, B.season).catch(() => ({})), NET.fetchJson(`${API}/league/${B.leagueId}/winners_bracket`).catch(() => [])]);
+    SCHED = sched || {}; WB = wb || [];
+    wks.forEach((w, i) => { POINTS[w] = SleeperCore.weekPoints(B, rows[i], w); });
+    PO_PTS = {};
+    const poWks = []; for (let w = B.regEnd + 1; w <= DONE; w++) poWks.push(w);
+    await Promise.all(poWks.map(async (w) => { const r2 = await NET.fetchJson(`${API}/league/${B.leagueId}/matchups/${w}`).catch(() => []) || [];
+      PO_PTS[w] = {}; for (const r of r2) PO_PTS[w][r.roster_id] = +r.points || 0; }));
+    try { S.out = SAMPLE ? new Set() : new Set(JSON.parse(store.get(`pickOut:${B.leagueId}:${B.season}`) || "[]").map(String)); } catch (e) { S.out = new Set(); }
+    SleeperLeagues.progress("Simulating the playoffs…", steps, steps);
+    await setup();
+    if (DONE >= B.lastWeek) { status("note", "This season's playoffs are over."); }
+    else status(SAMPLE ? "sample" : "", SAMPLE ? "Sample data: a made-up league." : "");
+    $("app").hidden = false;
+    compute();
+    SleeperLeagues.progress("");
+  } catch (e) {
+    const msg = String(e && e.message || e);
+    status("error", /fetch|network|abort/i.test(msg) ? "Could not reach Sleeper. Check the league ID and your connection, then try again." : msg);
+    SleeperLeagues.progress("");
+  } finally { $("run").disabled = $("demo").disabled = false; }
+}
+$("run").addEventListener("click", () => go(false));
+$("demo").addEventListener("click", () => go(true));
+$("leagueId").addEventListener("keydown", (e) => { if (e.key === "Enter") go(false); });
+</script>
+</body>
+</html>

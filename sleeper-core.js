@@ -1374,7 +1374,9 @@
      normal(expected, sd) per player, floored at 0, with sd from his own swings pulled toward a typical swing
      (the Start or Sit model). Same random draws for your team against every opponent, fixed seed. */
   const OP_SIMS = 10000, OP_PLAY = { Questionable: 0.78, Doubtful: 0.10, Out: 0, IR: 0, PUP: 0, Sus: 0, NA: 0 };
-  function opponentPicker(b, o) {
+  /* One week's model: every team's best lineup and a sampler for its simulated scores (shared by the Opponent Picker
+     and the Playoff Simulator). o: week, projRows, points, done, projWeight, form, injuries, out, wx, sched, seed. */
+  function weekModel(b, o) {
     const info = (pid) => b.db[pid] || b.rowInfo[pid] || {};
     const pw = Number.isFinite(o.projWeight) ? o.projWeight : WEEKLY_PROJ;
     const form = o.form === "recent" ? "recent" : "season";
@@ -1454,7 +1456,7 @@
         uncertain: pl.filter((p) => p.play > 0 && p.play < 1) };
     };
     // simulate one team's week: who plays, the lineup he'd set, then each starter's points
-    let seed = 20261214 >>> 0;
+    let seed = (o.seed || 20261214) >>> 0;
     const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     const gauss = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
     const simTeam = (T, out) => {
@@ -1470,6 +1472,10 @@
       }
       return out;
     };
+    return { teamOf, simTeam, nextWeek, pw, form, injuries };
+  }
+  function opponentPicker(b, o) {
+    const { teamOf, simTeam, nextWeek, pw, form, injuries } = weekModel(b, o);
     const pctl = (arr, q) => { const a = Float64Array.from(arr).sort(); return a[Math.min(a.length - 1, Math.max(0, Math.round(q * (a.length - 1))))]; };
     // the full spread of a set of simulated weeks: mean, standard deviation, extremes, percentiles and the most likely
     // score (the peak of a 1-point histogram, smoothed over ±2 points so sampling noise doesn't pick it)
@@ -1503,6 +1509,117 @@
     });
     rows.sort((x, y) => y.win - x.win);
     return { me: { ...me, ...meSummary }, rows, week: o.week, nextWeek, projWeight: pw, form, sims, injuries };
+  }
+
+  /* ---------------- Playoff Simulator ----------------
+     Plays out the rest of the season sims times. Each team's weekly score comes from weekModel (best lineup, injury
+     odds and weather for the coming week only, players you left out, the projection/average blend). Before the
+     bracket exists, the rest of the regular season is played on the real schedule and teams are seeded with the
+     Odds Simulator's rule (each seed by record or by points; byes for the seeds marked). In the playoffs, finished
+     rounds are locked in. Each unplayed round, the highest seed left picks the opponent it is likeliest to beat (its
+     win chance over all simulated weeks), then the next highest, and so on; the coming round can instead use the
+     matchups already set in Sleeper. A locked game ("w:a-b" -> winner) always goes to that winner. */
+  function playoffSim(b, o) {
+    const N = o.sims || 5000, rids = b.teams.map((t) => t.rid), R = o.roundWeeks.length;
+    const base = { points: o.points, done: o.done, projWeight: o.projWeight, form: o.form, injuries: o.injuries, out: o.out, sched: o.sched };
+    const models = {}, modelFor = (w, k) => {
+      if (!models[w]) { const src = o.proj[w] ? w : o.projFallback; models[w] = weekModel(b, { ...base, week: src, projRows: o.proj[src] || [], wx: src === b.cw ? o.wx : null, seed: 20261224 + 7919 * w + (k || 0) }); }
+      return models[w];
+    };
+    const teams = {};
+    const sample = (w, k = 0) => {                                  // every team's simulated scores that week
+      const key = `${w}:${k}`, M = modelFor(w, k), out = {};
+      for (const rid of rids) { if (!teams[key + ":" + rid]) teams[key + ":" + rid] = M.teamOf(rid); out[rid] = M.simTeam(teams[key + ":" + rid], new Float64Array(N)); }
+      return out;
+    };
+    // regular season still to play (before the bracket exists)
+    const regS = (o.regLeft || []).map((w, k) => ({ w, pairs: (o.regSched || {})[w] || [], S: sample(o.regModelWeek || w, k + 1) }));
+    // playoff weeks
+    const PS = {}; for (const w of o.roundWeeks) PS[w] = sample(w);
+    const winP = {};
+    const pWin = (w, a, c) => {                                      // a's chance to beat c in week w, over every simulated week
+      const k = `${w}:${a}:${c}`; if (k in winP) return winP[k];
+      const A = PS[w][a], C = PS[w][c]; let x = 0; for (let i = 0; i < N; i++) x += A[i] > C[i] ? 1 : A[i] === C[i] ? 0.5 : 0;
+      winP[k] = x / N; winP[`${w}:${c}:${a}`] = 1 - x / N; return winP[k];
+    };
+    const lockOf = (w, a, c) => { const L = o.locks || {}; return L[`${w}:${Math.min(a, c)}-${Math.max(a, c)}`]; };
+    const pickCache = {};
+    const pairUp = (w, list, seedOf, r) => {                         // top seed left picks, then the next
+      if (r === o.fixedRound && o.fixed && o.fixed.length) {
+        const inL = new Set(list), pairs = o.fixed.filter(([a, c]) => inL.has(a) && inL.has(c));
+        if (pairs.length * 2 === list.length) return pairs;
+      }
+      const left = list.slice().sort((a, c) => seedOf[a] - seedOf[c]), pairs = [];
+      const key = w + ":" + left.join(",");                           // same teams in the same seed order pick the same way
+      if (pickCache[key]) return pickCache[key];
+      while (left.length >= 2) {
+        const top = left.shift();
+        let bi = 0, bp = -1; left.forEach((x, i) => { const pw = pWin(w, top, x); if (pw > bp + 1e-9) { bp = pw; bi = i; } });
+        pairs.push([top, left.splice(bi, 1)[0]]);
+      }
+      return (pickCache[key] = pairs);
+    };
+    const nPO = o.nPlayoff, byeSeeds = new Set(o.byeSeeds || []), rule = (o.seedRule || "").padEnd(nPO, "R").slice(0, nPO);
+    const seedTeams = (st) => {                                      // seeds 1..n: each by record or by points
+      const left = rids.slice(), out = [];
+      const recKey = (r) => { const x = st[r], g = x.w + x.l + x.t || 1; return (x.w + 0.5 * x.t) / g; };
+      for (let i = 0; i < nPO && left.length; i++) {
+        left.sort((a, c) => rule[i] === "P" ? st[c].pf - st[a].pf : recKey(c) - recKey(a) || st[c].pf - st[a].pf);
+        out.push(left.shift());
+      }
+      return out;
+    };
+    const tally = {}; for (const r of rids) tally[r] = { make: 0, bye: 0, reach: new Array(R + 1).fill(0), title: 0, seedSum: 0 };
+    const live = !!o.bracket;
+    for (let s = 0; s < N; s++) {
+      let seeds, alive, startR;
+      if (live) { seeds = o.bracket.seeds; alive = new Set(o.bracket.alive); startR = o.bracket.fromRound; }
+      else {
+        const st = {}; for (const r of rids) st[r] = { ...o.standings[r] };
+        for (const g of regS) {
+          const sc = {}; for (const r of rids) sc[r] = g.S[r][s];
+          for (const [a, c] of g.pairs) { st[a].pf += sc[a]; st[c].pf += sc[c]; if (sc[a] > sc[c]) { st[a].w++; st[c].l++; } else if (sc[c] > sc[a]) { st[c].w++; st[a].l++; } else { st[a].t++; st[c].t++; } }
+          if (o.median) { const v = Object.values(sc).sort((x, y) => x - y), mid = v.length / 2, med = v.length % 2 ? v[Math.floor(mid)] : (v[mid - 1] + v[mid]) / 2;
+            for (const r of rids) { if (sc[r] > med) st[r].w++; else if (sc[r] < med) st[r].l++; else st[r].t++; } }
+        }
+        seeds = seedTeams(st); alive = new Set(seeds); startR = 0;
+      }
+      const seedOf = {}; seeds.forEach((r, i) => { seedOf[r] = i + 1; });
+      for (const r of seeds) { const T = tally[r]; T.make++; T.seedSum += seedOf[r]; if (byeSeeds.has(seedOf[r])) T.bye++; }
+      // reach[r]: still alive at the start of round r (a bye carries a team into round 2); reach[R] = champion
+      for (let r = 0; r <= startR; r++) for (const x of alive) tally[x].reach[r]++;
+      for (let r = startR; r < R; r++) {
+        const w = o.roundWeeks[r], list = [...alive].filter((x) => r > 0 || !byeSeeds.has(seedOf[x]));
+        for (const [a, c] of pairUp(w, list, seedOf, r)) {
+          const lk = lockOf(w, a, c), win = lk != null ? lk : PS[w][a][s] >= PS[w][c][s] ? a : c;
+          alive.delete(win === a ? c : a);
+        }
+        for (const x of alive) tally[x].reach[r + 1]++;
+      }
+    }
+    // the most likely bracket: expected seeds, then each game to its likelier winner (locks respected)
+    let gSeeds;
+    if (live) gSeeds = o.bracket.seeds;
+    else gSeeds = rids.filter((r) => tally[r].make).sort((a, c) => tally[c].make - tally[a].make).slice(0, nPO)
+      .sort((a, c) => tally[a].seedSum / tally[a].make - tally[c].seedSum / tally[c].make);
+    const gSeedOf = {}; gSeeds.forEach((r, i) => { gSeedOf[r] = i + 1; });
+    let gAlive = new Set(live ? o.bracket.alive : gSeeds);
+    const rounds = [];
+    for (let r = live ? o.bracket.fromRound : 0; r < R; r++) {
+      const w = o.roundWeeks[r], list = [...gAlive].filter((x) => r > 0 || !byeSeeds.has(gSeedOf[x]));
+      const games = pairUp(w, list, gSeedOf, r).map(([a, c]) => {
+        const lk = lockOf(w, a, c), pa = pWin(w, a, c), winner = lk != null ? lk : pa >= 0.5 ? a : c;
+        gAlive.delete(winner === a ? c : a);
+        return { a, c, pa, winner, locked: lk != null };
+      });
+      rounds.push({ r, w, games, byes: r === 0 ? [...gAlive].filter((x) => byeSeeds.has(gSeedOf[x])) : [] });
+    }
+    const T0 = (rid) => b.teams.find((t) => t.rid === rid) || {};
+    const out = rids.map((rid) => { const T = tally[rid], t = T0(rid);
+      return { rid, name: t.name, owner: t.owner, avatar: t.avatar || "", make: T.make / N, bye: T.bye / N, reach: T.reach.map((x) => x / N), title: T.reach[R] / N,
+        avgSeed: T.make ? T.seedSum / T.make : null, seed: live ? (o.bracket.seeds.indexOf(rid) + 1 || null) : null, alive: live ? o.bracket.alive.includes(rid) : null }; })
+      .sort((x, y) => y.title - x.title || (y.reach[R - 1] || 0) - (x.reach[R - 1] || 0) || y.make - x.make);
+    return { teams: out, rounds, R, roundWeeks: o.roundWeeks, sims: N, live, seeds: gSeeds, byeSeeds: [...byeSeeds], pWin };
   }
 
   /* ---------------- weather (Start or Sit) ----------------
@@ -2323,7 +2440,7 @@
   }
 
   const api = { API, POSITIONS, weeklyDefaultProj, opponentPicker, SOS_POS, dynastyRankings, ensureDynastyInputs, defenseRatings, scheduleStrength, sosRanges, loadDefenseData, sosColor, restOfSeasonRankings, SLOT_ACCEPTS, TIERS, liveNet, makeSampleNet, loadLeague, computeValues, bestLineup,
-    lineupStrength, rosterValue, powerRankings, analyzeTrade, earlyFinalWeek, nflWeekFinal, settleCurrentWeek, outCarries, settleToFinishedWeek, recordWithWeek, loadWeekRows, weekPoints, weeklyRankings, kickerRankings, kickerPlayoffRankings, longKickBonus, kickerProfile, describeKicking, kickerPoints, loadLeagueHistory, analyzeSeasons, startSitOdds, STADIUMS, WX, INTERNATIONAL, weatherPenalty, loadSchedule, gameWeather, gameHours, awayFromHome, weekWeather, teamWeather, addKickoffs, gameLocked, computeDynasty, loadSeasonTotals, ageFactor, powerHistory, powerFinal, regularSeasonDone, powerScores, allPlayThrough, standingsThrough, evaluateTrade, tradeBalance, tradeSuggestions, projPoints, tierFor, zscores,
+    lineupStrength, rosterValue, powerRankings, analyzeTrade, earlyFinalWeek, nflWeekFinal, settleCurrentWeek, outCarries, playoffSim, weekModel, settleToFinishedWeek, recordWithWeek, loadWeekRows, weekPoints, weeklyRankings, kickerRankings, kickerPlayoffRankings, longKickBonus, kickerProfile, describeKicking, kickerPoints, loadLeagueHistory, analyzeSeasons, startSitOdds, STADIUMS, WX, INTERNATIONAL, weatherPenalty, loadSchedule, gameWeather, gameHours, awayFromHome, weekWeather, teamWeather, addKickoffs, gameLocked, computeDynasty, loadSeasonTotals, ageFactor, powerHistory, powerFinal, regularSeasonDone, powerScores, allPlayThrough, standingsThrough, evaluateTrade, tradeBalance, tradeSuggestions, projPoints, tierFor, zscores,
     settings: { OUT_CARRY, BLEND_2027, ROS_OUT_CREDITS, BENCH_CREDIT, BENCH_COUNT, DONE_WEIGHT, FULL_GAMES, BYE_CREDIT, WAIVER_RANK, STAR_POWER, STREAM_DISCOUNT, ROSTER_WEEKS, QUESTIONABLE, DOUBTFUL, WEEKLY_PROJ, RECENT_GAMES } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SleeperCore = api;
