@@ -130,7 +130,7 @@ tr.detrow td{white-space:normal;max-width:0;text-align:left;background:var(--sur
 @media(max-width:700px){.det table.brk tr.sub td.d{font-size:12px}.det table.brk tr.sub th{padding-left:8px}.det table.brk th,.det table.brk td{padding-right:8px}}
 .det table.brk tr.sub th{font-weight:500;color:var(--muted);padding-left:14px;font-size:13px}.det table.brk tr.sub td{font-size:13px;color:var(--muted)}.det table.brk tr.sub td.v{font-weight:600}
 .det table.brk tr.grp th{padding-top:8px}.det table.brk tr.grp td{padding-top:8px}
-.det table.brk tr.tot th,.det table.brk tr.tot td{border-top:1px solid var(--line);font-size:16px}.det table.brk tr.tot td.v{color:var(--accent);font-family:var(--display);font-size:22px}
+.det table.brk tr.tot th,.det table.brk tr.tot td{border-top:1px solid var(--line);font-size:16px}.det table.brk tr.tot td.v{color:var(--accent);font-family:var(--display);font-size:22px}.det table.brk tr.tot td.d{padding-left:12px}
 .det td,.det th,.det p,.det span{white-space:normal!important}
 .det h4{font-family:var(--display);font-size:18px;margin:4px 0 6px}.det p.ten{margin:0;font-size:14px;line-height:1.55;max-width:80ch}
 .det table.brk{width:100%;max-width:760px;table-layout:auto}.det table.brk th{white-space:nowrap!important;width:1%}.det table.brk td.v{width:1%;white-space:nowrap!important}
@@ -219,7 +219,7 @@ dialog#ptDlg::backdrop{background:rgba(0,0,0,.5)}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-22c";
+  var MINE = "2026-12-24a";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -231,14 +231,14 @@ dialog#ptDlg::backdrop{background:rgba(0,0,0,.5)}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-22c"></script>
+<script src="leagues.js?v=2026-12-24a"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html">Power Rankings</a><a href="odds.html">Playoff Tools</a><a href="analysis.html">League Analysis</a><a href="hof.html" aria-current="page">Hall of Fame</a></div></nav>
 <div class="wrap">
   <header>
     <h1>Hall of Fame</h1>
-    <p class="sub">Every manager's career and every season scored 0 to 100, each with its own story. Follow careers season by season, map every season, and compare any two side by side.</p>
+    <p class="sub">Every manager's career and every season scored 0 to 100, each with its own story. Follow careers season by season, score the season in progress as it happens, map every season, and compare any two side by side.</p>
   </header>
   <section class="panel" aria-label="League">
     <div class="row">
@@ -261,6 +261,14 @@ dialog#ptDlg::backdrop{background:rgba(0,0,0,.5)}
       <div id="cmpSBox" class="cmpBox" hidden>
         <div class="book" id="cmpSBook"></div>
       </div>
+    </section>
+    <section class="panel" aria-labelledby="penH" data-ht-sec="season" id="penBox" data-empty="1" hidden>
+      <h2 id="penH">Pending Seasons</h2>
+      <p class="lead" id="penLead"></p>
+      <div class="scroll"><table class="st hof sea"><thead><tr>
+        <th>#</th><th>Season</th><th title="Season score so far, 0 to 100">Score</th><th title="Regular-season record">Record</th>
+        <th class="hide-sm" title="All-play win rate">All-play</th><th class="hide-sm" title="Points for (rank this season)">Points for</th><th class="hide-sm">Status</th>
+      </tr></thead><tbody id="penList"></tbody></table></div>
     </section>
     <section class="panel" aria-labelledby="seaH" data-ht-sec="season" hidden>
       <h2 id="seaH">Best Seasons of All Time</h2>
@@ -348,6 +356,7 @@ dialog#ptDlg::backdrop{background:rgba(0,0,0,.5)}
     <div data-ht-sec="career"><b>Career score by season.</b> Each point is the Hall as it stood at the end of that season, using that season's longevity rule and hardware value. The first point is the end of the first Sleeper season, with seasons entered by hand already counted. The season in progress moves week to week and locks when its championship is final. Every point shows its score; tap one to see that season's score math. The list beside the chart has each manager's current score and how much it moved in the last finished week; tap a name to spotlight that line. Dashed lines are managers who have left; tick Current members only to hide them. On a phone, swipe the chart sideways. Export image saves the chart and the list as one picture, or shares it from a phone.</div>
     <div data-ht-sec="career"><b>League history before Sleeper.</b> Open that section under the Hall and pick each earlier year's champion, runner-up and last-place team. They count as hardware and toward the league's age, but not toward body of work, since there are no game records. Saved on this device for this league.</div>
     <div data-ht-sec="season"><b>Season score.</b> 50 is an average season, measured against that season's league. <b>Regular season ±30:</b> all-play ±15 (.500 = 0, .800 or better +15, .200 or worse −15) and record ±15 (.500 = 0, perfect +15, winless −15). <b>Playoffs up to +20:</b> 5 per playoff win, a first-round bye counting as one, and the title game worth 10: champion +20, runner-up +10, semifinal loss +5. <b>Last place:</b> −10 for losing the toilet bowl, and −5 for the other team in that game. In a consolation-bracket year, the worst regular-season record gets −10 and nobody gets −5. Scores run 10 to 100, shown to two decimals.</div>
+    <div data-ht-sec="season"><b>Pending seasons.</b> The season in progress, scored with the same formula as it happens. The regular-season part is scaled by how much of the regular season is final (after week 11 of 14 it counts 11/14) and reaches full weight after the last regular-season week. In the playoffs, byes, playoff wins, the title, last place and the toilet bowl game are added once each week is final (after Monday night). The section empties when the championship game is final and those seasons join the lists below; it fills again once week 1 of the next season is final.</div>
     <div data-ht-sec="season"><b>Season map.</b> Each dot is a finished team season: all-play rate across, season score up, colored by how it ended. The dashed line is what the regular season alone would score with a record matching the all-play rate. Above it, the playoffs added points; below it, last place or the toilet bowl took them away. A ring marks a record at least .100 off the all-play rate, which moves a dot off the line too. The quadrants split at .500 and by whether the playoffs added points: Delivered (.500 or better, playoff points), Came up empty (.500 or better, none), Hot run (under .500, playoff points), Long season (under .500, none); the key under the chart counts each. Every dot is named; pick a manager to highlight just their seasons, or tap a dot for its score math. Export image saves the chart as a picture, or shares it from a phone.</div>
     <div data-ht-sec="season"><b>Labels.</b> Legendary 80+, Elite 70–79, Great 60–69, Average 45–59, Rough Year 35–44, Dumpster Fire 25–34, Rock Bottom under 25.</div>
     <div data-ht-sec="season"><b>Which seasons.</b> A season joins once its championship game is final; seasons before Sleeper aren't graded. A manager can appear more than once. Every season grade, under the two lists, shows them all and can be filtered by year. Tap any season for its story and every line of the math.</div>
@@ -359,7 +368,7 @@ dialog#ptDlg::backdrop{background:rgba(0,0,0,.5)}
       <div class="ptHead"><div><h3 id="ptDlgTitle"></h3><p id="ptDlgSub"></p></div><button type="button" id="ptDlgClose" aria-label="Close">×</button></div>
       <div class="ptBody" id="ptDlgBody"></div>
     </dialog>
-<script src="sleeper-core.js?v=2026-12-22c"></script>
+<script src="sleeper-core.js?v=2026-12-24a"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -671,7 +680,7 @@ function buildCareers(H, P, past = []) {
         if (x.rid === toiletRunner) c.toiletGames = (c.toiletGames || 0) + 1;
       }
     }
-    perSeason.push({ s, T, list, standings, done, playoffSeason, champRid, runnerRid, toiletRid, lastKind, inPO, poW, poL, firstPO, beatInPO, lowSeed, topSeed, lastIn, avgPf, avgPa, sHigh, sLow, recPct, po, toiletRunner });
+    perSeason.push({ s, T, list, standings, done, playoffSeason, champRid, runnerRid, toiletRid, lastKind, inPO, poW, poL, firstPO, beatInPO, lowSeed, topSeed, lastIn, avgPf, avgPa, sHigh, sLow, recPct, po, toiletRunner, byes });
   }
 
   // seasons before Sleeper (entered by hand): titles, runner-ups and toilet bowls only
@@ -727,24 +736,29 @@ const SEASON_TIERS = [[80, "Legendary"], [70, "Elite"], [60, "Great"], [45, "Ave
 const seasonTier = (v) => SEASON_TIERS.find(([lo]) => v >= lo)[1];
 const clamp11 = (x) => Math.max(-1, Math.min(1, x));
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
-function buildSeasons(R) {
-  const out = [];
+/* Finished seasons, or (pending) the season in progress: the same formula, with the regular-season part scaled by the
+   share of the regular season played (11 of 14 weeks counts 11/14) and playoff and last-place points added as each is
+   decided. A season is pending from its first finished week until its championship game is final. */
+function buildSeasons(R, pending = false) {
+  const out = [], lastPs = R.perSeason[R.perSeason.length - 1];
   for (const ps of R.perSeason) {
-    if (!ps.playoffSeason) continue;
-    const { s, list, inPO, poW, poL, firstPO, champRid, runnerRid, toiletRid, lastKind, avgPf, recPct, po, toiletRunner = null } = ps;
-    const finalRound = Math.max(0, ...(po.wb || []).filter((m) => m.p === 1).map((m) => +m.r || 0));
+    if (pending ? ps !== lastPs || ps.playoffSeason || !ps.list.some((x) => x.scores.length) : !ps.playoffSeason) continue;
+    const { s, list, inPO, poW, poL, firstPO, champRid, runnerRid, toiletRid, lastKind, avgPf, recPct, po, toiletRunner = null, byes } = ps;
+    const regN = s.regEnd, regDone = pending ? Math.min(regN, s.lastDone || 0) : regN, f = pending ? regDone / regN : 1;
+    const finalRound = po ? Math.max(0, ...(po.wb || []).filter((m) => m.p === 1).map((m) => +m.r || 0)) : 0;
     const byPf = list.slice().sort((a, b) => b.pf - a.pf);
     for (const x of list) {
       const t = s.teams.find((tt) => tt.rid === x.rid) || {};
       const c = R.C[x.key] || {};
+      if (!x.scores.length) continue;
       const pfg = x.pf / x.scores.length, rel = avgPf ? pfg / avgPf - 1 : 0, rp = recPct(x);
-      const made = inPO.has(x.rid), bye = made && firstPO[x.rid] && firstPO[x.rid].r > 1;
+      const made = inPO.has(x.rid), bye = made && (pending ? !!(byes && byes.has(x.rid)) : !!(firstPO[x.rid] && firstPO[x.rid].r > 1));
       const wins = (poW[x.rid] || 0) + (bye ? 1 : 0);
       const champ = x.rid === champRid, runner = x.rid === runnerRid, toilet = x.rid === toiletRid;
       const tRunner = x.rid === toiletRunner;
       const parts = {
-        all: SEASON_W.all * clamp11((x.allPct - 0.5) / SEASON_W.allSpan),
-        rec: SEASON_W.rec * clamp11((rp - 0.5) / 0.5),
+        all: f * SEASON_W.all * clamp11((x.allPct - 0.5) / SEASON_W.allSpan),
+        rec: f * SEASON_W.rec * clamp11((rp - 0.5) / 0.5),
         po: made ? Math.min(SEASON_W.cap, SEASON_W.win * wins + (champ ? SEASON_W.title : 0)) : 0,
         tb: toilet ? -SEASON_W.toilet : tRunner ? -SEASON_W.toiletGame : 0,
       };
@@ -754,10 +768,11 @@ function buildSeasons(R) {
       else if (runner) result = "Runner-up";
       else if (made) {
         const lostR = (po.wb || []).filter((m) => m.l === x.rid && (!m.p || m.p === 1)).map((m) => +m.r || 0)[0];
-        result = lostR && lostR === finalRound - 1 ? "Lost in the semifinal" : lostR === finalRound - 2 ? "Lost in the quarterfinal" : lostR ? `Lost in round ${lostR}` : "Made the playoffs";
+        result = lostR && lostR === finalRound - 1 ? "Lost in the semifinal" : lostR === finalRound - 2 ? "Lost in the quarterfinal" : lostR ? `Lost in round ${lostR}` : pending ? "Still alive" : "Made the playoffs";
         if (bye) result += " after a bye";
       }
-      out.push({ id: `${s.season}:${x.key}`, season: s.season, key: x.key, name: t.name || c.name || "", owner: t.owner || c.owner || "", avatar: t.avatar || c.avatar || "",
+      if (pending && !ps.done) result = `Week ${regDone} of ${regN}`;
+      out.push({ pending, regDone, regN, id: `${s.season}:${x.key}`, season: s.season, key: x.key, name: t.name || c.name || "", owner: t.owner || c.owner || "", avatar: t.avatar || c.avatar || "",
         w: x.w + (s.sleeperMedian ? x.mw : 0), l: x.l + (s.sleeperMedian ? x.ml : 0), t: x.t + (s.sleeperMedian ? x.mt : 0), rp, allPct: x.allPct, pf: x.pf, pfg, rel,
         pfRank: byPf.indexOf(x) + 1, n: list.length, rank: x.rank, made, bye, wins, poW: poW[x.rid] || 0, poL: poL[x.rid] || 0, champ, runner, toilet, result, parts, score, tRunner });
     }
@@ -769,22 +784,25 @@ function seasonDetail(x) {
   const per = (rate, w) => `(${pct3(rate)}\u202f−\u202f.500)\u202f÷\u202f.010 ×\u202f${w}`;
   const capNote = (v) => (Math.abs(Math.abs(v) - 15) < 1e-9 ? ` · capped at ${v > 0 ? "+" : "−"}15` : "");
   const sW = x.champ ? 1 : 0, nonFinal = x.wins - sW;
+  const sf = x.pending ? x.regDone / x.regN : 1, wk = x.pending && sf < 1 ? ` × ${x.regDone}/${x.regN} weeks played` : "";
   const rows = [
     ["Base", 50, "Where every season starts: an average season", "base"],
     ["Regular season", x.parts.all + x.parts.rec, `${rec(x.w, x.l, x.t)}, ${ord(x.rank)} in the standings`, "grp"],
-    ["All-play", x.parts.all, per(x.allPct, 0.5) + capNote(x.parts.all), "sub"],
-    ["Record", x.parts.rec, per(x.rp, 0.3) + capNote(x.parts.rec), "sub"],
-    ["Playoff wins", 5 * nonFinal, x.made ? `${nonFinal} × 5${x.bye ? " · the bye counts as a win" : ""} · title game below` : "Missed the playoffs"],
+    ["All-play", x.parts.all, per(x.allPct, 0.5) + capNote(x.parts.all / sf) + wk, "sub"],
+    ["Record", x.parts.rec, per(x.rp, 0.3) + capNote(x.parts.rec / sf) + wk, "sub"],
+    ["Playoff wins", 5 * nonFinal, x.made ? `${nonFinal} × 5${x.bye ? " · the bye counts as a win" : ""} · title game below` : x.pending && x.regDone < x.regN ? "Playoffs haven't started" : "Missed the playoffs"],
     ["Championship", 10 * sW, `${sW} × 10 per title game won`],
     ["Last place", x.toilet ? x.parts.tb : 0, `${x.toilet ? 1 : 0} × −10${x.toilet && x.result !== "Lost the toilet bowl" ? " (worst record; consolation bracket)" : ""}`],
   ];
   if (x.tRunner) rows.push(["Toilet bowl game", x.parts.tb, "1 × −5 · won the toilet bowl game, escaped last place"]);
   const poNote = Math.abs(5 * nonFinal + 10 * sW - x.parts.po) > 1e-9 ? `<p class="hint">Playoff points are capped at +20.</p>` : "";
-  return `<div class="det"><h4>The season</h4><p class="wrp">${esc(seasonWriteup(x))}</p><h4>How the score was calculated</h4>
+  const story = x.pending ? `<h4>So far</h4><p class="wrp">${esc(x.regDone < x.regN ? `${x.regDone} of ${x.regN} regular-season weeks are final, so the regular season counts ${x.regDone}/${x.regN} of its full weight; it reaches full weight after week ${x.regN}. Playoff and last-place points are added as each is decided.` : `The regular season is final and counts in full. Playoff and last-place points are added as each is decided; the score is final when the championship game is.`)}</p>`
+    : `<h4>The season</h4><p class="wrp">${esc(seasonWriteup(x))}</p>`;
+  return `<div class="det">${story}<h4>How the score was calculated${x.pending ? " so far" : ""}</h4>
     <table class="brk"><tbody>${rows.map(([k, v, d, cls]) => `<tr${cls ? ` class="${cls}"` : ""}><th scope="row">${k}</th><td class="v">${cls === "base" ? v.toFixed(2) : sg(v)}</td><td class="d">${esc(d)}</td></tr>`).join("")}
       <tr class="tot"><th scope="row">Score</th><td class="v">${x.score.toFixed(2)}</td><td class="d">${seasonTier(x.score)}</td></tr></tbody></table>${poNote}</div>`;
 }
-let SEASONS = [], SOPEN = null;
+let SEASONS = [], PENDING = [], SOPEN = null;
 function seasonRows(list, where) {
   return list.map((x, i) => {
     const open = SOPEN === `${where}|${x.id}`;
@@ -802,6 +820,16 @@ function drawSeasons() {
   const span = yrs.length ? `${yrs.length} finished season${yrs.length === 1 ? "" : "s"} (${yrs[0]}${yrs.length > 1 ? "–" + yrs[yrs.length - 1] : ""})` : "";
   $("seasonLead").textContent = yrs.length ? `The 10 best of ${SEASONS.length} team seasons from ${span}. 50 is an average season. A season joins once its championship game is final.` : "";
   $("worstLead").textContent = yrs.length ? `The 10 worst of the same ${SEASONS.length} team seasons, on the same scale: lower is worse.` : "";
+  PENDING = buildSeasons(R, true);
+  const pb = $("penBox"); pb.dataset.empty = PENDING.length ? "" : "1"; if (HTAB === "season") pb.hidden = !PENDING.length;
+  if (PENDING.length) {
+    const x0 = PENDING[0];
+    $("penLead").textContent = `${x0.season} so far, ranked by season score. ` + (x0.regDone < x0.regN
+      ? `${x0.regDone} of ${x0.regN} regular-season weeks are final, so the regular season counts ${x0.regDone}/${x0.regN} of its weight and grows each week. `
+      : "The regular season counts in full; playoff wins, byes, the title, last place and the toilet bowl game are added as each week is final. ") +
+      `These seasons join the lists below when the championship game is final.`;
+    $("penList").innerHTML = seasonRows(PENDING, "penList");
+  }
   $("seasonList").innerHTML = seasonRows(SEASONS.slice(0, 10), "seasonList");
   const worst = SEASONS.slice().sort((a, b) => a.score - b.score || a.allPct - b.allPct).slice(0, 10);
   $("worstList").innerHTML = seasonRows(worst, "worstList");
@@ -1131,7 +1159,7 @@ let HTAB = HTABS.includes(hashTab) ? hashTab : HTABS.includes(savedTab) ? savedT
 function showHofTab(t, push) {
   HTAB = t; store.set("hofTab", t);
   document.querySelectorAll(".htabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.ht === t));
-  document.querySelectorAll("[data-ht-sec]").forEach((x) => { x.hidden = x.dataset.htSec !== t; });
+  document.querySelectorAll("[data-ht-sec]").forEach((x) => { x.hidden = x.dataset.htSec !== t || x.dataset.empty === "1"; });
   if (push) history.replaceState(null, "", "#" + t);
   if (t === "career" && typeof drawTrend === "function" && R) drawTrend();
   if (t === "season" && typeof drawSeasonMap === "function" && R) drawSeasonMap();
@@ -1674,7 +1702,7 @@ function toggleSea(row) {
   const again = $(where).querySelector(`tr.sea[data-id="${CSS.escape(row.dataset.id)}"]`); if (again) again.focus();
 }
 $("allYear").addEventListener("change", drawAll);
-for (const id of ["seasonList", "worstList", "allList"]) {
+for (const id of ["penList", "seasonList", "worstList", "allList"]) {
   $(id).addEventListener("click", (e) => { const r = e.target.closest("tr.sea"); if (r) toggleSea(r); });
   $(id).addEventListener("keydown", (e) => { const r = e.target.closest("tr.sea"); if (r && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleSea(r); } });
 }
