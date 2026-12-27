@@ -184,7 +184,7 @@ table.bench{margin-top:6px;opacity:.9}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-27b";
+  var MINE = "2026-12-27c";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -196,7 +196,7 @@ table.bench{margin-top:6px;opacity:.9}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-27b"></script>
+<script src="leagues.js?v=2026-12-27c"></script>
 <style>
 .stabs{display:flex;gap:6px;margin:12px 0 4px}.stabs a{padding:8px 16px;border-radius:999px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;background:var(--surface)}
 #wxRow[hidden]{display:none}
@@ -330,7 +330,7 @@ table.ps td.big{font-family:var(--display);font-size:22px;color:var(--accent)}
     <div><b>Most likely bracket.</b> The expected seeds, each top seed's pick, and each game's likelier winner, with its win chance. Tap a team to lock in its win: every simulated season then gives it that game, and every number on the page updates. Tap it again, or × on a lock, to undo.</div>
   </section>
 </div>
-<script src="sleeper-core.js?v=2026-12-27b"></script>
+<script src="sleeper-core.js?v=2026-12-27c"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
