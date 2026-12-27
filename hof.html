@@ -214,12 +214,26 @@ dialog#ptDlg::backdrop{background:rgba(0,0,0,.5)}
 .quadKey i{width:12px;height:12px;border-radius:3px;opacity:.75}.quadKey .n{font-weight:700;font-variant-numeric:tabular-nums}
 .quadKey small{grid-column:2/4;color:var(--muted);font-size:12px}
 .expBtn{margin-left:auto;min-height:36px;padding:4px 12px;font-size:13px;font-weight:600}
+table.past tr.pastRec td{border-top:0;padding-top:0}
+.prOn{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;min-height:36px;cursor:pointer}
+.prOn input{width:18px;height:18px;accent-color:var(--accent)}.prOn small{color:var(--muted);font-weight:500}
+.prGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 16px;margin:6px 0}
+.prr{display:grid;grid-template-columns:minmax(0,1fr) auto 70px;gap:8px;align-items:center;font-size:14px}
+.prr label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.prr select{min-height:36px;width:auto}
+.prr .pl{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.prTot.warn{color:#d9822b}
+.prBox[hidden]{display:none}
+table.past input.useRec{width:18px;height:18px;min-height:0;margin:0}
+table.past select.pw{min-width:0;width:auto;min-height:36px}
+/* the records list stays on screen while the year table scrolls sideways on a phone */
+table.past tr.pastRec .prOn, table.past tr.pastRec .prBox{position:sticky;left:0;max-width:calc(100vw - 64px)}
+@media(max-width:600px){.prGrid{grid-template-columns:1fr}}
 </style>
 <script>
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-24b";
+  var MINE = "2026-12-27a";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -231,7 +245,7 @@ dialog#ptDlg::backdrop{background:rgba(0,0,0,.5)}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-24b"></script>
+<script src="leagues.js?v=2026-12-27a"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html">Power Rankings</a><a href="odds.html">Playoff Tools</a><a href="analysis.html">League Analysis</a><a href="hof.html" aria-current="page">Hall of Fame</a></div></nav>
@@ -331,7 +345,7 @@ dialog#ptDlg::backdrop{background:rgba(0,0,0,.5)}
     </section>
     <section class="panel" aria-labelledby="pastH" data-ht-sec="career">
       <details id="pastBox"><summary><h2 id="pastH" style="display:inline">League history before Sleeper</h2></summary>
-        <p class="lead">Seasons your league played before it moved to Sleeper. Pick each year's champion, runner-up and last-place team. They count toward titles, runner-ups and last places, and toward the league's age, which sets how much hardware is worth. Records, playoff wins and longevity come from Sleeper games only, so those years don't add to them. Saved on this device for this league.</p>
+        <p class="lead">Seasons your league played before it moved to Sleeper. Pick each year's champion, runner-up and last-place team. They count toward titles, runner-ups and last places, and toward the league's age, which sets how much hardware is worth. Tick Use records to enter each manager's wins (losses fill in; Didn't play if they weren't in the league): that season then counts toward their longevity and the record half of body of work, and toward the seasons needed for full credit. All-play and playoff wins still come from Sleeper games only. Saved on this device for this league.</p>
         <div class="scroll"><table class="past"><thead><tr><th>Year</th><th>Champion</th><th>Runner-up</th><th>Last place</th><th></th></tr></thead><tbody id="pastList"></tbody></table></div>
         <div class="row" style="margin-top:10px"><button id="pastAdd" type="button">Add a season</button><button id="pastSave" class="primary" type="button">Save</button></div>
         <p class="hint" id="pastNote"></p>
@@ -351,7 +365,7 @@ dialog#ptDlg::backdrop{background:rgba(0,0,0,.5)}
     </section>
   </div>
   <section class="panel explain">
-    <div data-ht-sec="career"><b>Career score.</b> Everyone is scored from their first season. Starts at 50, an average manager. <b>Body of work</b> (kept between 15 and 82) adds or subtracts for regular-season quality: all-play (0.9 per .010 above or below .500) and record (0.6 per .010), half each. Full credit takes as many Sleeper seasons as the league has, from 2 up to 6, so short careers count less and a manager who leaves fades as the league ages. <b>Hardware</b> is half the season score's playoff points: +2.5 per playoff win (a first-round bye counts as one) and a title game worth 5, so a title run is +10, a runner-up +5 and a semifinal loss after a bye +2.5. Last place is −5, the other team in the toilet bowl game −2.5, and seasons entered by hand give their champion +10 and runner-up +5. <b>As the league ages, hardware counts for less</b>, the same for everyone: full value through half as many finished seasons as there are teams (6 in a 12-team league), then 68% at 10 seasons, 50% at 15 and 41% at 20. <b>During the playoffs</b>, each game counts once its week is final (after Monday night), and a first-round bye counts with that week's winners. The title counts when the championship is final; last place when the toilet bowl is decided, or after the first playoff week in a consolation year. Scores show two decimals. Tap a manager for their story and every line of the math.</div>
+    <div data-ht-sec="career"><b>Career score.</b> Everyone is scored from their first season. Starts at 50, an average manager. <b>Body of work</b> (kept between 15 and 82) adds or subtracts for regular-season quality: all-play (0.9 per .010 above or below .500) and record (0.6 per .010), half each. Full credit takes as many seasons as the league has (Sleeper seasons plus seasons entered by hand with records), from 2 up to 6, so short careers count less and a manager who leaves fades as the league ages. A hand-entered record joins the record half; all-play is Sleeper-only. <b>Hardware</b> is half the season score's playoff points: +2.5 per playoff win (a first-round bye counts as one) and a title game worth 5, so a title run is +10, a runner-up +5 and a semifinal loss after a bye +2.5. Last place is −5, the other team in the toilet bowl game −2.5, and seasons entered by hand give their champion +10 and runner-up +5. <b>As the league ages, hardware counts for less</b>, the same for everyone: full value through half as many finished seasons as there are teams (6 in a 12-team league), then 68% at 10 seasons, 50% at 15 and 41% at 20. <b>During the playoffs</b>, each game counts once its week is final (after Monday night), and a first-round bye counts with that week's winners. The title counts when the championship is final; last place when the toilet bowl is decided, or after the first playoff week in a consolation year. Scores show two decimals. Tap a manager for their story and every line of the math.</div>
     <div data-ht-sec="career"><b>Tiers.</b> Mount Rushmore 90+, First-Ballot Hall of Famer 80–89, Hall of Famer 70–79, Hall of Very Good 60–69, Journeyman 45–59, Practice Squad 30–44, Pooper Hall of Fame under 30.</div>
     <div data-ht-sec="career"><b>Career score by season.</b> Each point is the Hall as it stood at the end of that season, using that season's longevity rule and hardware value. The first point is the end of the first Sleeper season, with seasons entered by hand already counted. The season in progress moves week to week and locks when its championship is final. Every point shows its score; tap one to see that season's score math. The list beside the chart has each manager's current score and how much it moved in the last finished week; tap a name to spotlight that line. Dashed lines are managers who have left; tick Current members only to hide them. On a phone, swipe the chart sideways. Export image saves the chart and the list as one picture, or shares it from a phone.</div>
     <div data-ht-sec="career"><b>League history before Sleeper.</b> Open that section under the Hall and pick each earlier year's champion, runner-up and last-place team. They count as hardware and toward the league's age, but not toward body of work, since there are no game records. Saved on this device for this league.</div>
@@ -368,7 +382,7 @@ dialog#ptDlg::backdrop{background:rgba(0,0,0,.5)}
       <div class="ptHead"><div><h3 id="ptDlgTitle"></h3><p id="ptDlgSub"></p></div><button type="button" id="ptDlgClose" aria-label="Close">×</button></div>
       <div class="ptBody" id="ptDlgBody"></div>
     </dialog>
-<script src="sleeper-core.js?v=2026-12-24b"></script>
+<script src="sleeper-core.js?v=2026-12-27a"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -404,33 +418,63 @@ function managerOptions(sel) {
   const list = R.careers.slice().sort((a, b) => a.name.localeCompare(b.name));
   return `<option value="">—</option>` + list.map((c) => `<option value="${esc(c.key)}"${c.key === sel ? " selected" : ""}>${esc(c.name)}${c.owner && c.owner !== c.name ? ` (${esc(c.owner)})` : ""}</option>`).join("");
 }
+// one season before Sleeper: champion, runner-up, last place, and (if ticked) every manager's record
+const PAST_GAMES = 14;
 function pastRow(p) {
-  return `<tr><td><input type="text" inputmode="numeric" maxlength="4" placeholder="2022" value="${esc(p.season || "")}" aria-label="Year"></td>` +
+  const g = +p.games || PAST_GAMES, rec = p.rec || {}, on = !!p.useRec;
+  const mgrs = R.careers.slice().sort((a, b) => (a.owner || a.name).localeCompare(b.owner || b.name));
+  const recRows = mgrs.map((c) => { const w = rec[c.key], has = w !== "" && w != null;
+    return `<div class="prr"><label for="pw-${esc(c.key)}">${esc(c.owner || c.name)}</label><select class="pw" id="pw-${esc(c.key)}" data-key="${esc(c.key)}" aria-label="${esc(c.owner || c.name)} wins">` +
+      `<option value=""${has ? "" : " selected"}>Didn't play</option>` + Array.from({ length: g + 1 }, (_, i) => `<option value="${i}"${has && +w === i ? " selected" : ""}>${i}</option>`).join("") +
+      `</select><span class="pl">${has ? `${g - +w} losses` : "NA"}</span></div>`; }).join("");
+  return `<tr class="pastMain"><td><input type="text" inputmode="numeric" maxlength="4" placeholder="2022" value="${esc(p.season || "")}" aria-label="Year"></td>` +
     ["champ", "runner", "toilet"].map((k) => `<td><select data-k="${k}" aria-label="${k === "champ" ? "Champion" : k === "runner" ? "Runner-up" : "Last place"}">${managerOptions(p[k])}</select></td>`).join("") +
-    `<td><button type="button" class="pastDel" aria-label="Remove this season">Remove</button></td></tr>`;
+    `<td><button type="button" class="pastDel" aria-label="Remove this season">Remove</button></td></tr>` +
+    `<tr class="pastRec"><td colspan="5"><label class="prOn"><input type="checkbox" class="useRec"${on ? " checked" : ""}> Use records <small>(${g} games each)</small></label>` +
+    `<div class="prBox"${on ? "" : " hidden"}><div class="prGrid">${recRows}</div><p class="hint prTot"></p></div></td></tr>`;
+}
+// wins entered vs. the wins a full season has (teams playing × games ÷ 2)
+function pastTotals(tr) {
+  const sels = [...tr.querySelectorAll("select.pw")], g = PAST_GAMES;
+  let sum = 0, n = 0; for (const x of sels) if (x.value !== "") { sum += +x.value; n++; x.nextElementSibling.textContent = `${g - +x.value} losses`; } else x.nextElementSibling.textContent = "NA";
+  const need = n * g / 2;
+  tr.querySelector(".prTot").textContent = n ? `Wins entered: ${sum} of ${need} (${n} teams × ${g} games ÷ 2)${sum === need ? "" : ". These should match"}.` : "Pick each manager's wins, or Didn't play.";
+  tr.querySelector(".prTot").classList.toggle("warn", n > 0 && sum !== need);
 }
 function drawPast() {
   const list = loadPast();
   $("pastList").innerHTML = list.map(pastRow).join("");
+  $("pastList").querySelectorAll("tr.pastRec").forEach(pastTotals);
   const first = R.seasons.length ? R.seasons[0].season : "";
   $("pastNote").textContent = list.length ? `${R.pastUsed.length} season${R.pastUsed.length === 1 ? "" : "s"} counted.` + (list.length > R.pastUsed.length ? ` Years Sleeper already has (${first} on) or blank years are skipped.` : "")
     : `Sleeper's history starts in ${first}. Add a season for each year before that.`;
   if (list.length) $("pastBox").open = true;
 }
 function readPast() {
-  return [...$("pastList").querySelectorAll("tr")].map((tr) => {
+  return [...$("pastList").querySelectorAll("tr.pastMain")].map((tr) => {
     const p = { season: tr.querySelector("input").value.trim() };
-    tr.querySelectorAll("select").forEach((s) => { p[s.dataset.k] = s.value; });
+    tr.querySelectorAll("select[data-k]").forEach((x) => { p[x.dataset.k] = x.value; });
+    const rt = tr.nextElementSibling;
+    if (rt && rt.classList.contains("pastRec")) {
+      p.useRec = rt.querySelector(".useRec").checked; p.games = PAST_GAMES; p.rec = {};
+      rt.querySelectorAll("select.pw").forEach((x) => { if (x.value !== "") p.rec[x.dataset.key] = +x.value; });
+    }
     return p;
-  }).filter((p) => p.season || p.champ || p.runner || p.toilet);
+  }).filter((p) => p.season || p.champ || p.runner || p.toilet || (p.rec && Object.keys(p.rec).length));
 }
 function rebuild() { R = buildCareers(H, P, loadPast()); draw(); drawPast(); drawSeasons(); drawTrend(); }
 $("pastAdd").addEventListener("click", () => {
   const ys = [...$("pastList").querySelectorAll("input")].map((i) => +i.value).filter(Boolean);
   const base = ys.length ? Math.min(...ys) : (R.seasons[0] ? +R.seasons[0].season : new Date().getFullYear());
   $("pastList").insertAdjacentHTML("beforeend", pastRow({ season: String(base - 1) }));
+  pastTotals($("pastList").lastElementChild);
 });
-$("pastList").addEventListener("click", (e) => { const b = e.target.closest(".pastDel"); if (b) b.closest("tr").remove(); });
+$("pastList").addEventListener("click", (e) => { const b = e.target.closest(".pastDel"); if (!b) return; const tr = b.closest("tr"), nx = tr.nextElementSibling; if (nx && nx.classList.contains("pastRec")) nx.remove(); tr.remove(); });
+$("pastList").addEventListener("change", (e) => {
+  const rt = e.target.closest("tr.pastRec"); if (!rt) return;
+  if (e.target.classList.contains("useRec")) rt.querySelector(".prBox").hidden = !e.target.checked;
+  pastTotals(rt);
+});
 $("pastSave").addEventListener("click", () => {
   const list = readPast();
   const bad = list.find((p) => !/^\d{4}$/.test(p.season));
@@ -693,17 +737,28 @@ function buildCareers(H, P, past = []) {
     if (C[p.champ]) { C[p.champ].titles++; C[p.champ].pastTitles = (C[p.champ].pastTitles || 0) + 1; C[p.champ].pastLog.push({ season: yr, champ: true }); }
     if (C[p.runner]) { C[p.runner].runners++; C[p.runner].pastRunners = (C[p.runner].pastRunners || 0) + 1; C[p.runner].pastLog.push({ season: yr, runner: true }); }
     if (C[p.toilet]) { C[p.toilet].toilets++; C[p.toilet].pastToilets = (C[p.toilet].pastToilets || 0) + 1; C[p.toilet].pastLog.push({ season: yr, toilet: true }); }
+    // records, if entered: each counts as a season played (longevity) and joins the record half of body of work
+    if (p.useRec && p.rec) {
+      const g = +p.games || 14; let any = false;
+      for (const [k, w] of Object.entries(p.rec)) {
+        if (!C[k] || w === "" || w == null || !(+w >= 0 && +w <= g)) continue;
+        C[k].w += +w; C[k].l += g - +w; (C[k].pastRec = C[k].pastRec || []).push({ season: yr, w: +w, l: g - +w }); any = true;
+      }
+      if (any) p.recUsed = true;
+    }
   }
+  const pastRecN = pastUsed.filter((p) => p.recUsed).length;
   /* ---- careers: score ---- */
   const latest = seasons[seasons.length - 1];
   const nTeams = latest.teams.length || 12, pTeams = latest.playoffTeams || Math.round(nTeams / 2);
   const baseApp = Math.min(0.9, Math.max(0.1, pTeams / nTeams));
   // full longevity credit: as many Sleeper seasons as the league has, from 2 up to 6. Short careers fade as the
   // league ages, whether the manager left or joined late; anyone who keeps playing stays at full credit.
-  const target = Math.max(2, Math.min(6, nSeasons));
+  const target = Math.max(2, Math.min(6, nSeasons + pastRecN));        // hand-entered seasons with records count too
   const leagueAge = perSeason.filter((p) => p.playoffSeason).length + pastUsed.length, hwF = ageFactor(leagueAge, nTeams);
   for (const c of Object.values(C)) {
-    const n = c.seasons.length;
+    const n = c.seasons.length + (c.pastRec ? c.pastRec.length : 0);
+    c.nAll = n;
     c.allPct = c.aw + c.al + c.at ? (c.aw + 0.5 * c.at) / (c.aw + c.al + c.at) : 0.5;
     c.recPct = c.w + c.l + c.t ? (c.w + 0.5 * c.t) / (c.w + c.l + c.t) : 0.5;
     c.appRate = c.playoffSeasons ? c.apps / c.playoffSeasons : baseApp;
@@ -721,7 +776,7 @@ function buildCareers(H, P, past = []) {
     c.eligible = n >= 1;                                   // everyone is scored from their first season
     c.tier = tierOf(c.score);
   }
-  return { careers: Object.values(C), nSeasons, target, seasons, baseApp, pastUsed, perSeason, C, leagueAge, nTeams, hwF };
+  return { careers: Object.values(C), nSeasons, target, seasons, baseApp, pastUsed, pastRecN, perSeason, C, leagueAge, nTeams, hwF };
 }
 
 /* ---------------- best and worst seasons ----------------
@@ -1105,7 +1160,7 @@ function drawCmpC() {
   const A = get(st.a, 0), B = get(st.b, A === L[1] ? 0 : 1); st.a = A.key; st.b = B.key;
   const opts = (sel) => L.map((c, i) => `<option value="${esc(c.key)}"${c.key === sel ? " selected" : ""}>#${i + 1} ${esc(c.name)} (${c.score.toFixed(2)})</option>`).join("");
   const top = (c, side) => `<div class="top"><select data-side="${side}" aria-label="Manager ${side === "a" ? "on the left" : "on the right"}">${opts(c.key)}</select>` +
-    `<div class="nm">${esc(c.name)}</div><div class="ow">${esc(c.owner)} · ${c.seasons.length} season${c.seasons.length === 1 ? "" : "s"}</div><div class="sc">${c.score.toFixed(2)}</div><div class="tr">${esc(c.tier)}</div></div>`;
+    `<div class="nm">${esc(c.name)}</div><div class="ow">${esc(c.owner)} · ${c.nAll} season${c.nAll === 1 ? "" : "s"}</div><div class="sc">${c.score.toFixed(2)}</div><div class="tr">${esc(c.tier)}</div></div>`;
   const f1 = (v) => (Math.abs(v) < 0.005 ? "0.00" : (v > 0 ? "+" : "−") + Math.abs(v).toFixed(2));
   const hw = (c) => c.winPts + c.titlePts + c.runnerPts + c.toiletPts + c.tgamePts;
   const best = (c) => SEASONS.filter((x) => x.key === c.key).sort((a, b) => b.score - a.score)[0];
@@ -1180,8 +1235,9 @@ function hallLead(nEligible) {
   const cur = R.perSeason[R.perSeason.length - 1];
   t += live ? `, with ${sl[sl.length - 1]} still in progress${cur.po && cur.po.live ? ": its playoff games count as each week is final" : ""}. ` : ". ";
   t += `${pl(nEligible, "manager")}. `;
-  t += past.length ? `Body of work uses Sleeper seasons only, since seasons entered by hand have no game records: full credit at ${pl(R.target, "season")}. `
-    : `Body of work gets full credit at ${pl(R.target, "season")}. `;
+  t += !past.length ? `Body of work gets full credit at ${pl(R.target, "season")}. `
+    : R.pastRecN ? `Body of work gets full credit at ${pl(R.target, "season")}; ${R.pastRecN === past.length ? "the seasons" : `${R.pastRecN} of the seasons`} entered by hand count with their records${R.pastRecN < past.length ? ", the rest only for hardware" : ""}. `
+    : `Body of work uses Sleeper seasons only, since the seasons entered by hand have no records: full credit at ${pl(R.target, "season")}. `;
   t += R.hwF < 1 ? `Titles and other hardware count ${pct}%, since the league has ${pl(R.leagueAge, "finished season")} (full value through ${start}).`
     : `Titles and other hardware count 100%: the league has ${pl(R.leagueAge, "finished season")}, and values start shrinking after ${start}.`;
   return t;
@@ -1206,7 +1262,9 @@ function scoreMath(c, Rx) {
     ["Championships", (HW.win + HW.title) * sT * Rx.hwF, `${hw(sT, 5)} per title game won`],
     ["Last place", -HW.last * sL * Rx.hwF, hw(sL, "−5")],
   ];
-  if (lw < 1) rows.splice(4, 0, ["Longevity", null, `× ${Math.round(lw * 100)}% · ${c.seasons.length} of ${Rx.target} seasons for full credit`, "sub"]);
+  const pRec = c.pastRec || [];
+  if (pRec.length) rows[3][2] += ` · includes ${pRec.map((x) => `${x.season} (${x.w}-${x.l})`).join(", ")}, entered by hand`;
+  if (lw < 1) rows.splice(4, 0, ["Longevity", null, `× ${Math.round(lw * 100)}% · ${c.nAll} of ${Rx.target} seasons for full credit`, "sub"]);
   if (c.toiletGames) rows.push(["Toilet bowl game", c.tgamePts, hw(c.toiletGames, "−2.5")]);
   if (pT || pR || pL) {
     rows.push(["Before Sleeper", c.runnerPts + HW.pastTitle * pT * Rx.hwF - HW.last * pL * Rx.hwF, "Seasons entered by hand", "grp"]);
@@ -1259,7 +1317,7 @@ function draw() {
   $("hofList").innerHTML = el.map((c, i) => {
     if (c.score !== prev) { rank = i + 1; prev = c.score; }
     const open = OPEN === c.key;
-    const sub = [c.owner && c.owner !== c.name ? c.owner : "", `${c.seasons.length} season${c.seasons.length === 1 ? "" : "s"}`].filter(Boolean).join(" · ");
+    const sub = [c.owner && c.owner !== c.name ? c.owner : "", `${c.nAll} season${c.nAll === 1 ? "" : "s"}`].filter(Boolean).join(" · ");
     return `<tr class="mgr${open ? " open" : ""}" data-key="${esc(c.key)}" tabindex="0" aria-expanded="${open}"><td>${rank}</td><td class="tm">${esc(c.name)}<small>${esc(sub)}</small><small class="tier-sm">${esc(c.tier)}</small></td>` +
       `<td class="big">${c.score.toFixed(2)}</td><td class="hide-sm tier">${esc(c.tier)}</td><td>${c.titles}</td><td class="hide-sm">${c.runners}</td><td class="hide-sm">${rec(c.pw, c.pl, 0)}</td>` +
       `<td class="hide-sm">${pct3(c.allPct)}</td><td class="hide-sm">${rec(c.w, c.l, c.t)}</td><td class="hide-sm">${c.toilets}</td></tr>` +
