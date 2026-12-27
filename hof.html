@@ -228,7 +228,7 @@ dialog#ptDlg::backdrop{background:rgba(0,0,0,.5)}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-27c";
+  var MINE = "2026-12-27d";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -240,7 +240,7 @@ dialog#ptDlg::backdrop{background:rgba(0,0,0,.5)}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-27c"></script>
+<script src="leagues.js?v=2026-12-27d"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html">Power Rankings</a><a href="odds.html">Playoff Tools</a><a href="analysis.html">League Analysis</a><a href="hof.html" aria-current="page">Hall of Fame</a></div></nav>
@@ -386,7 +386,7 @@ dialog#ptDlg::backdrop{background:rgba(0,0,0,.5)}
       <div class="ptHead"><div><h3 id="ptDlgTitle"></h3><p id="ptDlgSub"></p></div><button type="button" id="ptDlgClose" aria-label="Close">×</button></div>
       <div class="ptBody" id="ptDlgBody"></div>
     </dialog>
-<script src="sleeper-core.js?v=2026-12-27c"></script>
+<script src="sleeper-core.js?v=2026-12-27d"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -1020,7 +1020,7 @@ function seasonWriteup(x, short) {
    every time, so the story changes as seasons are played. */
 function careerWriteup(c, short) {
   const P = (tag, arr) => hashPick(c.key + "|" + tag, arr);
-  const nm = c.name, poss = /s$/i.test(c.name) ? c.name + "'" : c.name + "'s", n = c.seasons.length, nT = R.nTeams || 12, pl = (k, w, ws) => `${k} ${k === 1 ? w : ws || w + "s"}`;
+  const nm = c.name, poss = /s$/i.test(c.name) ? c.name + "'" : c.name + "'s", n = c.nAll || c.seasons.length, nS = c.seasons.length, nT = R.nTeams || 12, pl = (k, w, ws) => `${k} ${k === 1 ? w : ws || w + "s"}`;
   const aRec = (w, l, t) => { const r = rec(w, l, t); return (/^(8|11|18)\b/.test(r) ? "an " : "a ") + r; };
   const el = R.careers.filter((x) => x.eligible);
   const apRank = el.slice().sort((a, b) => b.allPct - a.allPct).findIndex((x) => x.key === c.key) + 1;
@@ -1157,7 +1157,7 @@ function careerWriteup(c, short) {
   if (left) out.push(`They haven't played since ${c.seasons[c.seasons.length - 1]}, so their chapter is closed, and it will count for less as the league ages.`);
   else if (n < R.target) out.push(`${n === 1 ? "One season" : n + " seasons"} in, the story is just getting started.`);
   const alias = c.names.filter((x) => x !== c.name);
-  out.push(`${n === 1 ? "One season" : `${n} seasons`} (${c.seasons[0]}${n > 1 ? "–" + c.seasons[n - 1] : ""}${alias.length ? `, also as ${yearsList(alias.map((x) => `“${x}”`))}` : ""}): career score ${c.score.toFixed(2)}, ${c.tier}, ${ord(hallRank)} in the Hall.`);
+  out.push(`${n === 1 ? "One season" : `${n} seasons`} (${c.preRec ? `${c.preRec.n} before Sleeper, then ` : ""}${c.seasons[0]}${nS > 1 ? "–" + c.seasons[nS - 1] : ""}${alias.length ? `, also as ${yearsList(alias.map((x) => `“${x}”`))}` : ""}): career score ${c.score.toFixed(2)}, ${c.tier}, ${ord(hallRank)} in the Hall.`);
   return out.join(" ");
 }
 /* ---------------- compare: two facing pages ---------------- */
