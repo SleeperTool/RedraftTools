@@ -228,7 +228,7 @@ dialog#ptDlg::backdrop{background:rgba(0,0,0,.5)}
 /* Phones keep old copies of pages. Ask the site for its current version (never cached) and, if this
    copy is older, reload once with ?v=<version> so the browser fetches the latest page. */
 (function () {
-  var MINE = "2026-12-27e";
+  var MINE = "2026-12-27f";
   try {
     fetch("version.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.version || v.version === MINE) return;
@@ -240,7 +240,7 @@ dialog#ptDlg::backdrop{background:rgba(0,0,0,.5)}
   } catch (e) {}
 })();
 </script>
-<script src="leagues.js?v=2026-12-27e"></script>
+<script src="leagues.js?v=2026-12-27f"></script>
 </head>
 <body>
 <nav class="sitenav" aria-label="Site"><div class="in"><a class="brand" href="index.html">Sleeper Tools</a><a href="weekly.html">Player Rankings</a><a href="startsit.html">Start or Sit</a><a href="defense.html">Streamers</a><a href="trade.html">Trade Calculator</a><a href="power.html">Power Rankings</a><a href="odds.html">Playoff Tools</a><a href="analysis.html">League Analysis</a><a href="hof.html" aria-current="page">Hall of Fame</a></div></nav>
@@ -369,7 +369,7 @@ dialog#ptDlg::backdrop{background:rgba(0,0,0,.5)}
     </section>
   </div>
   <section class="panel explain">
-    <div data-ht-sec="career"><b>Career score.</b> Everyone is scored from their first season. Starts at 50, an average manager. <b>Body of work</b> (kept between 15 and 82) adds or subtracts for regular-season quality: all-play (0.9 per point above or below .500, a point being .010 of win rate) and record (0.6 per point), half each. Full credit takes as many seasons as the league has (Sleeper seasons, plus seasons before Sleeper when Records before Sleeper is on), from 2 up to 6, so short careers count less and a manager who leaves fades as the league ages. A record before Sleeper joins the record half, and stands in for all-play in those seasons, a third of the way back toward .500. <b>Hardware</b> is half the season score's playoff points: +2.5 per playoff win (a first-round bye counts as one) and a title game worth 5, so a title run is +10, a runner-up +5 and a semifinal loss after a bye +2.5. Last place is −5, the other team in the toilet bowl game −2.5, and seasons entered by hand give their champion +10 and runner-up +5. <b>As the league ages, hardware counts for less</b>, the same for everyone: full value through half as many finished seasons as there are teams (6 in a 12-team league), then 68% at 10 seasons, 50% at 15 and 41% at 20. <b>During the playoffs</b>, each game counts once its week is final (after Monday night), and a first-round bye counts with that week's winners. The title counts when the championship is final; last place when the toilet bowl is decided, or after the first playoff week in a consolation year. Scores show two decimals. Tap a manager for their story and every line of the math.</div>
+    <div data-ht-sec="career"><b>Career score.</b> Everyone is scored from their first season. Starts at 50, an average manager. <b>Body of work</b> is how good their teams were in the regular season, from two numbers compared with an average of 50%. <b>All-play</b>: each week, their score against every other team's, so the schedule can't help or hurt; each percentage point above or below 50% is worth 0.9. <b>Record</b>: their real wins and losses; each point is worth 0.6, less because a record includes schedule luck. Both count in full once a manager has as many seasons as the league (2 up to 6, counting seasons before Sleeper with records); shorter careers count less, and a manager who leaves fades as the league ages. A record before Sleeper counts in the record and stands in for all-play in those seasons, a third of the way back toward 50%. Body of work stays between −35 and +32. <b>Hardware</b> is half the season score's playoff points: +2.5 per playoff win (a first-round bye counts as one) and a title game worth 5, so a title run is +10, a runner-up +5 and a semifinal loss after a bye +2.5. Last place is −5, the other team in the toilet bowl game −2.5, and seasons entered by hand give their champion +10 and runner-up +5. <b>As the league ages, hardware counts for less</b>, the same for everyone: full value through half as many finished seasons as there are teams (6 in a 12-team league), then 68% at 10 seasons, 50% at 15 and 41% at 20. <b>During the playoffs</b>, each game counts once its week is final (after Monday night), and a first-round bye counts with that week's winners. The title counts when the championship is final; last place when the toilet bowl is decided, or after the first playoff week in a consolation year. Scores show two decimals. Tap a manager for their story and every line of the math.</div>
     <div data-ht-sec="career"><b>Tiers.</b> Mount Rushmore 90+, First-Ballot Hall of Famer 80–89, Hall of Famer 70–79, Hall of Very Good 60–69, Journeyman 45–59, Practice Squad 30–44, Pooper Hall of Fame under 30.</div>
     <div data-ht-sec="career"><b>Career score by season.</b> Each point is the Hall as it stood at the end of that season, using that season's longevity rule and hardware value. The first point is the end of the first Sleeper season, with seasons entered by hand already counted. The season in progress moves week to week and locks when its championship is final. Every point shows its score; tap one to see that season's score math. The list beside the chart has each manager's current score and how much it moved in the last finished week; tap a name to spotlight that line. Dashed lines are managers who have left; tick Current members only to hide them. On a phone, swipe the chart sideways. Export image saves the chart and the list as one picture, or shares it from a phone.</div>
     <div data-ht-sec="career"><b>League history before Sleeper.</b> Open that section under the Hall and pick each earlier year's champion, runner-up and last-place team. They count as hardware and toward the league's age, but not toward body of work, since there are no game records. Saved on this device for this league.</div>
@@ -386,7 +386,7 @@ dialog#ptDlg::backdrop{background:rgba(0,0,0,.5)}
       <div class="ptHead"><div><h3 id="ptDlgTitle"></h3><p id="ptDlgSub"></p></div><button type="button" id="ptDlgClose" aria-label="Close">×</button></div>
       <div class="ptBody" id="ptDlgBody"></div>
     </dialog>
-<script src="sleeper-core.js?v=2026-12-27e"></script>
+<script src="sleeper-core.js?v=2026-12-27f"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -1269,35 +1269,36 @@ function scoreMath(c, Rx) {
   const pctF = Rx.hwF < 1 ? ` × ${Math.round(Rx.hwF * 100)}%` : "";
   const hw = (n, each) => `${n} × ${each}${pctF}`;
   const pl = (n, w, ws) => `${n} ${n === 1 ? w : ws || w + "s"}`;
-  // ".615 is 11.5 points above .500, × 0.9 each" (a point = .010 of win rate)
-  const vs500 = (p, rate) => { const d = Math.round((p - 0.5) * 1000) / 10;
-    return Math.abs(d) < 0.05 ? `${pct3(p)}: right at .500` : `${pct3(p)} is ${Math.abs(d).toFixed(1)} points ${d > 0 ? "above" : "below"} .500, ×\u202f${rate} each`; };
-  // body of work: the two halves before and after longevity
+  // body of work in plain words: what the rate means, then the rule ("8.4 above average × 0.9"), then where it came from;
+  // all-play and record are shown after longevity, so the two lines add up to body of work
+  const pc1 = (x) => `${(x * 100).toFixed(1)}%`;
+  const rule = (p, rate) => { const d = Math.round((p - 0.5) * 1000) / 10;
+    return (Math.abs(d) < 0.05 ? "Right at average" : `${Math.abs(d).toFixed(1)} ${d > 0 ? "above" : "below"} average × ${rate}`) + (lw < 1 ? ` × ${Math.round(lw * 100)}% longevity` : ""); };
   const aPts = 90 * (c.allPct - 0.5), rPts = 60 * (c.recPct - 0.5), lw = 0.4 + 0.6 * c.long, bodyD = c.body - 50;
   const clamped = Math.abs((aPts + rPts) * lw - bodyD) > 0.05;
   const sT = c.titles - (c.pastTitles || 0), sL = c.toilets - (c.pastToilets || 0), pT = c.pastTitles || 0, pR = c.pastRunners || 0, pL = c.pastToilets || 0;
   const nonFinal = c.pw + c.byes - sT;
+  const recS = (w, l, t) => `${w}-${l}${t ? "-" + t : ""}`;
+  let apSrc = "", recSrc = "";
+  if (c.preRec) {
+    const pr = c.preRec, sW = c.w - pr.w, sLs = c.l - pr.l;
+    apSrc = c.apSleeper != null ? ` · Sleeper ${pc1(c.apSleeper)}, before Sleeper ${pc1(c.preAp)} (from the record)` : " · estimated from the record before Sleeper";
+    recSrc = ` · Sleeper ${recS(sW, sLs, c.t)}, before Sleeper ${recS(pr.w, pr.l)}`;
+  }
   const rows = [
     ["Base", 50, "Where everyone starts: an average manager", "base"],
-    ["Body of work", bodyD, `Regular-season quality${clamped ? " (kept between 15 and 82)" : ""}`, "grp"],
-    ["All-play", aPts, vs500(c.allPct, 0.9), "sub"],
-    ["Record", rPts, vs500(c.recPct, 0.6), "sub"],
+    ["Body of work", bodyD, `How good their teams were in the regular season${clamped ? " (kept between −35 and +32)" : ""}`, "grp"],
+    ["All-play", aPts * lw, `Beat ${pc1(c.allPct)} of the league week to week`, "sub", rule(c.allPct, 0.9) + apSrc],
+    ["Record", rPts * lw, `Won ${pc1(c.recPct)} of games: ${recS(c.w, c.l, c.t)}`, "sub", rule(c.recPct, 0.6) + recSrc],
     ["Playoff wins", c.winPts - HW.win * sT * Rx.hwF, `${hw(nonFinal, 2.5)}${c.byes ? ` · ${pl(c.byes, "bye")} included (byes count as wins)` : ""} · title games below`],
     ["Championships", (HW.win + HW.title) * sT * Rx.hwF, `${hw(sT, 5)} per title game won`],
     ["Last place", -HW.last * sL * Rx.hwF, hw(sL, "−5")],
   ];
-  // where each number comes from, in plain words (with records before Sleeper, the Sleeper part and the earlier part)
-  const recS = (w, l, t) => `${w}-${l}${t ? "-" + t : ""}`;
-  if (c.preRec) {
-    const pr = c.preRec, sW = c.w - pr.w, sL = c.l - pr.l, sg = sW + sL + c.t;
-    rows[2][4] = c.apSleeper != null ? `Sleeper ${pct3(c.apSleeper)} and ${pct3(c.preAp)} before Sleeper, averaged by games (${sg} and ${pr.w + pr.l})` : `${pct3(c.preAp)} before Sleeper, estimated from the record`;
-    rows[3][4] = `Sleeper ${recS(sW, sL, c.t)} + ${recS(pr.w, pr.l)} before Sleeper = ${recS(c.w, c.l, c.t)}`;
-  } else { rows[2][4] = `Beat ${c.aw} of ${c.aw + c.al + c.at} opponents, playing every team every week`; rows[3][4] = `${recS(c.w, c.l, c.t)} on Sleeper`; }
-  if (lw < 1) rows.splice(4, 0, ["Longevity", null, `× ${Math.round(lw * 100)}% · ${c.nAll} of ${Rx.target} seasons for full credit`, "sub"]);
+  if (lw < 1) rows.splice(4, 0, ["Longevity", null, `Counted at ${Math.round(lw * 100)}%`, "sub", `${c.nAll} of the ${Rx.target} seasons needed for full credit; short careers count less`]);
   if (c.toiletGames) rows.push(["Toilet bowl game", c.tgamePts, hw(c.toiletGames, "−2.5")]);
   if (pT || pR || pL || c.preRec) {
     rows.push(["Before Sleeper", c.runnerPts + HW.pastTitle * pT * Rx.hwF - HW.last * pL * Rx.hwF, "Seasons entered by hand", "grp"]);
-    if (c.preRec) rows.push(["Record", null, `${recS(c.preRec.w, c.preRec.l)} over ${c.preRec.n} season${c.preRec.n === 1 ? "" : "s"}`, "sub", `Counted in body of work above: in the record, and as ${pct3(c.preAp)} all-play (a third of the way back toward .500)`]);
+    if (c.preRec) rows.push(["Record", null, `${recS(c.preRec.w, c.preRec.l)} over ${c.preRec.n} season${c.preRec.n === 1 ? "" : "s"}`, "sub", "Already counted in body of work above"]);
     if (pT) rows.push(["Champion", HW.pastTitle * pT * Rx.hwF, hw(pT, 10), "sub"]);
     if (pR) rows.push(["Runner-up", c.runnerPts, hw(pR, 5), "sub"]);
     if (pL) rows.push(["Last place", -HW.last * pL * Rx.hwF, hw(pL, "−5"), "sub"]);
